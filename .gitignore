@@ -7,3 +7,5 @@ captures
 .env*
 # pictures the bench renders beside a model when --out is not given
 out/
+# worktrees the agent harness makes for isolated work
+.claude/worktrees/
