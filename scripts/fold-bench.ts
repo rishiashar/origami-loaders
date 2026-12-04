@@ -12,6 +12,7 @@ export interface Report { ok: boolean; text: string }
 /** Half the loader's view box: the model is cut off beyond this. */
 const VIEW = 1.6;
 const n3 = (v: number) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
+const n2 = (v: number) => (Math.abs(v) < 5e-3 ? 0 : v).toFixed(2);
 const pt = (p: readonly number[]) => `(${n3(p[0])}, ${n3(p[1])})`;
 const sheetOf = (m: Folded, f: number): P2 => centroid(m.faces[f].map((v) => m.verts[v]));
 const isFlat = (T: Mat) => Math.abs(Math.abs(T[10]) - 1) < 1e-4;
@@ -26,16 +27,24 @@ function built(make: () => Folded): Folded {
   return m;
 }
 
-/** Pick a step by index or by the start of its label. */
+/**
+ * Pick a step by index, by its whole label, or by the start of its label.
+ * A start that fits several steps is refused: picking the first one silently has compared the wrong step with a diagram.
+ */
 function findStep(m: Folded, which: string): number {
+  const list = (ks: number[]) => ks.map((k) => `${k} "${m.steps[k].label}"`).join(', ');
+  const all = m.steps.map((_, k) => k);
   if (/^\d+$/.test(which)) {
     const k = Number(which);
     if (k >= m.steps.length) throw usage(`There is no step ${k}: the model has ${m.steps.length} (0 to ${m.steps.length - 1}).`);
     return k;
   }
-  const k = m.steps.findIndex((s) => s.label.toLowerCase().startsWith(which.toLowerCase()));
-  if (k < 0) throw usage(`No step's label starts with "${which}". Steps: ${m.steps.map((s, i) => `${i} "${s.label}"`).join(', ')}`);
-  return k;
+  const w = which.trim().toLowerCase();
+  const whole = all.filter((k) => m.steps[k].label.toLowerCase() === w);
+  const fits = whole.length ? whole : all.filter((k) => m.steps[k].label.toLowerCase().startsWith(w));
+  if (fits.length === 1) return fits[0];
+  if (!fits.length) throw usage(`No step's label starts with "${which}". Steps: ${list(all)}`);
+  throw usage(`${fits.length} steps ${whole.length ? 'are labelled' : 'start with'} "${which}": ${list(fits)}. Give more of the label, or the step's index.`);
 }
 const frameAt = (m: Folded, player: Player, k: number, u: number): Frame => player.evaluate(m.starts[k] + m.steps[k].duration * u);
 
@@ -113,9 +122,20 @@ export function check(make: () => Folded): Report {
     if (worst > 0.02) notes.push(`FRAME  step ${k} "${s.label}": the paper runs off the ${how}. The frame is ${-VIEW} to ${VIEW}; change the step's pose (s, tx, ty).`);
   });
   const last = m.steps.map((s, k) => (s.phase === 'outro' ? -1 : k)).filter((k) => k >= 0).pop() ?? 0;
-  const b = screenBox(m, frameAt(m, player, last, 0.999));
+  const end = frameAt(m, player, last, 0.999);
+  const b = screenBox(m, end);
   const [w, h] = [b.x1 - b.x0, b.y1 - b.y0];
-  notes.push(`SIZE  finished, the model is ${w.toFixed(2)} wide and ${h.toFixed(2)} tall on screen, centred at (${((b.x0 + b.x1) / 2).toFixed(2)}, ${(-(b.y0 + b.y1) / 2).toFixed(2)}), in a frame 3.2 across. Around 1.8 to 2.4 across fills it well.`);
+  const [cx, cy] = [(b.x0 + b.x1) / 2, -(b.y0 + b.y1) / 2];
+  // What to write in the pose to fix it. The pose scales the model about the origin and then moves it,
+  // so a new scale moves the centre too: the offsets below already allow for that.
+  const across = Math.max(w, h);
+  const grow = across < 1.8 || across > 2.4 ? 2.1 / across : 1;
+  const off = Math.hypot(cx, cy) > 0.05 || grow !== 1;
+  const fix = [
+    grow !== 1 ? `s: ${(end.pose.s * grow).toFixed(2)}` : '',
+    off ? `tx: ${n2(grow * (end.pose.tx - cx))}, ty: ${n2(grow * (end.pose.ty - cy))}` : '',
+  ].filter(Boolean).join(', ');
+  notes.push(`SIZE  finished, the model is ${w.toFixed(2)} wide and ${h.toFixed(2)} tall on screen, centred at (${cx.toFixed(2)}, ${cy.toFixed(2)}), in a frame 3.2 across. The larger of the two should be 1.8 to 2.4, and the centre near (0, 0).${fix ? ` To get there, the pose it ends in wants { ${fix} } (it has s: ${end.pose.s.toFixed(2)}, tx: ${n2(end.pose.tx)}, ty: ${n2(end.pose.ty)}).` : ''}`);
 
   out.push('');
   if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p));
@@ -182,13 +202,21 @@ export function stack(make: () => Folded, o: { step: string; x: number; y: numbe
   });
   hit.sort((a, b) => fr.z[b] - fr.z[a]);
   const out = [`Step ${k} "${m.steps[k].label}": ${hit.length} flat layer${hit.length === 1 ? '' : 's'} at model (${o.x}, ${o.y}), top first.`];
-  for (const f of hit) out.push(`  face ${String(f).padStart(3)}  from sheet ${pt(sheetOf(m, f)).padEnd(17)}  facing ${fr.T[f][10] > 0 ? 'up' : 'down'}  layer ${Math.round(fr.z[f] / 0.0015)}`);
+  for (const f of hit) {
+    out.push(`  face ${String(f).padStart(3)}  from sheet ${pt(sheetOf(m, f)).padEnd(17)}  facing ${fr.T[f][10] > 0 ? 'up' : 'down'}  layer ${Math.round(fr.z[f] / 0.0015)}`,
+      `            its corners on the sheet: ${m.faces[f].map((v) => pt(m.verts[v])).join(' ')}`);
+  }
   if (!hit.length) out.push('  No flat paper there. Use `dump` to see where the faces lie.');
+  else out.push('', '"from sheet" is the middle of the face. The corners say which piece of the sheet it is: two faces can have middles close together and be different parts.');
   return { ok: true, text: out.join('\n') };
 }
 
-/** Step names and timings, for the renderer. */
-export function outline(make: () => Folded) {
+/** Step names and timings, for the renderer, and the steps it was asked to find. */
+export function outline(make: () => Folded, o?: { find?: string[] }) {
   const m = built(make);
-  return { steps: m.steps.map((s, k) => ({ k, label: s.label, diagram: s.diagram, start: m.starts[k], duration: s.duration, phase: s.phase ?? '' })), duration: m.duration };
+  return {
+    steps: m.steps.map((s, k) => ({ k, label: s.label, diagram: s.diagram, start: m.starts[k], duration: s.duration, phase: s.phase ?? '' })),
+    duration: m.duration,
+    found: (o?.find ?? []).map((w) => findStep(m, w)),
+  };
 }

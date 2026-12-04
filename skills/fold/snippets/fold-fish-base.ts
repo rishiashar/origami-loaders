@@ -47,11 +47,11 @@ const towardYou = (a: P2, b: P2, p: P2) => (turn(a, b, 10, v3(p))[2] < 0 ? 1 : -
 const θ = (d: number) => 180 * eases.inOut(d);
 function earAngle(σ: number, up: boolean) {
   const kite = up ? T : Bt, q = up ? QU(σ) : QL(σ);
-  const s = towardYou(V(σ), kite, corner(σ));
+  const sign = towardYou(V(σ), kite, corner(σ));
   // Where the side corner goes when the ear turns φ and its kite flap turns u·180°.
-  const spine = (u: number, φ: number) => turn(V(σ), kite, s * 180 * u, turn(V(σ), q, φ, v3(corner(σ))));
+  const spine = (u: number, φ: number) => turn(V(σ), kite, sign * 180 * u, turn(V(σ), q, φ, v3(corner(σ))));
   const φ = track((u, x) => spine(u, x)[1], 0, { ok: (u, x) => spine(u, x)[2] <= 1e-9 });
-  return { kite: (d: number) => s * θ(d), ear: (d: number) => φ(θ(d) / 180) };
+  return { kite: (d: number) => sign * θ(d), ear: (d: number) => φ(θ(d) / 180) };
 }
 
 export function buildFishBase() {

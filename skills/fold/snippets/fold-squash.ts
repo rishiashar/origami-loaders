@@ -81,9 +81,10 @@ export function buildSquash() {
   F.step({ diagram: 2, label: 'Fold the bottom up', duration: 0.8, pose: { s: 2.2, ty: 0.55 } }, (s) => {
     s.fold([-1, -0.5], [1, -0.5], { side: [0, -1], toward: 1 });
   });
+  // Each side flap is two layers here, so the two folds take the whole step: see fold-carry.ts.
   F.step({ diagram: 3, label: 'Fold the sides to the centre', duration: 0.9 }, (s) => {
-    s.fold([-0.25, -1], [-0.25, 1], { side: [-0.5, -0.25], toward: 1, at: [0, 0.7] });
-    s.fold([0.25, -1], [0.25, 1], { side: [0.5, -0.25], toward: 1, at: [0.3, 1] });
+    s.fold([-0.25, -1], [-0.25, 1], { side: [-0.5, -0.25], toward: 1 });
+    s.fold([0.25, -1], [0.25, 1], { side: [0.5, -0.25], toward: 1 });
   });
 
   F.step({ diagram: 4, label: 'Squash the flaps out', duration: 1.5, ease: 'inOut' }, (s) => {

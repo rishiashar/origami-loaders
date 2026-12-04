@@ -9,14 +9,17 @@
 //
 // <model.ts> exports a function that returns `F.compile()` (default export, or one named build…),
 // and imports the engine from 'origami-loaders', as a model outside this repo would.
-// <step> is a step's index, or the start of its label. --at is a fraction of the step, 0 to 1 (default 0.999).
+// <step> is a step's index, its whole label, or the start of its label if no other step starts the same way.
+// --at is a fraction of the step, 0 to 1 (default 0.999).
 // check also type-checks the model file, because a misspelt option is ignored when the model runs.
 //
 // render options:
 //   --out <dir>            where the pictures go (default: out/ beside the model)
 //   --step "Label@0.5"     also draw this moment of a step (repeat for more)
-//   --strip "Label"        one step as a row of frames, start to end (--frames 8)
-//   --big "Label@0.999"    one moment, large (the finished model is always drawn large as final.png)
+//   --strip "Label"        one step as a row of frames, start to end (--frames 8); repeat for more steps
+//   --big "Label@0.999"    one moment, large; repeat for more
+//                          With --strip or --big only those pictures are drawn. Without them: sheet.png, every
+//                          step's end side by side, and final.png, the finished model large.
 //   --look paper|ink|graphite|blueprint    --front "#E4685A"    --size 260    --cols 6
 import { build } from 'esbuild';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -120,16 +123,25 @@ async function render(file, args) {
   const cols = Number(flag(args, '--cols', 6));
   mkdirSync(out, { recursive: true });
 
+  // A moment is "Label" or "Label@0.5". Every label is looked up once, by the same rule as dump and stack.
+  const spec = (text, fallback = 0.999) => {
+    const m = /^(.*)@(\d*\.?\d+)$/.exec(text);
+    return m ? { label: m[1], u: Number(m[2]) } : { label: text, u: fallback };
+  };
+  const strips = flags(args, '--strip').map((t) => spec(t));
+  const bigs = flags(args, '--big').map((t) => spec(t));
+  const extra = flags(args, '--step').map((t) => spec(t, 0.5));
+  const asked = [...strips, ...bigs, ...extra];
+  if (asked.some((a) => a.label === undefined)) fail('--strip, --big and --step each take a step: its index or the start of its label.');
+
   const b = await bench(file);
   let steps;
-  try { steps = b.run('outline').steps; } catch (e) { b.done(); fail(failed(e)); }
+  try {
+    const o = b.run('outline', { find: asked.map((a) => a.label) });
+    steps = o.steps;
+    asked.forEach((a, i) => { a.k = o.found[i]; });
+  } catch (e) { b.done(); fail(failed(e)); }
   b.done();
-  const find = (which) => {
-    const k = /^\d+$/.test(which) ? Number(which) : steps.findIndex((s) => s.label.toLowerCase().startsWith(which.toLowerCase()));
-    if (k < 0 || k >= steps.length) fail(`No step "${which}". Steps: ${steps.map((s) => `${s.k} "${s.label}"`).join(', ')}`);
-    return k;
-  };
-  const moment = (spec, fallback = 0.999) => { const [label, f] = spec.split('@'); return { k: find(label), u: f === undefined ? fallback : Number(f) }; };
 
   const bundle = await build({
     stdin: { contents: `import { registerModel } from 'origami-loaders';\nimport * as M from ${JSON.stringify(file)};\n${PICK}\nregisterModel('wip', make);`, resolveDir: root, loader: 'ts' },
@@ -169,27 +181,31 @@ async function render(file, args) {
     await page.setContent(`<body style="margin:0;background:#bbb;display:flex;flex-wrap:wrap;gap:2px">${shots.map((s) => `<img src="data:image/png;base64,${s.toString('base64')}" width=${px} height=${px + 30}>`).join('')}</body>`);
     await page.screenshot({ path, fullPage: true });
     await page.close();
-    console.log(path);
   };
 
-  const strip = flag(args, '--strip');
-  const bigs = flags(args, '--big');
-  if (strip) {
-    const k = find(strip), n = Number(flag(args, '--frames', 8));
-    await sheet(await shoot(size, Array.from({ length: n }, (_, i) => ({ k, u: i / (n - 1) })), true), size, n, join(out, `strip-${k}.png`));
-  } else if (bigs.length) {
-    for (const spec of bigs) {
-      const m = moment(spec);
-      const path = join(out, `big-${m.k}${m.u < 0.99 ? `-${Math.round(m.u * 100)}` : ''}.png`);
-      writeFileSync(path, (await shoot(720, [m], false))[0]);
-      console.log(path);
-    }
-  } else {
-    const all = [...steps.map((s) => ({ k: s.k, u: 0.999 })), ...flags(args, '--step').map((s) => moment(s, 0.5))];
-    await sheet(await shoot(size, all, true), size, cols, join(out, 'sheet.png'));
+  // What a picture shows, beside its path: files are named by step index, diagrams by their own numbers.
+  const said = (path, k) => console.log(`${path}    step ${k} "${steps[k].label}", diagram ${steps[k].diagram}`);
+  const n = Number(flag(args, '--frames', 8));
+  for (const { k } of strips) {
+    const path = join(out, `strip-${k}.png`);
+    await sheet(await shoot(size, Array.from({ length: n }, (_, i) => ({ k, u: i / (n - 1) })), true), size, n, path);
+    said(path, k);
+  }
+  for (const m of bigs) {
+    const path = join(out, `big-${m.k}${m.u < 0.99 ? `-${Math.round(m.u * 100)}` : ''}.png`);
+    writeFileSync(path, (await shoot(720, [m], false))[0]);
+    said(path, m.k);
+  }
+  if (!strips.length && !bigs.length) {
+    const all = [...steps.map((s) => ({ k: s.k, u: 0.999 })), ...extra];
+    const path = join(out, 'sheet.png');
+    await sheet(await shoot(size, all, true), size, cols, path);
+    console.log(path);
     const last = steps.filter((s) => s.phase !== 'outro').pop();
     writeFileSync(join(out, 'final.png'), (await shoot(720, [{ k: last.k, u: 0.999 }], false))[0]);
     console.log(join(out, 'final.png'));
+  } else {
+    console.log('Only the pictures asked for were drawn. sheet.png and final.png come from a render with no --strip and no --big.');
   }
   await browser.close();
 }

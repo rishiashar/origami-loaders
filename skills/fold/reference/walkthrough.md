@@ -90,7 +90,7 @@ Step 8 "Fold the last corner up and tuck it in": 4 flat layers at model (0, -0.6
   face   3  from sheet (0.000, 0.800)     facing up  layer 0
 ```
 
-"Top first" is +z. After the turn-over the viewer is on the −z side and sees the bottom of this list
+(Each line is followed by the face's corners on the sheet, left out here.) "Top first" is +z. After the turn-over the viewer is on the −z side and sees the bottom of this list
 first. The tucked corner (face 3, layer 0) was nearest the eye, in front of the muzzle (face 14). A tuck
 goes behind. `s.layer(tucked, s.select(isMuzzle))` put it above the muzzle in z, which is behind it on
 screen, and the render then matched the photo of the finished model. The first try was

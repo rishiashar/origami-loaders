@@ -1,6 +1,3 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: a plain .mjs script, without types
 import { stale } from '../scripts/sync-skill.mjs';
@@ -15,24 +12,27 @@ describe('the /fold skill examples', () => {
 // The skill sends its reader to other files by name. A name that leads nowhere costs the reader a search
 // and then a guess, so every file named in `SKILL.md` or in a reference file has to exist.
 describe('the /fold skill', () => {
-  const root = fileURLToPath(new URL('..', import.meta.url));
-  const skill = join(root, 'skills/fold');
-  const docs = ['SKILL.md', ...readdirSync(join(skill, 'reference')).map((f) => `reference/${f}`)];
+  const docs = import.meta.glob(['../skills/fold/SKILL.md', '../skills/fold/reference/*.md'], { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+  // Vite names this folder's own files './x', the rest '../folder/x'.
+  const exists = new Set(Object.keys(import.meta.glob(['../skills/fold/**/*', '../src/**/*', '../test/*', '../scripts/*'])).map((k) => k.replace(/^\.\//, '../test/')));
+  const skill = '../skills/fold/';
 
   /** Where a file named in the skill may live, most specific first. */
   const places = (name: string): string[] => {
-    if (/^(src|test|scripts|skills)\//.test(name)) return [join(root, name)];
-    if (name.includes('/')) return [join(skill, name)];
-    if (name.endsWith('.md')) return [join(skill, 'reference', name), join(skill, name)];
-    return [join(skill, 'snippets', name), join(skill, 'examples', name)];
+    if (/^(src|test|scripts|skills)\//.test(name)) return [`../${name}`];
+    if (name.includes('/')) return [skill + name];
+    if (name.endsWith('.md')) return [`${skill}reference/${name}`, skill + name];
+    return [`${skill}snippets/${name}`, `${skill}examples/${name}`];
   };
 
-  for (const doc of docs) {
-    it(`${doc} names only files that exist`, () => {
+  it('has its reference files', () => { expect(Object.keys(docs).length).toBeGreaterThan(5); });
+
+  for (const [path, body] of Object.entries(docs)) {
+    it(`${path.slice(skill.length)} names only files that exist`, () => {
       // Fenced code is a transcript of someone's session and names their own files.
-      const text = readFileSync(join(skill, doc), 'utf8').replace(/```[\s\S]*?```/g, '');
+      const text = body.replace(/```[\s\S]*?```/g, '');
       const named = [...text.matchAll(/`([A-Za-z0-9_./-]+\.(?:md|ts|mjs))`/g)].map((m) => m[1]);
-      const missing = [...new Set(named)].filter((name) => !places(name).some(existsSync));
+      const missing = [...new Set(named)].filter((name) => !places(name).some((p) => exists.has(p)));
       expect(missing).toEqual([]);
     });
   }

@@ -3,8 +3,8 @@ import { Folder, type Face, type Filter, type P2, type StepBuilder } from 'origa
 /**
  * The pull: a point that lies folded back along the model is pulled up and flattened, and the
  * crease at its base swings round. From swan.ts (the neck).
- * The square as a diamond, corners (0, ±1) and (±1, 0), seen from -z (ry 180): white side toward
- * you, and a fold toward you is toward: -1.
+ * The square as a diamond, corners (0, ±1) and (±1, 0). It starts seen from -z (ry 180): white side
+ * toward you, and a fold toward you is toward: -1. After the turn over it is seen from +z.
  *
  * Real paper, as origami.me folds the swan: fold the edges to the centre (a kite), turn over, fold the
  * edges to the centre again, fold the narrow point up to the top, fold in half away from you. Now the
@@ -55,10 +55,13 @@ export function buildPull() {
     s.fold(B, along(22.5, -1), { side: [-1, 0], toward: -1, at: [0, 0.7] });
     s.fold(B, along(22.5, 1), { side: [1, 0], toward: -1, at: [0.3, 1] });
   });
+  // Turned over, the view is from +z: from here on a fold toward you is toward: 1.
   F.step({ diagram: 3, label: 'Turn over', duration: 0.7, ease: 'inOut', pose: { ry: 360 }, arc: { tz: 0.3 } });
+  // Each flap is two layers now (the kite flap lies behind it), so the two folds take the whole step:
+  // see fold-carry.ts.
   F.step({ diagram: 4, label: 'Fold the edges to the centre again', duration: 0.9, pose: { s: 1.1 } }, (s) => {
-    s.fold(B, along(11.25, -1), { side: along(17, -1, 0.75), toward: 1, at: [0, 0.7] });
-    s.fold(B, along(11.25, 1), { side: along(17, 1, 0.75), toward: 1, at: [0.3, 1] });
+    s.fold(B, along(11.25, -1), { side: along(17, -1, 0.75), toward: 1 });
+    s.fold(B, along(11.25, 1), { side: along(17, 1, 0.75), toward: 1 });
   });
 
   let inNeck: Filter = () => false;

@@ -12,7 +12,8 @@ node scripts/fold.mjs dump   evals/cup/model.ts "Fold the" --at 0.5   # every fa
 node scripts/fold.mjs stack  evals/cup/model.ts 3 0.2,-0.5 # the layers under one point
 ```
 
-- `<step>` is a step's index (`3`) or the start of its label, any case (`"fold the"`). The first match wins.
+- `<step>` is a step's index (`3`), its whole label, or the start of its label, any case (`"fold the top"`). A
+  start that fits several steps is refused and the steps it fits are listed: give more of the label, or the index.
 - `--at` is how far through the step, from 0 to 1. The default is 0.999, the end of the step. `--at 50` is
   refused: write `--at 0.5`.
 - The bench picks the default export, else the first export whose name starts with `build`, else the first
@@ -103,6 +104,10 @@ only the front layer.
     face   1  from sheet (0.500, -0.500)    facing down  layer 1
     face   0  from sheet (0.000, 0.500)     facing up  layer 0
   ```
+
+  Under each face `stack` also prints its corners on the sheet (left out here). "from sheet" is only the
+  middle of a face: the corners say which piece of the sheet it is, and two faces with middles close together
+  can belong to different parts.
 
   The filter `!f.up` picks face 1 and not face 0, but the two share the crease at y = 0.
 - **Fix:** make the fold carry every layer joined along a crease it crosses. Widen `where`, or drop it, as
@@ -248,8 +253,10 @@ because it cut and turned the flat paper and left the standing corner behind.
 
 ### SIZE: how big the finished model is (a note)
 
-Always printed: width, height and centre of the last step before the outro, in the 3.2-wide frame. Aim for
-1.8 to 2.4 across and a centre near (0, 0). Change the pose of the last folds to get there.
+Always printed: width, height and centre of the last step before the outro, in the 3.2-wide frame. The larger
+of width and height should be 1.8 to 2.4 (a tall narrow model is sized by its height), and the centre near
+(0, 0). When it is not, the note ends with the `s`, `tx` and `ty` to write in the pose the model ends in.
+Those offsets already allow for the new scale, so write all three as given.
 
 ## Errors before the check runs
 
@@ -327,8 +334,12 @@ the paths of the PNG files. Open them with your Read tool.
 | --- | --- |
 | `render m.ts` | `sheet.png`: every step at its end, captioned, 6 to a row; `final.png`: the finished model, 720 px |
 | `render m.ts --step "Fold@0.5"` | adds that moment to `sheet.png` (repeat the flag for more) |
-| `render m.ts --strip "Fold" --frames 8` | `strip-<k>.png` only: one step from 0% to its end |
-| `render m.ts --big "Fold@0.5"` | `big-<k>-50.png` only: one moment at 720 px (repeat for more) |
+| `render m.ts --strip "Fold" --frames 8` | `strip-<k>.png`: one step from 0% to its end (repeat `--strip` for more steps) |
+| `render m.ts --big "Fold@0.5"` | `big-<k>-50.png`: one moment at 720 px (repeat for more) |
+
+With `--strip` or `--big`, only those pictures are drawn: `sheet.png` and `final.png` are left as they were, so
+run a plain `render` again after a change. `<k>` is the step's index, which is not the diagram's number: each
+path is printed with its step's label and diagram number beside it.
 
 Other options: `--out <dir>`, `--look paper|ink|graphite|blueprint`, `--front "#E4685A"` (the coloured
 side), `--size 260` (pixels per frame), `--cols 6`. The outro's frame in `sheet.png` is usually blank: the
