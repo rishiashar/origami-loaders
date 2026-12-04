@@ -57,51 +57,38 @@ permission, and its robots.txt opts out of AI training crawlers. So:
 
 ## Fetch a page and pull out each step
 
-Put everything under `/tmp`. Never in the repository.
+One command does it. Give it a folder outside the repository:
 
 ```sh
-mkdir -p /tmp/fold-work/swan && cd /tmp/fold-work/swan
-curl -sL -o page.html https://origami.me/swan/
-grep -o '"creditText":"[^"]*"' page.html | head -1
+node scripts/fold.mjs diagram https://origami.me/swan/ --out /tmp/fold-work/swan/diagram
 ```
 
-That prints `"creditText":"Traditional design. Diagrams: Nick Robinson. Tutorial: Origami.me."`.
+It prints the page's title, its credit line (`Credit: Traditional design. Diagrams: Nick Robinson. Tutorial:
+Origami.me.`), and one line a step with the step's picture files and the start of its words. Then:
 
-On origami.me each step is a `<div class="wp-block-group is-style-group-step">` holding an `<h3>Step N</h3>`,
-a link to the photo, a link to the diagram, and a `<p>` of text. Save this as `/tmp/fold-work/steps.py`:
+1. Open `diagram.png` with the Read tool: every step's line drawing on one sheet.
+2. Read `steps.md`: each step's full words. Where the words and the drawing disagree, the drawing wins.
+3. Open a step's own `step-NN.png` when you measure a proportion or cannot read an arrow, and its
+   `photo-NN.*` when the drawing leaves the layers unclear: the photo is real paper.
 
-```python
-import html, re, sys
-page = open(sys.argv[1], encoding='utf8').read()
-for group in page.split('<div class="wp-block-group is-style-group-step">')[1:]:
-    group = re.sub(r'<noscript>.*?</noscript>', '', group.split('<h2')[0], flags=re.S)
-    head = re.search(r'<h3[^>]*>(.*?)</h3>', group, re.S)
-    name = re.sub(r'<[^>]+>', '', head.group(1)).strip() if head else '?'
-    links = re.findall(r'<a href="([^"]+\.(?:png|jpe?g|gif|webp))"', group)
-    text = [html.unescape(re.sub(r'<[^>]+>', '', p)).strip() for p in re.findall(r'<p[^>]*>(.*?)</p>', group, re.S)]
-    print(name, '|', ' '.join(t for t in text if t))
-    for link in links: print('   ', link)
-```
+What each file is, and what the command does on a page it cannot read exactly: `bench.md`, "The diagram".
 
-Run it with `python3 -I /tmp/fold-work/steps.py page.html` (`-I` so nothing in the download folder can
-load as a module). On the swan it prints, among others:
+### Reading a page the command cannot
 
-```
-Step 7 | Fold the top flap’s left corner to the right. There is no exact reference point, so fold it to your preferred position. This will become the swan’s head.
-    https://origami.me/wp-content/uploads/2026/06/origami-swan-step-7.gif
-    https://origami.me/wp-content/uploads/2026/06/origami-swan-diagram-step-7.png
-```
+The command says so in one of three ways:
 
-The `-diagram-step-N.png` link is the line drawing. The other is a photo or GIF of real paper. The last group
-("Completed!") holds the finished model's picture. Download the drawings and look at them with the Read tool:
+- **`GUESSED`.** It found "Step N" only in running text and gave each step the next picture. Open
+  `page.html` beside `diagram.png` and check that each picture is the drawing of its step, not a photo, an
+  advert or the step before.
+- **A step with `NO DIAGRAM`.** The step has words but no drawing the command could tell from a photo. Find
+  its picture in `page.html` (search for the step's words) and download it yourself:
+  `curl -fsSL --retry 3 -o /tmp/fold-work/swan/diagram/step-07.png <url>`.
+- **"Found no steps".** Read `page.html` by hand. Site notes: origami-club keeps the drawing in `zu.gif` on
+  the `zu.html` page beside the model's `index.html`. origami.guide splits a model over `page/2/`,
+  `page/3/`: run the command on each. origamiway lazy-loads its pictures from `data-src`.
 
-```sh
-for n in $(seq 1 10); do curl -sL -o step-$n.png https://origami.me/wp-content/uploads/2026/06/origami-swan-diagram-step-$n.png; done
-```
-
-Other sites need their own few lines. origami-club: the diagram page is `zu.html` beside the model's
-`index.html`, and the drawing is `zu.gif`. origami.guide: fetch `page/2/`, `page/3/` too. origamiway: take
-the `data-src` URLs.
+A drawing can be a `.png`, `.jpg` or `.gif`; the command turns them all into PNG. Never judge a step from a
+file's name alone: look at it.
 
 ## Reading the symbols
 

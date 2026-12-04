@@ -40,9 +40,9 @@ Always pass `--out` a folder outside the repository. Open the pictures with your
 
 1. Find a step-by-step diagram of the named model. origami.me is the first place to look: text and a picture for every step, often a photo of hands on the hard step. If the session's network blocks a site, get the host allowed and read the site itself, never a copy elsewhere.
 2. Confirm the model is traditional from the page's own credit. "Designer unknown" is not "traditional".
-3. Download every step's picture, and the photo of the finished model, into your scratch folder. Join them into one image so you can compare a render with the right picture in one look.
+3. Fetch it: `node scripts/fold.mjs diagram <url> --out <scratch>/diagram`. It writes every step's words (`steps.md`) and drawing, the photos, and `diagram.png` with all the steps on one sheet. Open `diagram.png`. A line that says `GUESSED` or `NO DIAGRAM` means a step needs checking by hand.
 
-How to fetch a page's steps, judge a source and read the symbols: `reference/diagrams.md`.
+How to judge a source, read the symbols, and read a page the command cannot: `reference/diagrams.md`.
 
 **Gate:** the diagram's URL, a picture of every step on disk, and one sentence saying why the model is traditional.
 
@@ -96,8 +96,8 @@ For each row of the table, in the diagram's order. Never add two diagram steps b
 
 1. **Write the one step.** `diagram:` is the diagram's step number, `label:` its words cut short, `duration:` 0.6 to 1.4 s. Fold lines, `side` points and axes are in model space: where the paper lies now, after the previous step. If you are not sure where it lies, `dump` the previous step first.
 2. **Check.** Fix every problem before going on. One left behind repeats in every later step and hides the next one.
-3. **Render and look** at this step's frame in `sheet.png`. Reading the check's output is not looking.
-4. **Compare** with the diagram's picture of the result (the next picture): the outline, which side of the paper shows, which flap is in front, where the points sit.
+3. **Render and look:** `render <file> --out <scratch>/out --beside <scratch>/diagram`, then open `beside.png` (or the `beside-N.png` this step is on). Each row is one diagram step: the fold, its result, your model. Reading the check's output is not looking.
+4. **Compare** your model's frame with the result beside it: the outline, which side of the paper shows, which flap is in front, where the points sit.
 5. **If the step moves more than one part, look mid-step:** `render --strip "<label>"`, every frame. A compound fold can end right and pass through paper on the way.
 6. Only now the next row.
 

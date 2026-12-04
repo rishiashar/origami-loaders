@@ -5,6 +5,12 @@
 - `<origami-lesson>` teaches a model one step at a time: Back and Next (or ← and →) move between steps, Next plays that step's fold, and Replay plays it again. It shows the step number and label, follows the loader's looks and themes, and stops before the model's own show, such as the crane flying off.
 - The fold check ships in the package as `origami-loaders/check`, so anyone writing a model can check that the right side of the paper shows, no fold undoes itself and no crease comes apart.
 - The geometry the ten models are written with is exported too (`P2`, `Vec3`, `side`, `intersect`, `apply`, `rotation`, and `turn`, `angleAbout`, `track` and their vector helpers), so a model of your own can be written the same way.
+- A flap of two or more layers no longer flashes its inside while it turns over. Its layers keep their order across the flap for the whole turn, as stiff paper does. The crane, fox, frog, heart, plane, swan and whale all showed a white flash mid-fold on some step; none does now.
+- Two folds in one step with `at` windows stack as the same two folds in two steps would: the hand that lands later lands on top.
+- `tuck` folds a flap into a pocket: it turns like any fold and ends under the pocket's front layer, and it is drawn sliding under that layer on the way.
+- `layer` takes a filter as well as a list of faces, so a layer order can be named by where the paper came from.
+- `within` and `inside` are exported: `within(moved)` is a filter for everything a fold moved, and it still holds after later folds cut those faces.
+- The fold check finds two more faults. THROUGH: a flap that lies flat on a layer and swings into it, such as a fold turned the wrong way or a wing beat on a wing with paper against it. ORDER also reports a flap of several layers painted inside out.
 
 ## 0.1.2
 

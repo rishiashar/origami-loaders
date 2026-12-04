@@ -1,10 +1,11 @@
 # The bench: check, look, inspect
 
 The bench is one script, `scripts/fold.mjs`. It builds your model file with the engine and tells you what
-the paper does. Run it from the repository root. Every command takes the path to a model file: a `.ts` file
-that imports from `'origami-loaders'` and exports a function that returns `F.compile()`.
+the paper does. Run it from the repository root. Every command but `diagram` takes the path to a model
+file: a `.ts` file that imports from `'origami-loaders'` and exports a function that returns `F.compile()`.
 
 ```sh
+node scripts/fold.mjs diagram https://origami.me/cup/ --out /tmp/cup/diagram   # the diagram's steps and pictures
 node scripts/fold.mjs new    evals/cup/model.ts            # a starting file
 node scripts/fold.mjs check  evals/cup/model.ts            # steps, problems, notes
 node scripts/fold.mjs render evals/cup/model.ts --out /tmp/cup   # pictures to look at
@@ -368,6 +369,29 @@ Creases made by this step: 2 folded flat, 0 lying open.
 layers a `where` filter has to tell apart, and which layer is on top where the picture looks wrong. "No flat
 paper there" means the point misses the paper; `dump` shows where the faces are.
 
+## The diagram: `diagram`
+
+```sh
+node scripts/fold.mjs diagram https://origami.me/cup/ --out /tmp/fold-work/cup/diagram
+```
+
+It downloads the page and writes, into a folder that must be outside the repository:
+
+| File | What it is |
+| --- | --- |
+| `steps.md` | the credit and URL, then each step's number, words and picture names |
+| `diagram.png` | every step's line drawing on one sheet, numbered, with the finished model last |
+| `step-01.png` ... | each step's drawing (a step with two has `step-10.png` and `step-10b.png`) |
+| `photo-01.jpg` ... | the photo or clip frame of real paper, where the page has one |
+| `finished.png`, `finished-photo.*` | the finished model |
+| `steps.json`, `page.html` | the same steps for `render --beside`, and the page as downloaded |
+
+It prints one line a step, so a step with `NO DIAGRAM` or a number out of order shows at once. It reads
+origami.me's pages, and any page whose steps sit under "Step N" headings. On a page with neither it guesses
+from "Step N" in the text, prints `GUESSED`, and every picture then needs checking against the page. It
+exits 1 when a step has no drawing or a download failed. If the site answers with a bot check, wait a
+minute and run it again. If the host is blocked, have it allowed (`CLAUDE.md`); do not read a copy elsewhere.
+
 ## Looking: `render`
 
 `render` draws the model with the real web component in a headless browser (it needs Playwright) and prints
@@ -379,6 +403,12 @@ the paths of the PNG files. Open them with your Read tool.
 | `render m.ts --step "Fold@0.5"` | adds that moment to `sheet.png` (repeat the flag for more) |
 | `render m.ts --strip "Fold" --frames 8` | `strip-<k>.png`: one step from 0% to its end (repeat `--strip` for more steps) |
 | `render m.ts --big "Fold@0.5"` | `big-<k>-50.png`: one moment at 720 px (repeat for more) |
+| `render m.ts --beside <diagram dir>` | also `beside.png`: a row for each diagram step, with the diagram's picture of the fold, its picture of the result, and the model at the end of the step that has that `diagram` number |
+
+`--beside` takes the folder `diagram` wrote. A long model is cut into `beside-1.png`, `beside-2.png` and so
+on, four steps each. It also lists the diagram steps no model step names, and the model steps whose
+`diagram` number is not on the page. This is the picture to look at after every step: the middle and right
+columns should show the same paper.
 
 With `--strip` or `--big`, only those pictures are drawn: `sheet.png` and `final.png` are left as they were, so
 run a plain `render` again after a change. `<k>` is the step's index, which is not the diagram's number: each

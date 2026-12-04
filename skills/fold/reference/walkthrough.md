@@ -6,9 +6,10 @@ and were caught only by looking. The finished file is `snippets/walkthrough-cat-
 
 ## 1. Find the diagram
 
-origami.me/cat-face has 8 steps, a picture for each, and says "a traditional design". Every step picture
-went into a scratch folder outside the repository, joined side by side into one image, so a render can be
-held against the right picture in one look.
+origami.me/cat-face has 8 steps, a picture for each, and says "a traditional design".
+`node scripts/fold.mjs diagram https://origami.me/cat-face/ --out /tmp/fold-work/cat-face/diagram` put
+every step's words and drawing in a scratch folder outside the repository, with all eight drawings on one
+sheet, so a render can be held against the right picture in one look (`render --beside`).
 
 ## 2. Read every step and name each fold
 
