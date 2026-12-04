@@ -159,4 +159,14 @@ Rules for whoever continues this (a later turn of the same session, or after a r
     "fortune teller"), butterfly, seal]}`: running. The cat face is out: the skill's walkthrough is the cat face.
   origami.me answers a burst of requests with a bot check; `fold.mjs diagram` says so and asks for a minute's
   wait. Results are saved with `python3 results.py <run id> round2` from the session's `eval/` scratch folder.
+- 20:10 UTC. The five-hour usage limit hit at about 16:28 UTC and reset at 20:00. It stopped the parrot's author
+  part way and all three of run C before they began. Run A's fish and goldfish had finished: fish 8 of 8, judge
+  9, matches the photo; goldfish 11 of 14, judge 7, stops honestly at step 12, a scissors cut. Both saved and
+  committed with the half-folded parrot (20aa38c). Both runs resumed at 20:06 UTC with their own run ids and
+  args (`wf_af563d2a-da3` for the parrot, `wf_cc6d63cd-8ae` for fortune-teller, butterfly and seal). A resumed
+  author finds the file the first one saved and carries on from it.
+  Round 2 so far, five judged: 39 of 45 diagram steps matched, 6 honestly stopped, none wrong, none faked, mean
+  judge score 8.6, five of five accepted. Round 1: 59 of 63, 3 stopped, 1 wrong, 1 faked, mean 7.7, six of seven.
+  Next: `evals/REPORT.md` now, with the four still running marked; then the fixes round 2 asked for (list in
+  the report); then step 5's research if the window allows.
 
