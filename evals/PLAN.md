@@ -80,7 +80,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - 10:05 UTC. `folds.md` (564 lines) and `view.md` (272) are written; `folds.md` is being verified in run
   `wf_74b06d09-1d8`. Round 1 third run: `wf_714019fd-830`, args `{"round":"round1","models":[pigeon, duck]}`.
   `pinwheel` is still to launch, when one of the first four finishes.
-- 10:35 UTC. Round 1 so far (each model has `author.json`, `judge.json` and `JUDGE.md` beside it; the authors
+- 10:13 UTC. Round 1 so far (each model has `author.json`, `judge.json` and `JUDGE.md` beside it; the authors
   could not write `REPORT.md`, the harness refuses report files from subagents, so the report is in `author.json`):
   - `christmas-tree`: 8 of 8 steps match, judge 8.5, accepted.
   - `cicada`: 7 of 7, judge 7.5, accepted. Found an engine bug: a two-layer flap flashes white mid-fold.
@@ -99,3 +99,8 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   tilt of the start pose is the house look and stays; when a step's text and the next picture disagree the
   picture wins; a show for a part whose crease is buried is a whole-model path; `--strip` and `--big` write only
   their own picture; an ambiguous step label picks the first match.
+- 10:20 UTC. While the seven agents run: `test/skill.test.ts` now fails if `SKILL.md` or a reference file names a
+  file that does not exist (the first four round 1 authors were sent to `folds.md` and `view.md` before they
+  were written). Round 2's script is ready beside round 1's, `fold-eval-round2.js` in the same scripts folder:
+  the report comes back in the result, the judge reads the engine's limits from the skill as it stands, and the
+  judge is told the tilt is the house look.
