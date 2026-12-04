@@ -12,7 +12,9 @@
  * the renderer does (same panels, same paint order) and looks for:
  *
  * - order: two faces overlap on screen and the one further away is painted
- *   over the nearer one, so the wrong side or layer of the paper shows.
+ *   over the nearer one, so the wrong side or layer of the paper shows. One
+ *   pair only is allowed it: during a tuck step, the tucked flap painted under
+ *   the pocket's front face it slides beneath (`s.tuck`).
  * - cancel: a face rides joints that undo each other within one step. That is
  *   almost always a fold line running on into a flap it was not meant for.
  * - tear:  two faces that share a crease drift apart. Paper never does this,
@@ -120,6 +122,8 @@ export function inspect(m: Folded, moments = MOMENTS): Issue[] {
           if (!isFinite(df) || !isFinite(dg) || Math.abs(df - dg) < MIN_DEPTH * Math.max(1, Math.abs(df))) continue;
           const near = df < dg ? f : g, far = near === f ? g : f;
           if (rank[panelOf[near]] > rank[panelOf[far]]) continue;
+          const tuck = m.tracks[near][k].tuck;
+          if (tuck !== undefined && m.tracks[far][k].under?.includes(tuck)) continue;
           count++;
           const gap = Math.abs(df - dg);
           if (!worst || gap > worst.gap) worst = { f: near, g: far, gap };

@@ -6,8 +6,8 @@ import { Folder, type P2, type Filter } from 'origami-loaders';
  * corner up as a white muzzle with a coloured nose, the last corner up and tucked away.
  * When finished the ears twitch.
  *
- * The engine cannot draw the tuck in step 8 as a tuck: layers trade places across the whole step,
- * so for its second half the corner is drawn over the muzzle before it ends behind it (s.layer).
+ * Step 8 is a tuck (s.tuck): the corner rises toward the viewer and is drawn under the muzzle
+ * wherever they overlap, for the whole step, so it slides inside rather than passing over it.
  *
  * Sheet coordinates: a diamond, corners (0, ±1) and (±1, 0), white side up. The top half folds down
  * onto the bottom half in step 1, so the face is the bottom half of the sheet seen from behind.
@@ -80,11 +80,9 @@ export function buildCatFace() {
     s.fold([-1, NOSE], [1, NOSE], { where: isMuzzle, side: [0, -0.42], toward: -1 });
   });
 
+  // The corner comes up toward the viewer and slides in under the white muzzle, the pocket's front.
   F.step({ diagram: 8, label: 'Fold the last corner up and tuck it in', duration: 0.8 }, (s) => {
-    const tucked = s.fold([-1, MUZZLE], [1, MUZZLE], { where: isFront, side: [0, -1], toward: -1 });
-    // Tucked inside, behind the white muzzle. The engine would leave it on top. After the turn the
-    // viewer is on the -z side, so "behind" is above (+z) in s.layer's terms.
-    s.layer(tucked, s.select(isMuzzle));
+    s.tuck([-1, MUZZLE], [1, MUZZLE], { where: isFront, side: [0, -1], toward: -1, under: isMuzzle });
   });
 
   // Its show: the ears twitch, each about its own crease. They lie behind the face, so they tip away

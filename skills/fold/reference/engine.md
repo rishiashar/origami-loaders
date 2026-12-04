@@ -118,6 +118,35 @@ The mistakes: the line has no ends. Without `where` it cuts and turns every laye
 flaps far from the one you meant. With too narrow a `where` it leaves behind a layer that is joined to
 the moving paper, and that crease tears. Two folds in one step are both given where the paper lies at the start of the step.
 
+## `tuck`
+
+```ts
+tuck(a: P2, b: P2, o: { where?: Filter; side: P2; toward?: number; under: Filter; at?: [number, number]; ease?: EaseName }): Face[]
+```
+
+Folds a flap up and slides it inside a pocket. It cuts and turns exactly as `fold` does, with the same
+`where`, `side`, `toward`, `at` and `ease`, and returns the same faces. `under` names the pocket's
+front faces: the layer the flap goes in beneath. For the whole step the flap is painted beneath those
+faces wherever they overlap on screen, and it ends behind them in the stack. The picture is painted
+in true 3D, so a plain `fold` would draw the flap over the front of the pocket until the step ends.
+Snippet: `fold-tuck.ts` (the cat face in `walkthrough-cat-face.ts` tucks its last corner this way).
+
+```ts
+const isPocket: Filter = (f) => f.sheet[1] < POCKET;   // the strip folded up first
+s.tuck([-1, TOP], [1, TOP], { side: [0, 1], toward: 1, under: isPocket });
+```
+
+- `under` picks from every face once the step's cuts are done, like a filter given to `layer`. The
+  flap's own faces are left out of it.
+- "Behind" depends on `toward`: the flap ends further from the side it turned toward, which is the
+  viewer's side. You do not add `s.layer` for it.
+- The fold check allows this one pair, the flap painted under its pocket's front, in this step only.
+
+The mistake: `under` naming paper the flap does not go beneath, such as the layer behind the pocket.
+The flap is then hidden under paper it lies in front of, and the check cannot tell. Name only the
+paper in front of the flap where it ends. Where that paper does not cover the flap, the flap shows,
+as real paper does.
+
 ## `split`
 
 ```ts
@@ -248,23 +277,30 @@ Where the relation has a closed form, a scripted `rot` is exact and cheaper (see
 ## `layer`
 
 ```ts
-layer(above: Face[], below: Face[]): void
+layer(above: Face[] | Filter, below: Face[] | Filter): void
 ```
 
 After each step the engine stacks overlapping faces by where the paper was at 90% of the motion. That
-is right for plain folds. When two flaps land in one plane at once, or a packet turns inside out,
-nothing in the motion decides; `layer` says which is on top wherever they overlap at the end.
-Snippet: `engine-layer.ts`.
+is right for plain folds. A face that ends the step exactly where it began (a flick out and back)
+keeps the order it had against every other such face and every face that did not move. When two
+flaps land in one plane at once, or a packet turns inside out, nothing in the motion decides; `layer`
+says which is on top wherever they overlap at the end. Each argument is a list of faces, or a filter
+that picks from every face once the step's cuts are done. Snippet: `engine-layer.ts`.
 
 ```ts
-const left = s.fold([-0.2, -1], [-0.2, 1], { side: [-1, 0], toward: 1 });
-const right = s.fold([0.2, -1], [0.2, 1], { side: [1, 0], toward: 1 });
-s.layer(left, right);
+s.fold([-0.2, -1], [-0.2, 1], { side: [-1, 0], toward: 1 });
+s.fold([0.2, -1], [0.2, 1], { side: [1, 0], toward: 1 });
+s.layer((f) => f.sheet[0] < -0.2, (f) => f.sheet[0] > 0.2);   // the left flap over the right
 ```
 
+A filter says "everything except the tucked corner" in one line, and it still names the right paper
+if a later fold in the same step cuts it. A list works too: `s.layer(left, right)` with the faces two
+folds returned.
+
 The mistakes: without `layer` this step still passes the check, with the right flap on top. The check
-cannot know which you meant; `stack` shows you. Call `layer` after the last cut in the step: faces cut
-after the call are new faces, and the order given for the old ones is lost.
+cannot know which you meant; `stack` shows you. Given lists, call `layer` after the last cut in the
+step: faces cut after the call are new faces, and the order given for the old ones is lost. Filters do
+not have that problem. A flap that tucks inside is `tuck`, not `fold` and `layer`.
 
 ## `pull`
 

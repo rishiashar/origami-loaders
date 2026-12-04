@@ -34,6 +34,7 @@ colour by flipping every `toward`: that turns every valley into a mountain.
 | Cupboard fold | `fold-cupboard.ts` | frog.ts (over two layers) |
 | Blintz | `fold-blintz.ts` | envelope.ts |
 | Pleat | `fold-pleat.ts`, `fold-split.ts` | pleat.ts, frog.ts (the spring) |
+| Tuck inside | `fold-tuck.ts` | `walkthrough-cat-face.ts` (the last corner) |
 | One flap of a stack | `fold-where.ts` | plane.ts, crane.ts |
 | Two matching folds, staggered | `fold-cupboard.ts`, `bench-two-hands.ts` | nearly every model |
 | Carry the layers joined behind | `fold-carry.ts` | fox.ts, frog.ts |
@@ -228,6 +229,31 @@ In one motion, the way pleat.ts does it, see "Cut before folding" below.
 
 **Mistake:** writing the mountain crease at its sheet position. After the first fold that part of the
 paper lies mirrored across the first crease.
+
+### Tuck
+
+**Diagram:** a fold arrow whose head goes in under a layer, often drawn dashed where it is hidden.
+Text: "tuck inside", "tuck the flap into the pocket", "fold up and tuck in".
+**Paper:** the flap comes up toward you like any fold, then slides in under the front layer of a
+pocket. From the moment it passes the crease, that front layer hides it wherever it covers it.
+
+```ts
+const isPocket: Filter = (f) => f.sheet[1] < POCKET;   // the strip folded up first: the pocket's front
+s.tuck([-1, TOP], [1, TOP], { side: [0, 1], toward: 1, under: isPocket });
+```
+
+Snippet: `fold-tuck.ts` (a strip folded up makes the pocket, the top folds down into it). Finished:
+`walkthrough-cat-face.ts` (the last corner goes under the white muzzle). `tuck` takes every option
+`fold` takes, plus `under`: the faces the flap goes in beneath. It sets the final order too, so there
+is no `s.layer` to add.
+
+Find the pocket before you write the step. `stack` at a point where the flap will land: the pocket's
+front is the layer between the flap and you. A pocket's mouth is a raw edge or an open fold; the flap
+goes in there.
+
+**Mistakes:** a plain `fold` and `s.layer`. The picture is painted in true 3D, so for the second half of
+the step the flap is drawn over the pocket's front, then jumps behind it as the step ends. And `under`
+naming the paper behind the pocket as well: the flap is then hidden under paper it lies in front of.
 
 ## Folding part of a stack
 

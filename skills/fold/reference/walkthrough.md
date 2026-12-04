@@ -23,7 +23,7 @@ The table, written before any code. The verb decides the call, not the shape in 
 | 5 | turn the model over | change of view | `pose: { ry: 180 }` |
 | 6 | bottom corner of the top layer up | valley, one layer | `fold` with `where` |
 | 7 | tip of the white triangle down, the nose | valley, one flap | `fold` with `where` |
-| 8 | last corner up, tucked inside | valley, then the layer order | `fold`, then `s.layer` |
+| 8 | last corner up, tucked inside | tuck, under the muzzle | `tuck` |
 
 Steps 3, 6 and 7 have "no exact reference point", so their lines were measured off the pictures.
 
@@ -96,6 +96,17 @@ goes behind. `s.layer(tucked, s.select(isMuzzle))` put it above the muzzle in z,
 screen, and the render then matched the photo of the finished model. The first try was
 `s.layer(muzzle, tucked)`: the stack came out the same, which is how you know to swap the arguments.
 
+That fixed the end of the step, not its middle. The picture is painted in true 3D, so in a strip of the
+step the corner still covered the muzzle from about half way, then jumped behind it at the end. The step
+is now one call, which sets the same order and paints the corner under the muzzle for the whole step:
+
+```ts
+s.tuck([-1, MUZZLE], [1, MUZZLE], { where: isFront, side: [0, -1], toward: -1, under: isMuzzle });
+```
+
+`under` names the pocket's front, the muzzle. With `toward: -1` the corner ends further along +z, which
+is behind the muzzle for a viewer on the −z side: the same order `s.layer` gave.
+
 ## 5. The finish
 
 The show: the ears twitch, each a `hinge` about its own crease with `ease: 'breathe'`, one after the
@@ -110,8 +121,8 @@ The turn-over step got `pose: { ry: 180, s: 1.9, ty: 0.66 }` and it read
 `2.03 wide ... centred at (0.00, 0.00)`.
 
 The header comment says what the model is, where its sequence comes from, which corner becomes what, and
-what the engine could not do: the tuck. Layers change places only at the end of a step, so for the second
-half of step 8 the corner is drawn over the muzzle before it ends behind it. That is written down. It was
+how step 8 is drawn: a tuck, the corner rising and going in under the muzzle. Before `s.tuck` existed
+the corner was drawn over the muzzle for the second half of the step, and the comment said so. It was
 not hidden by turning the fold into a mountain fold the diagram does not have.
 
 ## 6. The final proof
@@ -125,6 +136,8 @@ node scripts/fold.mjs render cat.ts --out /tmp/work/out --strip "Fold the last"
 node scripts/fold.mjs render cat.ts --out /tmp/work/out --strip "Ears"
 ```
 
-The flaps strip showed their white backs part way through the turn, as on real paper.
+The flaps strip showed their white backs part way through the turn, as on real paper. The strip of
+"Fold the last" with `--frames 12` shows the corner rise, then pass in under the muzzle's lower edge: in
+no frame is it drawn over the white.
 
 Two of the three wrong turns passed the check. Looking caught them.

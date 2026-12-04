@@ -67,7 +67,7 @@ What does the step say?
 ├── "Petal fold"                              → free angles and s.pin (folds.md, crane.ts)
 ├── "Rabbit ear"                              → folds.md, whale.ts
 ├── "Collapse" into a base                    → scripted joints from one driven angle (folds.md)
-├── "Tuck inside"                             → plain fold, then s.layer to put it behind
+├── "Tuck inside"                             → s.tuck: folds like s.fold, slides under the pocket's front
 ├── Outside reverse, sink, crimp, inflate     → the engine cannot: rule 8
 └── Not sure                                  → look at the next step's picture, and the photo. Do not guess from the line art
 ```
@@ -109,7 +109,7 @@ While writing steps:
 - To remember what a fold moved, keep the moved faces' sheet polygons and test `f.sheet` against them later (`within()` in swan.ts).
 - Every step of a flat model ends flat. A face left tilted is skipped by later folds: the check notes TILT, then IDLE or TEAR.
 - Two matching folds in one step overlap like two hands: `at: [0, 0.7]` and `at: [0.3, 1]`.
-- When several things land in one plane, or a flap tucks inside, set the order: `s.layer(above, below)`. Above means +z, which is behind once the model is turned over.
+- When several things land in one plane, set the order: `s.layer(above, below)`. Above means +z, which is behind once the model is turned over. A flap that tucks inside is `s.tuck`, not `s.fold` and `s.layer`: with `s.layer` alone it is drawn over the pocket until the step ends.
 - A fold that moves several creases at once gets one driven angle, with the others solved from it so that shared points stay shared. Never let each part run 0 to 180 on its own. The method and every solved case: `reference/folds.md`.
 - As the paper gets smaller, scale the view up in that step's `pose`.
 
@@ -126,7 +126,7 @@ Find the entry by what you see in the picture.
 | A second flap moves that the diagram leaves still, or a crease line crosses an unrelated part | The fold line ran on into other paper | Add `where`. `s.split` first if they share a stack |
 | The right model with the wrong proportions | A proportion was guessed | Measure the picture, name the constant |
 | A point lands in the right place but the layers round it are wrong | The fold was misnamed in Phase 2 (a pull built as a reverse fold, a mountain fold built as a reverse fold) | Reread the verb. Rebuild the step from `folds.md` |
-| A flap sits outside another that the diagram tucks it inside | The steps are out of the diagram's order, or `s.layer` is missing | Fold in the diagram's order. Set the layer |
+| A flap sits outside another that the diagram tucks it inside | The steps are out of the diagram's order, or the tuck was built as a plain fold | Fold in the diagram's order. Use `s.tuck` |
 | In a strip, a gap opens between two parts and closes by the end | Parts turning on their own clocks | One driven angle (Phase 4) |
 | A part slides round like a clock hand, or flips over whole | A swing or a roll standing in for a fold | Rule 5. No tuning saves it |
 | The model drifts instead of folding | Steps too slow | 0.6 to 1.4 s a fold |

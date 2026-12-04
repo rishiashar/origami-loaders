@@ -68,7 +68,16 @@ export interface Step extends StepMeta {
 }
 
 /** One face during one step: where it starts, which joints carry it, and its layer height. */
-export interface Track { T: Mat; chain: number[]; z0: number; z1: number }
+export interface Track {
+  T: Mat;
+  chain: number[];
+  z0: number;
+  z1: number;
+  /** The tuck (its index in the step) that carries this face in under a pocket's front layer. */
+  tuck?: number;
+  /** The tucks that slide in under this face: it is the front of their pocket. */
+  under?: number[];
+}
 
 export interface Edge { a: number; b: number; faces: number[]; born: number }
 
@@ -124,6 +133,7 @@ function invRigid(T: Mat): Mat {
   return r;
 }
 
+const sameMat = (a: Mat, b: Mat) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
 const isFlat = (T: Mat) => Math.abs(T[10]) > 1 - 1e-6 && Math.abs(T[11]) < 1e-5;
 
 /** Remove numerical drift from a transform that ends (nearly) flat in the model plane. */
@@ -295,7 +305,11 @@ export class StepBuilder {
   readonly joints: Joint[] = [];
   private chains = new Map<Sim, number[]>();
   private pins: { a: Sim; b: Sim; pt: P2 }[] = [];
-  private layers: { above: Sim[]; below: Sim[] }[] = [];
+  private layers: { above: () => Sim[]; below: () => Sim[] }[] = [];
+  /** Per tuck in this step: the faces of its pocket's front, found once the step's cuts are done. */
+  private tucks: (() => Sim[])[] = [];
+  /** Which tuck carries a face. Kept through cuts, like its joints. */
+  private tucked = new Map<Sim, number>();
   private nFree = 0;
   private restack?: [number, number];
 
@@ -334,9 +348,12 @@ export class StepBuilder {
       if (chord && !soft) this.F.chords.push({ a: chord[0], b: chord[1], step: this.index });
       const chain = this.chains.get(f);
       this.chains.delete(f);
+      const tuck = this.tucked.get(f);
+      this.tucked.delete(f);
       for (const poly of [left, right]) {
         const g: Sim = { ...f, id: this.F.nextId++, poly, hist: f.hist.slice() };
         if (chain) this.chains.set(g, chain);
+        if (tuck !== undefined) this.tucked.set(g, tuck);
         next.push(g);
         out.push(g);
       }
@@ -618,6 +635,25 @@ export class StepBuilder {
     return moved;
   }
 
+  /**
+   * Fold a flap up and tuck it inside: it comes up toward `toward` and slides in under the front
+   * layer of a pocket. It cuts and turns exactly as `fold` does. `under` names the pocket's front
+   * faces. For the whole step the flap is painted beneath them wherever they overlap on screen, as a
+   * hand sees it once the flap passes the crease, and it ends behind them in the stack.
+   */
+  tuck(a: P2, b: P2, o: { where?: Filter; side: P2; toward?: number; under: Filter; at?: [number, number]; ease?: EaseName }): Sim[] {
+    const moved = this.fold(a, b, o);
+    const t = this.tucks.length;
+    for (const f of moved) this.tucked.set(f, t);
+    const flap = () => this.F.faces.filter((f) => this.tucked.get(f) === t);
+    const front = () => this.select(o.under).filter((f) => this.tucked.get(f) !== t);
+    this.tucks.push(front);
+    // Behind the front layer: further from the viewer, who is on the side the flap turns toward.
+    if ((o.toward ?? 1) > 0) this.layers.push({ above: front, below: flap });
+    else this.layers.push({ above: flap, below: front });
+    return moved;
+  }
+
   /** Carry faces on joints, innermost first. Appends to any joints they already ride. */
   attach(faces: Sim[], ...joints: number[]): void {
     for (const f of faces) this.chains.set(f, [...(this.chains.get(f) ?? []), ...joints]);
@@ -628,9 +664,13 @@ export class StepBuilder {
     this.pins.push({ a, b, pt });
   }
 
-  /** Force `above` faces to stack over `below` faces wherever they overlap. */
-  layer(above: Sim[], below: Sim[]): void {
-    this.layers.push({ above, below });
+  /**
+   * Force `above` faces to stack over `below` faces wherever they overlap. Each is a list of faces,
+   * or a filter that picks from every face once the step's cuts are done.
+   */
+  layer(above: Sim[] | Filter, below: Sim[] | Filter): void {
+    const pick = (x: Sim[] | Filter) => (Array.isArray(x) ? () => x : () => this.select(x));
+    this.layers.push({ above: pick(above), below: pick(below) });
   }
 
   /**
@@ -686,7 +726,8 @@ export class StepBuilder {
     const Tend = new Map<Sim, Mat>(F.faces.map((f) => [f, settle(this.place(f, 1, end, true))]));
 
     // Stacking: compare every overlapping pair of faces that ends flat.
-    type Item = { f: Sim; poly: P2[]; box: number[]; moved: boolean; Tn: Mat };
+    // A face that ends where it began (a flick out and back) keeps the order it had.
+    type Item = { f: Sim; poly: P2[]; box: number[]; still: boolean; Tn: Mat };
     const items: Item[] = [];
     for (const f of F.faces) {
       const T = Tend.get(f)!;
@@ -697,10 +738,11 @@ export class StepBuilder {
       const ch = this.chains.get(f);
       // Carry the current stacking along as a tiny offset so rigidly moved stacks keep (or reverse) their order.
       const T0 = mul(translate(0, 0, f.rank * 1e-7), f.T);
-      items.push({ f, poly, box, moved: !!ch, Tn: ch ? mul(this.compose(ch, NEAR_END, near, true), T0) : T0 });
+      items.push({ f, poly, box, still: !ch || sameMat(T, f.T), Tn: ch ? mul(this.compose(ch, NEAR_END, near, true), T0) : T0 });
     }
     const forced = new Map<string, number>();
-    for (const { above, below } of this.layers) {
+    for (const layer of this.layers) {
+      const above = layer.above(), below = layer.below();
       for (const a of above) for (const b of below) { forced.set(`${a.id}|${b.id}`, 1); forced.set(`${b.id}|${a.id}`, -1); }
     }
     const zAt = (T: Mat, c: P2) => {
@@ -721,7 +763,7 @@ export class StepBuilder {
         if (inter.length < 3 || Math.abs(signedArea(inter)) < 1e-8) continue;
         let o = forced.get(`${A.f.id}|${B.f.id}`);
         if (o === undefined) {
-          if (!A.moved && !B.moved) o = A.f.rank > B.f.rank || (A.f.rank === B.f.rank && A.f.id > B.f.id) ? 1 : -1;
+          if (A.still && B.still) o = A.f.rank > B.f.rank || (A.f.rank === B.f.rank && A.f.id > B.f.id) ? 1 : -1;
           else { const c = centroid(inter); o = zAt(A.Tn, c) > zAt(B.Tn, c) ? 1 : -1; }
         }
         const [lo, hi] = o > 0 ? [j, i] : [i, j];
@@ -746,12 +788,19 @@ export class StepBuilder {
     order.forEach((i, k) => (pos[i] = k));
     for (const i of order) for (const d of downs[i]) if (pos[d] < pos[i]) level[i] = Math.max(level[i], level[d] + 1);
 
+    const pockets = new Map<Sim, number[]>();
+    this.tucks.forEach((front, t) => { for (const f of front()) pockets.set(f, [...(pockets.get(f) ?? []), t]); });
+
     const newLevel = new Map<Sim, number>();
     const newRank = new Map<Sim, number>();
     order.forEach((i, k) => { newLevel.set(items[i].f, level[i]); newRank.set(items[i].f, k); });
     for (const f of F.faces) {
       const nl = newLevel.get(f) ?? f.level;
-      f.hist.push({ T: f.T, chain: this.chains.get(f) ?? [], z0: f.level * LAYER, z1: nl * LAYER });
+      const tr: Track = { T: f.T, chain: this.chains.get(f) ?? [], z0: f.level * LAYER, z1: nl * LAYER };
+      const tuck = this.tucked.get(f), under = pockets.get(f);
+      if (tuck !== undefined) tr.tuck = tuck;
+      if (under) tr.under = under;
+      f.hist.push(tr);
       f.T = Tend.get(f)!;
       f.level = nl;
       f.rank = newRank.get(f) ?? f.rank;

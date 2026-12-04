@@ -35,6 +35,10 @@ export interface Panel {
   center: Vec3;
   depth: number;
   box: number[];
+  /** Tucks in this step that carry a face of this panel. */
+  tucks?: number[];
+  /** Tucks in this step that slide in under a face of this panel. */
+  pockets?: number[];
 }
 
 const PLANE_EPS = 1e-6;
@@ -94,6 +98,17 @@ function overlapSide(a: Panel, b: Panel, D: number): number {
   return db < da ? 1 : -1;
 }
 
+/**
+ * −1: `a` holds a tucked flap that slides in under `b`, so `a` is painted first; +1 the other way; 0 neither.
+ * A tuck is painted beneath the pocket's front for its whole step, wherever they overlap, though in
+ * true 3D the flap is nearer the eye until it lands: that is how a hand sees paper slide inside.
+ */
+function tuckSide(a: Panel, b: Panel): number {
+  if (a.tucks?.some((t) => b.pockets?.includes(t))) return -1;
+  if (b.tucks?.some((t) => a.pockets?.includes(t))) return 1;
+  return 0;
+}
+
 /** Back-to-front order of panels. */
 export function paintOrder(panels: Panel[], cam: Camera = defaultCamera): number[] {
   const eye: Vec3 = [0, 0, cam.distance];
@@ -107,7 +122,8 @@ export function paintOrder(panels: Panel[], cam: Camera = defaultCamera): number
       const b = panels[j];
       if (a.box[2] <= b.box[0] || b.box[2] <= a.box[0] || a.box[3] <= b.box[1] || b.box[3] <= a.box[1]) continue;
       if (!overlaps(hulls[i], hulls[j])) continue;
-      let c = -planeSide(a, b, eye);
+      let c = tuckSide(a, b);
+      if (!c) c = -planeSide(a, b, eye);
       if (!c) c = planeSide(b, a, eye);
       if (!c) c = -overlapSide(a, b, cam.distance);
       if (!c) continue;
@@ -192,7 +208,12 @@ export function layoutFrame(m: Folded, frame: Frame, cam: Camera = defaultCamera
     for (const p of P) { center[0] += p[0] / P.length; center[1] += p[1] / P.length; center[2] += p[2] / P.length; }
     const w = W[faces[0]];
     const d = sub(eye, center);
-    panels.push({ faces, pts: P, scr: S, polys: faces.map((f) => ccw(scr[f].slice())), normal: normalize([w[2], w[6], w[10]]), center, depth: Math.hypot(d[0], d[1], d[2]), box });
+    const tr = faces.map((f) => m.tracks[f][frame.step]);
+    const tucks = tr.flatMap((t) => (t.tuck === undefined ? [] : [t.tuck])), pockets = tr.flatMap((t) => t.under ?? []);
+    panels.push({
+      faces, pts: P, scr: S, polys: faces.map((f) => ccw(scr[f].slice())), normal: normalize([w[2], w[6], w[10]]), center, depth: Math.hypot(d[0], d[1], d[2]), box,
+      ...(tucks.length ? { tucks } : {}), ...(pockets.length ? { pockets } : {}),
+    });
   }
 
   return { W, pts, scr, flat, panels, order: paintOrder(panels, cam) };
