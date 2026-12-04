@@ -152,8 +152,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   - run A `wf_af563d2a-da3`, args `{"round":"round2","models":[fish, goldfish, parrot]}` (each
     `{"name","title","url":"https://origami.me/<name>/"}`): running
   - run B `wf_8967d3ab-4d2`, started 16:12 UTC beside A, args `{"round":"round2","models":[cup, kimono,
-    samurai-helmet]}` (the helmet again, now that `s.tuck` exists; its title is "samurai helmet (kabuto)"): running
-  - run C, when A or B returns: `cat-face`, `fortune-teller`, `butterfly`
+    samurai-helmet]}` (the helmet again, now that `s.tuck` exists; its title is "samurai helmet (kabuto)"): DONE in 14 minutes,
+    saved and committed (8dda918). cup judge 9, kimono judge 9, samurai helmet judge 9 (round 1: 6), all accepted.
+    The cup is not a clean test: the skill's `fold-to-point.ts` snippet is the cup.
+  - run C `wf_cc6d63cd-8ae`, started 16:27 UTC, args `{"round":"round2","models":[fortune-teller (title
+    "fortune teller"), butterfly, seal]}`: running. The cat face is out: the skill's walkthrough is the cat face.
   origami.me answers a burst of requests with a bot check; `fold.mjs diagram` says so and asks for a minute's
   wait. Results are saved with `python3 results.py <run id> round2` from the session's `eval/` scratch folder.
 
