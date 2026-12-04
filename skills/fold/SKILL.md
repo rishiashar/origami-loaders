@@ -72,9 +72,9 @@ What does the step say?
 └── Not sure                                  → look at the next step's picture, and the photo. Do not guess from the line art
 ```
 
-A diagram's picture shows the fold to make. Its result is on the next picture. Three models were wrong because a pull, or a plain mountain fold, was built as a reverse fold.
+A diagram's picture shows the fold to make. Its result is on the next picture. Three models were wrong because a pull, or a plain mountain fold, was built as a reverse fold. Where a step's words and the next picture disagree (the text says clockwise, the pictures turn the other way), the picture wins, and the header comment says so.
 
-Measure every proportion off the pictures: where a fold line meets an edge, as a fraction of that edge. Each becomes a named constant with a comment saying what was measured. "No exact reference point" in the text means measure the picture, not invent a number.
+Measure every proportion off the pictures: where a fold line meets an edge, as a fraction of that edge. Each becomes a named constant with a comment saying what was measured. "No exact reference point" in the text means measure the picture, not invent a number. Where the diagram fixes a fold exactly (a bracket marking thirds, a corner brought onto a line), work the line out and use the exact number: the drawings are not always to scale.
 
 **Gate:** every diagram step has a row, no row says "something like", every compound fold has its section in `reference/folds.md` open, and every row the engine cannot do has the decision beside it.
 
@@ -83,7 +83,7 @@ Measure every proportion off the pictures: where a fold line meets an edge, as a
 1. `node scripts/fold.mjs new <path>` and `check` it once, so you know the bench runs.
 2. Choose the sheet from the first picture. Square: [-1, 1] by [-1, 1]. Diamond: corners (0, ±1) and (±1, 0), passed as the polygon to `new Folder(pose, polygon)`. A rectangle fits inside the square.
 3. If the diagram starts white side up, compile with `{ colourDown: true }`, so the folds bring the colour out as on paper.
-4. Write one function from a sheet point to a part name ("which part of the paper is this?"). Every later `where` uses it. See `sector()` and `piece()` in frog.ts, `region()` in whale.ts, `part()` in the walkthrough.
+4. If any fold will need a `where`, write one function from a sheet point to a part name ("which part of the paper is this?"). Every later `where` uses it. See `sector()` and `piece()` in frog.ts, `region()` in whale.ts, `part()` in the walkthrough. It names a face by its middle, so it tells two parts apart only once the paper is cut along the line between them: when a `where` built on it moves nothing (IDLE), `s.split` along that line first.
 5. In the header comment, say which corner or edge of the sheet becomes which part of the model, and which side faces the viewer.
 
 Every call and option: `reference/engine.md`.
@@ -106,7 +106,7 @@ While writing steps:
 - A fold meant for one flap gets a `where`. With none, `s.fold` takes every flat face on that side of the line.
 - `toward: 1` moves paper to +z, `-1` to −z. The viewer starts on the +z side (unless the first pose has `ry: 180`). After each turn-over "toward you" is the other sign. Write in a comment which side faces the viewer.
 - Where a line must fold some layers of a stack and stop at others, `s.split` the stack first.
-- To remember what a fold moved, keep the moved faces' sheet polygons and test `f.sheet` against them later (`within()` in swan.ts).
+- To remember what a fold moved, keep `within(moved)`, exported by the package: a filter for the paper those faces are made of, still right after later folds cut them (swan.ts).
 - Every step of a flat model ends flat. A face left tilted is skipped by later folds: the check notes TILT, then IDLE or TEAR.
 - Two matching folds in one step overlap like two hands: `at: [0, 0.7]` and `at: [0.3, 1]`.
 - When several things land in one plane, set the order: `s.layer(above, below)`. Above means +z, which is behind once the model is turned over. A flap that tucks inside is `s.tuck`, not `s.fold` and `s.layer`: with `s.layer` alone it is drawn over the pocket until the step ends.
@@ -138,7 +138,7 @@ Find out where the paper is before changing a number. Never guess twice: if a se
 | What you see | Reach for |
 | --- | --- |
 | A type error, or the model fails while it is built | The file and line the bench prints. Fix it before anything else |
-| TEAR at some % of a step | It names the crease and the two sheet points it joins: one moved and the other did not. Add the missing part to `where`, or drive both from one angle. `render --strip` to see when it opens |
+| TEAR at some % of a step | It names the crease and the two sheet points it joins: one moved and the other did not. Add the missing part to `where`, or drive both from one angle. `render --strip` to see when it opens. A tear on a part far from a reverse fold: its spread ran on into that part, so pass only the layers that open and `local: true` |
 | ORDER, or the wrong flap in front | `stack <step> <x,y>` inside the overlap, then `s.layer`. The list is +z first: after a turn-over the viewer sees its bottom. If `s.layer` changes nothing, swap its arguments |
 | IDLE: the fold moved no paper | `dump` the step before. The `where` matched nothing, the line misses the paper where it lies now, or the faces are tilted |
 | CANCEL | The same faces turned twice about one line. A crease is fold, then `s.attach(moved, s.hinge(a, b, side, -toward, 180))` |
@@ -152,9 +152,9 @@ Find out where the paper is before changing a number. Never guess twice: if a se
 
 ## Phase 5: The finish
 
-1. **The model's own small show.** One or two steps between the last fold and the outro, in which the finished model does what it is: the boat rocks, the frog hops, the cat's ears twitch. A part that moves is a `hinge` about its own crease, a few degrees out and back (`ease: 'breathe'` or `'flap'`), away from the layers it lies on. A whole-model motion is a `path` on the pose. Strip it and look: a show can pass through paper too.
+1. **The model's own small show.** One or two steps between the last fold and the outro, in which the finished model does what it is: the boat rocks, the frog hops, the cat's ears twitch. A part that moves is a `hinge` about its own crease, a few degrees out and back, away from the layers it lies on: `ease: 'breathe'` goes out and back on one side, `'flap'` swings to both sides of rest and suits only a part with nothing lying against it. A part whose crease is buried under layers folded later cannot move without passing through them: give the whole model a `path` on the pose instead (a rock, a nod, a bob). Strip it and look: a show can pass through paper too.
 2. **Time.** The first step is `phase: 'intro'` (the sheet arrives), the last `phase: 'outro'` (the model leaves). The loop is 8 to 25 s. Nothing folds on a slow clock.
-3. **The frame.** No FRAME note. SIZE 1.8 to 2.4 across. Do not close in on one part while another still hangs out. A model that ends on its side turns the view with `rz`.
+3. **The frame.** No FRAME note. SIZE: the larger of width and height 1.8 to 2.4, centred near (0, 0). When it is not, the note ends with the `s`, `tx` and `ty` to write. Do not close in on one part while another still hangs out. A model that ends on its side turns the view with `rz`. The backward tilt of the starting pose (`rx`) stays to the end: every model in the package is shown that way, so do not flatten it to match a diagram drawn face on.
 4. **The header comment.** What the model is. The diagram's URL and that the model is traditional. What it does when finished. The sheet's coordinates and which corner becomes what. Every step that departs from the diagram or that the engine could not do, and why.
 
 **Gate:** the check has no problem and no FRAME note, SIZE is in range, and the header comment answers every item in 4.
@@ -167,7 +167,7 @@ Do all three. Do not call the model finished until each holds.
 2. `render`, then every frame of `sheet.png` beside the diagram's picture of the same step, and `final.png` beside the photo of the finished model. Write down every difference. A difference you cannot fix is reported, not hidden.
 3. `render --strip` of every step that moves more than one part, every frame looked at.
 
-Then report: the diagram's URL, the step table, the last `check` output, each step compared and whether it matched, each strip looked at, every step the engine could not do, and the paths of the pictures.
+Then report, in your reply (not in a file, unless you were asked for one): the diagram's URL, the step table, the last `check` output, each step compared and whether it matched, each strip looked at, every step the engine could not do, and the paths of the pictures.
 
 **Gate:** all three hold, and the report names every departure from the diagram or says there is none.
 
