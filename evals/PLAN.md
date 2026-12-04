@@ -41,3 +41,16 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   `npx tsc --noEmit -p .`, then commit its files.
 - An hourly scheduled task (`trig_01PVgskUfT3SL2xkqwUuUddv`) wakes the session to check on this. Delete it when
   step 10 is done.
+- Step 6 is running: three drafts of `SKILL.md` (process first, failure first, worked example first) into
+  `skills/fold/drafts/`, then three judges. Run `wf_99db9a96-d2b`, script
+  `/root/.claude/projects/-home-user-origami-loaders/94a39753-c622-5407-bc20-7b4862f8473a/workflows/scripts/fold-skill-drafts-wf_99db9a96-d2b.js`.
+  After it: one agent writes `skills/fold/SKILL.md` from the winning draft and the judges' notes, and the
+  drafts folder is deleted.
+- Models chosen for the rounds, all marked traditional on origami.me with a diagram per step
+  (`https://origami.me/<name>/`), read on 4 December:
+  - Round 1, easy to hard: `cat-face` (plain folds, a tuck), `cicada` (one layer at a time, folds behind),
+    `samurai-helmet` (top flaps only, a tuck), `pigeon` (one inside reverse fold), `duck` (three inside reverse
+    folds), `pinwheel` (a collapse nobody has worked out yet), `butterfly` (a long collapse), `penguin` (an
+    outside reverse fold, which the engine cannot do: the right answer is to say so).
+  - Held back for round 2: `goldfish`, `fish`, `christmas-tree`, `cup`, `fortune-teller`, `bird` (the flapping
+    bird), `kimono`, `parrot`, `wallet`, and the long ones `lily`, `turtle`, `seal`.
