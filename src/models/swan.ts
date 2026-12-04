@@ -1,7 +1,6 @@
 import { Folder, type Face, type Filter, type StepBuilder } from '../fold';
-import { eases, type Pose } from '../motion';
-import { side, type P2 } from '../geom';
-import { angleAbout, cross, turn, unit, v3 } from './kinematics';
+import type { Pose } from '../motion';
+import type { P2 } from '../geom';
 
 /**
  * The traditional swan, folded as origami.me teaches it: a kite, turned over
@@ -54,75 +53,6 @@ const within = (faces: readonly Face[]): Filter => {
   return (f) => polys.some((poly) => inside(poly, f.sheet));
 };
 
-/**
- * Pull a point up, as paper does it. The point lies folded back along the model, which is folded
- * in half around it; pulling it up swings the crease at its base round about the spine. The old
- * crease opens flat, a new one forms at half the angle the point turns through, and the wedge of
- * paper between the two folds over with it.
- *
- * Worked out exactly, so no crease opens on the way: on each side the wedge turns over about the
- * new crease, and the point unfolds about the old one by whatever keeps its spine in the plane
- * between the two sides. The spine is square to the old crease, so it lies along ẑ × that crease
- * wherever the wedge has carried it.
- *
- * @param o.pivot Where the old crease meets the spine.
- * @param o.crease Direction of the old crease from the pivot, across the paper (degrees).
- * @param o.turn  Which way the point lies now, and which way it should end up (degrees).
- * @param o.base  The layers the point is folded back over; the wedge is cut from them.
- * @param o.point The layers of the point itself.
- * @param o.front Which faces are on the half of the model nearer you.
- */
-function pull(s: StepBuilder, o: { pivot: P2; crease: number; turn: [number, number]; base: Face[]; point: Face[]; front: Filter }) {
-  const Q = o.pivot, old = from(Q, o.crease);
-  let θ = o.turn[1] - o.turn[0];
-  θ = ((((θ + 180) % 360) + 360) % 360) - 180;
-  const fresh = from(Q, o.crease + θ / 2);
-  const sgn = Math.sign(side(Q, fresh, old));
-  const wedge = s.split(o.base, Q, fresh).filter((f) => Math.sign(side(Q, fresh, s.info(f).model)) === sgn);
-
-  // Toward you (+z) for the near side; the far side mirrors it.
-  const up = turn(Q, fresh, 10, v3(old))[2] > 0 ? 1 : -1;
-  const lie = v3(dir(o.turn[0]));
-  // Of the two directions square to the carried crease, follow the one the spine starts along.
-  const n = 181, bs = new Float64Array(n);
-  let spine = lie;
-  for (let i = 1; i < n; i++) {
-    const a = (180 * i) / (n - 1);
-    const c = turn(Q, fresh, up * a, v3(old));
-    let v = unit(cross([0, 0, 1], [c[0] - Q[0], c[1] - Q[1], c[2]]));
-    if (v[0] * spine[0] + v[1] * spine[1] + v[2] * spine[2] < 0) v = [-v[0], -v[1], -v[2]];
-    spine = v;
-    // Seen from the wedge (undo its turn), how far the point has opened about the old crease.
-    const target = turn(Q, fresh, -up * a, [Q[0] + v[0], Q[1] + v[1], v[2]]);
-    let b = angleAbout(Q, old, [Q[0] + lie[0], Q[1] + lie[1], 0], target);
-    while (b - bs[i - 1] > 180) b -= 360;
-    while (b - bs[i - 1] < -180) b += 360;
-    bs[i] = b;
-  }
-  const open = (u: number) => {
-    const x = Math.min(1, Math.max(0, u)) * (n - 1), i = Math.min(n - 2, Math.floor(x));
-    return bs[i] + (bs[i + 1] - bs[i]) * (x - i);
-  };
-  const e = eases.inOut;
-  const isFront = (f: Face) => o.front(s.info(f));
-  const moved: Face[] = [];
-  for (const σ of [1, -1]) {
-    const mine = (f: Face) => isFront(f) === σ > 0;
-    const over = s.rot(Q, fresh, (d) => σ * up * 180 * e(d));
-    const out = s.rot(Q, old, (d) => σ * open(e(d)));
-    s.attach(wedge.filter(mine), over);
-    s.attach(o.point.filter(mine), out, over);
-    moved.push(...wedge.filter(mine), ...o.point.filter(mine));
-  }
-  // The pulled paper stays wrapped round the outside: nearest you on the near side, furthest on the far side.
-  const set = new Set(moved);
-  const rest = s.select().filter((f) => !set.has(f));
-  const near = moved.filter(isFront), far = moved.filter((f) => !isFront(f));
-  s.layer(near, rest);
-  s.layer(rest, far);
-  s.layer(near, far);
-}
-
 const drift = (u: number): Partial<Pose> => ({
   ty: 0.03 * Math.sin(u * Math.PI * 2),
   rz: 1.5 * Math.sin(u * Math.PI * 2 + 0.8),
@@ -165,14 +95,13 @@ export function buildSwan() {
   // front edge into the body, and the front of the body folds over with it as the swan's chest.
   // As on origami.me's diagram the swan sits on its open edges, so it tips back until they are level: the tail rises.
   F.step({ diagram: 9, label: 'Pull the neck up', duration: 1.2, ease: 'inOut', pose: { rz: 90 - TILT, s: 1.6, tx: 0.55, ty: -0.18 } }, (s) => {
-    pull(s, { pivot: [0, 0], crease: 180, turn: [90, NECK_DIR], base: flat(s, (f) => !inNeck(f)), point: flat(s, inNeck), front });
+    s.pull(flat(s, inNeck), flat(s, (f) => !inNeck(f)), { pivot: [0, 0], crease: 180, turn: [90, NECK_DIR], front });
   });
 
   // The head lies back down the neck. The same pull, at the top of the neck, brings it forward.
   F.step({ diagram: 10, label: 'Pull the head up', duration: 0.9, ease: 'inOut' }, (s) => {
-    pull(s, {
-      pivot: from([0, 0], NECK_DIR, 1 - HEAD), crease: NECK_DIR + 90, turn: [NECK_DIR + 180, HEAD_DIR],
-      base: flat(s, (f) => inNeck(f) && !inHead(f)), point: flat(s, inHead), front,
+    s.pull(flat(s, inHead), flat(s, (f) => inNeck(f) && !inHead(f)), {
+      pivot: from([0, 0], NECK_DIR, 1 - HEAD), crease: NECK_DIR + 90, turn: [NECK_DIR + 180, HEAD_DIR], front,
     });
   });
 

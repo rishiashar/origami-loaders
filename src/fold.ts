@@ -1,6 +1,7 @@
 import { DEG, apply, identity, mul, normalize, rotation, translate, type Mat, type Vec3 } from './math';
 import { ccw, centroid, clipConvex, intersect, side, signedArea, splitConvex, type P2 } from './geom';
 import { defaultPose, eases, type EaseName, type Pose } from './motion';
+import { angleAbout, cross, turn, unit, v3 } from './models/kinematics';
 
 /**
  * The folding engine.
@@ -448,6 +449,78 @@ export class StepBuilder {
       this.layer(rest, mb);
       this.layer(mf, mb);
     }
+    return moved;
+  }
+
+  /**
+   * Pull a point up, as paper does it. The point lies folded back along the model, which is folded
+   * in half around it; pulling it up swings the crease at its base round about the spine. The old
+   * crease opens flat, a new one forms at half the angle the point turns through, and the wedge of
+   * paper between the two folds over with it. (A swan's neck, then its head.)
+   *
+   * Worked out exactly, so no crease opens on the way: on each side the wedge turns over about the
+   * new crease, and the point unfolds about the old one by whatever keeps its spine in the plane
+   * between the two sides. The spine is square to the old crease, so it lies along ẑ × that crease
+   * wherever the wedge has carried it.
+   *
+   * @param point The layers of the point itself.
+   * @param base  The layers the point is folded back over; the wedge is cut from them.
+   * @param o.pivot Where the old crease meets the spine (model space).
+   * @param o.crease Direction of the old crease from the pivot, across the paper (degrees from +x, turning toward +y).
+   * @param o.turn  Which way the point lies now, and which way it should end up (degrees, same measure).
+   * @param o.front Which faces lie on the half of the model nearer +z (the rest are the far half).
+   */
+  pull(point: Sim[], base: Sim[], o: { pivot: P2; crease: number; turn: [number, number]; front: Filter; at?: [number, number]; ease?: EaseName }): Sim[] {
+    const Q = o.pivot;
+    const from = (deg: number): P2 => [Q[0] + Math.cos(deg * DEG), Q[1] + Math.sin(deg * DEG)];
+    const old = from(o.crease);
+    let θ = o.turn[1] - o.turn[0];
+    θ = ((((θ + 180) % 360) + 360) % 360) - 180;
+    const fresh = from(o.crease + θ / 2);
+    const sgn = Math.sign(side(Q, fresh, old));
+    const wedge = this.split(base, Q, fresh).filter((f) => Math.sign(side(Q, fresh, this.info(f).model)) === sgn);
+
+    // Toward +z for the near side; the far side mirrors it.
+    const up = turn(Q, fresh, 10, v3(old))[2] > 0 ? 1 : -1;
+    const lie: Vec3 = [Math.cos(o.turn[0] * DEG), Math.sin(o.turn[0] * DEG), 0];
+    // Of the two directions square to the carried crease, follow the one the spine starts along.
+    const n = 181, bs = new Float64Array(n);
+    let spine = lie;
+    for (let i = 1; i < n; i++) {
+      const a = (180 * i) / (n - 1);
+      const c = turn(Q, fresh, up * a, v3(old));
+      let v = unit(cross([0, 0, 1], [c[0] - Q[0], c[1] - Q[1], c[2]]));
+      if (v[0] * spine[0] + v[1] * spine[1] + v[2] * spine[2] < 0) v = [-v[0], -v[1], -v[2]];
+      spine = v;
+      // Seen from the wedge (undo its turn), how far the point has opened about the old crease.
+      const target = turn(Q, fresh, -up * a, [Q[0] + v[0], Q[1] + v[1], v[2]]);
+      let b = angleAbout(Q, old, [Q[0] + lie[0], Q[1] + lie[1], 0], target);
+      while (b - bs[i - 1] > 180) b -= 360;
+      while (b - bs[i - 1] < -180) b += 360;
+      bs[i] = b;
+    }
+    const open = (u: number) => {
+      const x = Math.min(1, Math.max(0, u)) * (n - 1), i = Math.min(n - 2, Math.floor(x));
+      return bs[i] + (bs[i + 1] - bs[i]) * (x - i);
+    };
+    const e = eases[o.ease ?? 'inOut'];
+    const isFront = (f: Sim) => o.front(this.info(f));
+    const moved: Sim[] = [];
+    for (const σ of [1, -1]) {
+      const mine = (f: Sim) => isFront(f) === σ > 0;
+      const over = this.rot(Q, fresh, (d) => σ * up * 180 * e(d), { at: o.at });
+      const out = this.rot(Q, old, (d) => σ * open(e(d)), { at: o.at });
+      this.attach(wedge.filter(mine), over);
+      this.attach(point.filter(mine), out, over);
+      moved.push(...wedge.filter(mine), ...point.filter(mine));
+    }
+    // The pulled paper stays wrapped round the outside: nearest +z on the near side, furthest on the far side.
+    const set = new Set(moved);
+    const rest = this.F.faces.filter((f) => !set.has(f));
+    const near = moved.filter(isFront), far = moved.filter((f) => !isFront(f));
+    this.layer(near, rest);
+    this.layer(rest, far);
+    this.layer(near, far);
     return moved;
   }
 
