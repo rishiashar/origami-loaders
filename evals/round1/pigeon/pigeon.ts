@@ -1,7 +1,25 @@
 import { Folder, type Face, type Filter, type P2 } from 'origami-loaders';
 
 /**
- * Pigeon (header written in full at the end).
+ * The traditional origami pigeon (a dove): a flat bird with a white breast, two wings standing up from its
+ * back and a small white beak. Finished, it tilts like the photo and lifts its wings once, then leaves.
+ *
+ * Source: origami.me, "How to Fold an Origami Pigeon", https://origami.me/pigeon/
+ * Credit on the page: "Traditional design. Diagrams: Nick Robinson. Tutorial: Origami.me."
+ * Followed: steps 1 to 11, all of them, in order. Step 6 (rotate) and step 8 (turn over) are view changes.
+ * Step 10 (crease and unfold) and step 1 (crease and unfold) are two engine steps each.
+ * Exact: BASE and FLAP (the diagram's brackets divide the lengths in thirds). Measured: WING (steps 7, 9)
+ * and the beak crease (step 10); both steps say there is no exact reference. See the constants.
+ *
+ * Sheet: the diamond, corners T (0, 1), B (0, -1), L (-1, 0), R (1, 0), white side toward you
+ * (compile with colourDown). B, the bottom corner, becomes the head and beak; T, the top corner, the tail.
+ * The band between them (sheet |y| < 1/3, out to L and R) becomes the body and the two wings: L's end is the
+ * wing on the viewer's side at the end, R's end the far wing. The vertical diagonal (sheet x = 0) is the
+ * bird's back, the spine of step 5. The white diamond of step 4 becomes the breast.
+ *
+ * Departures: none in the order of folds. The inside reverse fold spreads the head's layers about a soft
+ * line, which leaves a faint line on the head from the top of the beak crease to the bottom edge that real
+ * paper does not have. The show (lifting the wings) is not in the diagram.
  */
 
 const DIAMOND: P2[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
