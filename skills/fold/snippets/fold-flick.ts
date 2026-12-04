@@ -9,8 +9,8 @@ import { Folder, type Face, type P2 } from 'origami-loaders';
  * ease 'breathe' (out and back once) or 'flap' (two beats each way, fading). Both ends where it
  * started, so the model is unchanged after the step. A few tens of degrees reads as life; 180 is a fold.
  */
-const TIP_AT = -0.45;
-const TIP_DIR = 150;                  // which way the point ends, degrees from +x toward +y: past the back (x < 0)
+const TIP_AT = -0.4;                  // where the crease crosses the folded edge (x = 0)
+const TIP_DIR = 120;                  // which way the point ends, degrees from +x toward +y: past the back (x < 0)
 const a = (((270 + TIP_DIR) / 2) * Math.PI) / 180;
 const CREASE: [P2, P2] = [[0, TIP_AT], [Math.cos(a), TIP_AT + Math.sin(a)]];
 const FLICK = 28;                      // degrees the point opens before it closes again

@@ -10,8 +10,8 @@ import { Folder, type P2 } from 'origami-loaders';
  * top edge on screen and model +x points down. Then mountain fold the bottom point (0, -1) behind, so it
  * stands up past the top edge, as the whale's tail does.
  */
-const TIP_AT = -0.45;                 // where the crease crosses the folded edge (x = 0)
-const TIP_DIR = 150;                  // which way the point ends, degrees from +x toward +y: past the back (x < 0)
+const TIP_AT = -0.4;                  // where the crease crosses the folded edge (x = 0)
+const TIP_DIR = 120;                  // which way the point ends, degrees from +x toward +y: past the back (x < 0)
 /** The crease halves the angle between where the point lies now (270°, straight down) and where it ends. */
 const a = (((270 + TIP_DIR) / 2) * Math.PI) / 180;
 const CREASE: [P2, P2] = [[0, TIP_AT], [Math.cos(a), TIP_AT + Math.sin(a)]];
