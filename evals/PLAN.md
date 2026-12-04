@@ -69,3 +69,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   Round 1 is: `christmas-tree`, `cicada`, `samurai-helmet`, `pigeon`, `duck`, `pinwheel`, `penguin`.
   One early result already: the agent that wrote the worked example folded the cat face correctly from the
   diagram with only `lessons.md` and the bench, and its render matches the diagram step for step.
+- Round 1 is running (step 7). One script, two models a run, authors and judges on Opus:
+  `/root/.claude/projects/-home-user-origami-loaders/94a39753-c622-5407-bc20-7b4862f8473a/workflows/scripts/fold-eval-round-wf_85168e43-c2e.js`
+  - `wf_85168e43-c2e`: args `{"round":"round1","models":[christmas-tree, cicada]}`
+  - `wf_15362f32-0ba`: args `{"round":"round1","models":[samurai-helmet, penguin]}`
+  - still to launch, once `folds.md` is on disk: pigeon, duck, pinwheel (each model is
+    `{"name","title","url":"https://origami.me/<name>/"}`)
+  Each author writes `evals/round1/<name>/<name>.ts` and `REPORT.md`; each judge writes `JUDGE.md`.
+  To resume a run that a limit cut off: the same scriptPath, its run id, and the same args.
