@@ -17,7 +17,8 @@ export function buildRotate() {
   // Turn the model a quarter turn so the folded edge stands on the left. Scale up as it gets smaller.
   F.step({ diagram: 3, label: 'Rotate', duration: 0.7, ease: 'inOut', pose: { rz: 90, s: 1.3, tx: 0.3 } });
 
-  // Still model space: the corner at model (1, 1) is the top-left corner on screen now... wait for it.
+  // Still model space: model +x points up the screen now and +y to the left, so the corner at
+  // model (1, 1) is the one at the top left of the screen.
   F.step({ diagram: 4, label: 'Fold the corner down', duration: 0.8 }, (s) => {
     s.fold([0.5, 1], [1, 0.5], { side: [1, 1], toward: 1 });
   });
