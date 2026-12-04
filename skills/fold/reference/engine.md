@@ -418,7 +418,7 @@ step at many moments with `render --strip`.
 
 The mistakes: `breathe` and `flap` end where they began, so a joint with either one leaves no change
 after the step. Use them only for motion that returns. `flap` goes negative, so a wing that lies flat
-on the body is carried through the body on every down beat, and the check does not see it: use
+on the body is carried through the body on every down beat (the check reports THROUGH): use
 `breathe`, turning away from the paper it lies on. Faces that end a step where they began keep the
 layer order they had. No ease is exactly half way at half time (`inOut` 0.52, `fold` 0.60), so one
 motion split over two steps cannot assume the paper is half way where the first step ends: compute

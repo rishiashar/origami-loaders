@@ -20,6 +20,9 @@
  * - tear:  two faces that share a crease drift apart. Paper never does this,
  *   so every crease is checked at many moments of every step, with no
  *   exceptions.
+ * - through: a face that lay on a layer which stays still comes out on that
+ *   layer's far side: a flap turned the wrong way, or a wing that beats down
+ *   through the body it rests on. Paper cannot pass through paper.
  */
 import { apply, mul, type Mat, type Vec3 } from './math';
 import { ccw, centroid, clipConvex, signedArea, type P2 } from './geom';
@@ -28,7 +31,7 @@ import { Player } from './player';
 import { defaultCamera, layoutFrame } from './scene';
 
 export interface Issue {
-  kind: 'order' | 'cancel' | 'tear';
+  kind: 'order' | 'cancel' | 'tear' | 'through';
   step: number;
   label: string;
   /** Progress through the step. */
@@ -47,6 +50,25 @@ const MIN_DEPTH = 2e-5;
 const TEAR_MOMENTS = Array.from({ length: 40 }, (_, i) => ((i + 1) / 40) * 0.999);
 /** Largest gap between two faces along a shared crease that still counts as joined. */
 const MAX_GAP = 2e-3;
+/** How far past a still layer's plane paper must go, in sheet units, before it counts as through it. */
+const THROUGH_DEPTH = 0.02;
+/** Smallest patch of a still layer that paper must cross to count, in sheet units². */
+const THROUGH_AREA = 1e-3;
+
+const isFlat = (T: Mat) => Math.abs(Math.abs(T[10]) - 1) < 1e-6 && Math.abs(T[11]) < 1e-5;
+
+/** The part of a polygon in space lying more than `depth` beyond the plane z = 0 on the side `sign` points away from, seen from above. */
+function beyond(P: Vec3[], sign: number, depth: number): P2[] {
+  const out: P2[] = [];
+  const h = (p: Vec3) => sign * p[2] + depth;   // < 0: through
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    const ha = h(a), hb = h(b);
+    if (ha < 0) out.push([a[0], a[1]]);
+    if ((ha < 0) !== (hb < 0)) { const t = ha / (ha - hb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  }
+  return out;
+}
 
 function sameMat(a: Mat, b: Mat, eps = 1e-7) {
   for (let i = 0; i < 12; i++) if (Math.abs(a[i] - b[i]) > eps) return false;
@@ -145,6 +167,37 @@ export function inspect(m: Folded, moments = MOMENTS): Issue[] {
         if (g > gap) { gap = g; at = i; }
       });
       if (gap > MAX_GAP) { issues.push({ kind: 'tear', step: k, label: step.label, at: u, detail: `crease ${at} opens by ${gap.toFixed(4)}` }); break; }
+    }
+
+    // Paper through paper. Take every moving face that began the step lying on, or under, a face
+    // that stays where it is. Its layer says which side of that face it is on, and it has to stay there.
+    const tr = m.tracks.map((t) => t[k]);
+    const lying = (f: number) => ccw(m.faces[f].map((v) => { const p = apply(tr[f].T, m.verts[v][0], m.verts[v][1], 0); return [p[0], p[1]] as P2; }));
+    const still = tr.map((t, f) => (!t.chain.length && isFlat(t.T) ? lying(f) : undefined));
+    const pairs: { f: number; g: number; sign: number; where: P2[] }[] = [];
+    tr.forEach((t, f) => {
+      if (!t.chain.length || !isFlat(t.T)) return;
+      const poly = lying(f);
+      still.forEach((under, g) => {
+        if (!under || t.z0 === tr[g].z0) return;
+        const where = clipConvex(poly, under);
+        if (where.length >= 3 && Math.abs(signedArea(where)) > THROUGH_AREA) pairs.push({ f, g, sign: t.z0 > tr[g].z0 ? 1 : -1, where: ccw(where) });
+      });
+    });
+    if (pairs.length) {
+      through: for (const u of TEAR_MOMENTS) {
+        const frame = player.evaluate(m.starts[k] + step.duration * u);
+        for (const { f, g, sign, where } of pairs) {
+          const part = beyond(m.faces[f].map((v) => apply(frame.T[f], m.verts[v][0], m.verts[v][1], 0)), sign, THROUGH_DEPTH);
+          if (part.length < 3) continue;
+          // Only over the patch where the two lay together: a flap folded right over lands on the far side of
+          // its crease, on top of whatever is there, and that is not through anything.
+          const inter = clipConvex(ccw(part), where);
+          if (inter.length < 3 || Math.abs(signedArea(inter)) < THROUGH_AREA) continue;
+          issues.push({ kind: 'through', step: k, label: step.label, at: u, detail: `face ${f} passes through face ${g}, which it lay ${sign > 0 ? 'on' : 'under'} when the step began` });
+          break through;
+        }
+      }
     }
   });
   return issues;

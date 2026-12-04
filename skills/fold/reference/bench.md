@@ -62,7 +62,8 @@ F.step({ diagram: 2, label: 'Fold in half', duration: 0.8 }, (s) => {
   3  #2   Away                                   0.80 s  the view changes  [outro]
 
 The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer
-the eye. It does not know what the model should look like: render it and compare with the diagram.
+the eye, no flap goes through the paper it lies on. It does not know what the model should look like:
+render it and compare with the diagram.
 
   SIZE  finished, the model is 2.00 wide and 0.88 tall on screen, centred at (0.00, 0.44), in a frame 3.2 across. ...
 ```
@@ -201,6 +202,34 @@ s.fold([0.3, -1], [0.3, 1], { side: [1, 0], toward: 1 });
   step end flat (180°), so no face is left standing in the way of a later fold.
 - ORDER can miss a crossing. The same two folds on an uncreased sheet, where each flap is a single face,
   pass the check while the flaps still cross. A strip is the only sure test.
+
+### THROUGH: a flap goes through the paper it lies on
+
+```
+THROUGH  step 3 "Flick" at 27%: face 1 passes through face 0, which it lay under when the step began
+(face 1 is at sheet (-0.273, -0.527); face 0 is at sheet (-0.353, 0.172))
+```
+
+Broken by `ease: 'flap'` in place of `'breathe'` on the flick in `snippets/fold-flick.ts`.
+
+- **On the paper:** a flap that lies flat on a layer can lift off it and come back. It cannot swing the
+  other way, into that layer. Here the tail lies under the body, and `flap` swings to both sides of rest,
+  so half of each beat takes the tail up through the body.
+- **What is checked:** every face that starts the step flat and moves, against every face it lay on or
+  under that does not move in the step. "lay on" and "lay under" are in +z terms, as in `stack`. Paper
+  that is tilted when the step starts, and two parts that both move, are not checked: for those, look at
+  a strip.
+- **Find the cause:** `render --strip "<label>"`. The flap vanishes behind the layer, or shows through
+  it, in the first frames. `stack <file> <step before> x,y` at a point on the flap says which of the two
+  is on top.
+- **Fix:** one of three, by what the step is.
+  - A plain fold or hinge with the wrong `toward`: the flap turned into the paper under it. Use the other
+    `toward`.
+  - A wag or beat: `ease: 'breathe'` (one side of rest), turning away from the paper it lies on. `flap`
+    is for a part with nothing against it on either side.
+  - A flap that really does end behind the layer it lies on (a mountain fold of a top flap, an edge
+    tucked under): turn it the open way, away from that layer, and say where it lands with
+    `s.tuck(..., { under })` or `s.layer`.
 
 ### SHEET: the paper is bigger than the square
 
@@ -354,9 +383,11 @@ A model can pass every check and still be wrong. These were all tried:
   centre" puts the body flaps over the front legs instead of under them. Find it by looking at the render,
   then `stack` the point.
 - **The wrong side of the paper.** A `toward` with the wrong sign folds the flap behind instead of in front.
-  The paper holds together, so nothing is reported. The colour in the picture tells you.
-- **Paper passing through paper** when each crossing flap is a single face (see ORDER).
+  Where the flap had no paper under it, the paper holds together and nothing is reported (where it had,
+  see THROUGH). The colour in the picture tells you.
+- **Two moving flaps that cross** when each is a single face (see ORDER), and **paper that goes through
+  a part that is tilted or moving** (THROUGH looks only at a flat flap and the still paper it lies on).
 - **The wrong model.** Only the picture beside the diagram tells you that.
 
-The snippet test (`test/snippets.test.ts`) runs TEAR, ORDER and CANCEL only. Run `check` on a snippet
+The snippet test (`test/snippets.test.ts`) runs TEAR, ORDER, CANCEL and THROUGH only. Run `check` on a snippet
 yourself for IDLE, SHEET, the notes and type errors.

@@ -113,8 +113,10 @@ The show: the ears twitch, each a `hinge` about its own crease with `ease: 'brea
 other with `at`.
 
 **Wrong turn 3: a show that passes through paper.** The first version tipped the ears toward the viewer.
-The check passed. The strip showed the ears ending in front of the face. They lie behind the face, so
-toward the viewer they went through it. Away from the viewer (`toward: 1` after the turn) is right.
+The check reported `THROUGH  step 9 "Ears twitch" at 15%: face 0 passes through face 2, which it lay on
+when the step began`, and the strip showed the ears ending in front of the face. They lie behind the
+face, so toward the viewer they went through it. Away from the viewer (`toward: 1` after the turn) is
+right.
 
 The frame: `check` ends with a SIZE line. At `s: 1.5` it read `1.58 wide ... centred at (0.00, 0.09)`.
 The turn-over step got `pose: { ry: 180, s: 1.9, ty: 0.66 }` and it read

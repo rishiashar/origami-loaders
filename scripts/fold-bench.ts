@@ -139,7 +139,7 @@ export function check(make: () => Folded): Report {
 
   out.push('');
   if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p));
-  else out.push('The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye. It does not know what the model should look like: render it and compare with the diagram.');
+  else out.push('The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on. It does not know what the model should look like: render it and compare with the diagram.');
   out.push('', ...notes.map((p) => '  ' + p));
   return { ok: problems.length === 0, text: out.join('\n') };
 }
