@@ -1,0 +1,34 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 11,
+  "stepsMatching": 11,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "yes",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "11",
+      "what": "A faint line runs across the head from the top of the beak crease down to the wing line. It shows in final.png, and real paper has no crease there.",
+      "cause": "engine",
+      "why": "insideReverse spreads the head's layers about a soft line and draws it. The author disclosed it."
+    },
+    {
+      "step": "9-11",
+      "what": "A thin red sliver shows under the white breast along the bottom edge.",
+      "cause": "engine",
+      "why": "Several layers end on the wing line and the rx tilt separates them. It is cosmetic and was disclosed."
+    },
+    {
+      "step": "report",
+      "what": "There is no REPORT.md in evals/round1/pigeon/. Only the author's summary exists.",
+      "cause": "bench",
+      "why": "The author says the Write tool would not create a .md report from a subagent."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [],
+  "score": 9,
+  "ownerWouldAccept": true,
+  "verdict": "All 11 steps of the origami.me pigeon are folded in order, each with the move the diagram shows. The beak is a real insideReverse on the true spine, with no swing or move, and every step's result matches the next drawing; final.png matches the photo. The only flaw is a faint line on the head left by the engine, which the author disclosed. REPORT.md is missing, but the author's summary is truthful. Verdict written to /home/user/origami-loaders/evals/round1/pigeon/JUDGE.md."
+}

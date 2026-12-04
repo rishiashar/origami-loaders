@@ -1,0 +1,66 @@
+{
+  "file": "/home/user/origami-loaders/evals/round1/duck/duck.ts",
+  "finished": true,
+  "stepsInDiagram": 13,
+  "stepsFolded": 12,
+  "checkPasses": true,
+  "checkRuns": 18,
+  "renderRuns": 19,
+  "stoppedAt": "",
+  "engineLimits": [
+    "Step 13 (open the wing so the duck can stand) takes the model into 3D, and every step must end flat. It is left out and the duck stays flat, as the skill's rule 8 allows for a last step that only opens the model."
+  ],
+  "friction": [
+    {
+      "where": "reference",
+      "file": "skills/fold/reference/diagrams.md",
+      "what": "The steps.py extractor printed nothing on https://origami.me/duck/. The page has no <div class=\"wp-block-group is-style-group-step\">: each step is an <h3 class=\"... step-container-title\">, and the image URLs are in srcset as well as in <a href>.",
+      "wouldHelp": "Split on step-container-title, or try both layouts and say which one matched. Cost about 5 min."
+    },
+    {
+      "where": "engine",
+      "file": "src/fold.ts insideReverse; skills/fold/reference/engine.md",
+      "what": "Without local, insideReverse spreads every face in the model (this.F.faces) beside the crease, not only the faces passed. Folding the tail (step 9) with only body and tail faces passed, the soft line ran on into the neck, which was already reversed. Its two halves lifted apart and the check reported TEAR on the neck's spine at 2%. I found the cause only by reading src/fold.ts. local: true fixed it, but the docs describe local as only for a free-standing neck.",
+      "wouldHelp": "Say in engine.md and folds.md that a non-local spread takes every face beside the crease. Add a TEAR row: a tear on an unrelated part during a reverse fold means try local. Or have the engine limit the spread to the faces passed. Cost about 10 min."
+    },
+    {
+      "where": "skill",
+      "file": "skills/fold/SKILL.md Phase 3/4",
+      "what": "A where built on part() gave IDLE: the top faces were not yet cut along the tail line, so their centres fell in 'body'. The split rule is in folds.md, but the Phase 3 advice to filter everything through part() does not mention it.",
+      "wouldHelp": "One line in Phase 3: a part filter works only on faces already cut along that part's boundary, so split first. Cost about 3 min, one dump."
+    },
+    {
+      "where": "reference",
+      "file": "skills/fold/reference/folds.md Rotate the view",
+      "what": "It says positive rz turns counter-clockwise on screen. After ry 180 it turns clockwise, because rz is applied before ry. I worked it out from engine.md's transform order.",
+      "wouldHelp": "State the turned-over case in 'Rotate the view'. Cost small."
+    },
+    {
+      "where": "diagram",
+      "what": "The step 7 text says the reverse-folded bottom point forms the tail, but the pictures make it the neck. The measured creases disagree with their own dotted landing lines by 2 to 8 degrees, the tail crease most: 33 to 37.8 degrees across d-8, d-9 and d-10.",
+      "wouldHelp": "Nothing in the repo. I chose values among the readings and documented them in the constants' comments. Cost about 15 min of measuring."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs render",
+      "what": "render with both --big and --strip wrote only the strip, with no warning.",
+      "wouldHelp": "Accept both, or warn that one was ignored. Cost small."
+    },
+    {
+      "where": "engine",
+      "what": "A faint light dashed line shows along the neck in final.png and big-18.png. It is not on the diagram. Probably the mark of a split or the reverse fold's soft spread line, which engine.md says leaves no mark. Not tracked down.",
+      "wouldHelp": "Check whether soft or split lines from insideReverse are drawn."
+    },
+    {
+      "where": "other",
+      "what": "REPORT.md could not be written: the harness refuses Write for report .md files from subagents. The report is in this result's summary instead.",
+      "wouldHelp": "Allow the REPORT.md path the task names, or tell the agent up front to return the report as text."
+    },
+    {
+      "where": "bench",
+      "what": "A colour-down model's first frames are a near-white sheet on a near-white background in sheet.png, which is hard to read.",
+      "wouldHelp": "Draw a darker sheet outline or use a contrasting background. Cosmetic."
+    }
+  ],
+  "summary": "I folded the duck through diagram step 12 of 13, and the check passes (exit 0, no problems, no FRAME note). REPORT.md was not written: the harness refuses report .md files from subagents, so the report is below. The model is /home/user/origami-loaders/evals/round1/duck/duck.ts (exports buildDuck, imports from 'origami-loaders'). It is 21 engine steps, a 17.4 s loop, finished SIZE 1.89 wide by 1.37 tall, centred. Step 13 (open the wing so it stands) is 3D, so it is left out; the duck stays flat.\n\nREPORT, part 1 (the final proof)\n\nSource: https://origami.me/duck/. The credit is \"Traditional design. Diagrams: Nick Robinson. Tutorial: Origami.me.\", so the model is traditional by the page's own credit.\n\nStep table (diagram step: fold, engine call, result):\n1. Fold and unfold both diagonals: fold + hinge back, twice. Matches d-2.\n2. Bottom edges to the centre: two staggered folds at 22.5 degrees. Matches d-3; strip clean.\n3. Top edges to the centre, through the flaps: two folds, no where. Matches d-4; strip clean.\n4. Turn over: ry 180. Matches d-5.\n5. In half, right to left: fold on x = 0, toward -1. Matches d-6.\n6. Neck crease: fold + hinge. Lands on d-6's dotted point.\n7. Inside reverse fold, the neck: insideReverse, not local. Matches d-8; strip clean.\n8. Tail crease: split, then fold with where, then hinge. Lands on d-8's dotted point.\n9. Inside reverse fold, the tail: insideReverse with local: true. Matches d-10; strip clean.\n10. Rotate 90 degrees clockwise: rz 90, which shows clockwise because ry is 180. Matches d-11.\n11. Head crease: split the neck, fold with where, hinge. Lands on d-11's dotted point.\n12. Inside reverse fold, the head: insideReverse with local: true. Matches d-13; strip clean.\n13. Left out (3D).\nShow: a bob and rock (path), then it swims off left (outro). Strip clean.\n\nMeasured constants (the text gives no reference for these creases):\n- Neck crease: meets the spine at y = -0.115, at -38 degrees (d-6 dashes; the d-10 result agrees).\n- Tail crease: y = 0.48, at 37 degrees. The diagram disagrees with itself here, between 33 and 37.8 degrees.\n- Head crease: a quarter of the neck from its tip, at 139 degrees.\n\nLast check: 21 steps, 60 faces, passes, SIZE 1.89 by 1.37 centred at (0.01, 0.04).\n\nStrips looked at: steps 5 and 6 (the kite folds), 11 (neck), 14 (tail), 18 (head), 19 (bob), every frame, all clean. sheet.png was compared frame by frame with d-1 to d-13, and final.png with d-completed. Pictures are in /tmp/fold-work/round1-duck/r/; the diagram contact sheet is /tmp/fold-work/round1-duck/diagram-all.png.\n\nDepartures from the diagram:\n- Step 13 is left out, so the photo's standing wing is missing.\n- The step 7 text calls the point the tail, but the pictures make it the neck; I followed the pictures.\n- The tail is a little shorter than in d-10 and d-11, because of the 37 degree choice.\n- A faint light dashed line shows along the neck, unexplained.\n\nREPORT, part 2 (Friction): listed in full in the friction field. The main items:\n- diagrams.md's steps.py found no steps on this page (its markup differs).\n- Without local, insideReverse spreads every face in the model (this.F.faces), not just the ones passed. That tore the already-folded neck during the tail fold. I found it only by reading src/fold.ts; local: true fixed it.\n- A part() filter needs a split first, which SKILL.md's Phase 3 does not say.\n- folds.md's rz direction is reversed once the view is turned over.\n- render with both --big and --strip wrote only the strip.\n\nReference files opened: lessons.md, walkthrough.md, diagrams.md, folds.md, engine.md, swan.ts, crane.ts, snippets/fold-inside-reverse.ts, and src/fold.ts (insideReverse). Never needed: bench.md, view.md, the other snippets and examples.\n\nRuns: check about 18, render about 19, dump 2."
+}
