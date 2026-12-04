@@ -1,5 +1,5 @@
 // Generated from src/models/swan.ts in origami-loaders by `npm run skill`. Do not edit here.
-import { Folder, type Face, type Filter, type StepBuilder } from 'origami-loaders';
+import { Folder, within, type Filter, type StepBuilder } from 'origami-loaders';
 import type { Pose } from 'origami-loaders';
 import type { P2 } from 'origami-loaders';
 
@@ -35,23 +35,6 @@ const HEAD_DIR = 278;
 const TILT = 11.25;
 /** How much of the neck's tip folds back for the head: origami.me's fold is a little over a quarter of the way down. */
 const HEAD = 0.29;
-
-function inside(poly: readonly P2[], p: P2): boolean {
-  let sgn = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i], b = poly[(i + 1) % poly.length];
-    const c = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
-    if (Math.abs(c) < 1e-9) continue;
-    if (sgn && Math.sign(c) !== sgn) return false;
-    sgn = Math.sign(c);
-  }
-  return true;
-}
-/** Everything a fold moved, wherever later folds cut it: a filter on where faces came from on the sheet. */
-const within = (faces: readonly Face[]): Filter => {
-  const polys = faces.map((f) => f.poly);
-  return (f) => polys.some((poly) => inside(poly, f.sheet));
-};
 
 const drift = (u: number): Partial<Pose> => ({
   ty: 0.03 * Math.sin(u * Math.PI * 2),

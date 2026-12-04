@@ -1,5 +1,5 @@
 import { DEG, apply, identity, mul, normalize, rotation, translate, type Mat, type Vec3 } from './math';
-import { ccw, centroid, clipConvex, intersect, side, signedArea, splitConvex, type P2 } from './geom';
+import { ccw, centroid, clipConvex, inside, intersect, side, signedArea, splitConvex, type P2 } from './geom';
 import { defaultPose, eases, type EaseName, type Pose } from './motion';
 import { angleAbout, cross, turn, unit, v3 } from './models/kinematics';
 
@@ -809,4 +809,18 @@ export class StepBuilder {
     }
     F.steps.push({ ...this.meta, joints: this.joints, table, restack: this.restack, ...(this.tucks.length ? { tucks: this.tucks.length } : {}) });
   }
+}
+
+/**
+ * A filter for "the paper these faces are made of", to keep for later steps. It matches every face
+ * whose middle lies on the part of the sheet they cover. Later folds cut faces in two and the old
+ * objects go stale; where the paper came from on the sheet never changes.
+ *
+ *   let inFlap: Filter;
+ *   F.step(..., (s) => { inFlap = within(s.fold(a, b, { side, toward: 1 })); });
+ *   F.step(..., (s) => { s.fold(c, d, { where: inFlap, side, toward: 1 }); });
+ */
+export function within(faces: readonly Face[]): Filter {
+  const polys = faces.map((f) => f.poly);
+  return (f) => polys.some((poly) => inside(poly, f.sheet));
 }

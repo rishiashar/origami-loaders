@@ -36,6 +36,19 @@ export function centroid(poly: P2[]): P2 {
   return [x / (3 * a), y / (3 * a)];
 }
 
+/** Is `p` inside the convex polygon, or on its edge? The polygon may wind either way. */
+export function inside(poly: readonly P2[], p: P2): boolean {
+  let sgn = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const c = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    if (Math.abs(c) < 1e-9) continue;
+    if (sgn && Math.sign(c) !== sgn) return false;
+    sgn = Math.sign(c);
+  }
+  return true;
+}
+
 export const ccw = (poly: P2[]) => (signedArea(poly) < 0 ? poly.slice().reverse() : poly);
 
 /**
