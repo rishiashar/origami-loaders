@@ -1,16 +1,14 @@
 /* Prototype: shared ground for the new directions. Everything is scoped by html[data-variant],
    so "now" is the real page, untouched. */
-@font-face { font-family: "Instrument Serif"; src: url("assets/InstrumentSerif-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Instrument Serif"; src: url("assets/InstrumentSerif-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("assets/BricolageGrotesque-Variable.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-style: normal; font-display: swap; }
 
 .v, .proto-h { display: none; }
 html[data-variant="wall"] .v-wall,
-html[data-variant="sheet"] .v-sheet,
-html[data-variant="guide"] .v-guide { display: block; }
+html[data-variant="pack"] .v-pack { display: block; }
 html:not([data-variant="now"]) .proto-h { display: block; }
 
 /* The new directions read at 16px; the old page's 14px stays for small labels. */
-html:not([data-variant="now"]) { --size-body: 16px; --size-small: 14px; --leading: 1.6; --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif; }
+html:not([data-variant="now"]) { --size-body: 16px; --size-small: 14px; --leading: 1.6; }
 
 /* The old header goes; the page reorders: examples, make your own, then the notes. */
 html:not([data-variant="now"]) main > .top { display: none; }

@@ -14,11 +14,14 @@ const put = (html, marker, insert, where) => {
 
 let html = readFileSync(join(root, 'demo/dist/index.html'), 'utf8');
 // Name the direction before first paint, so nothing flashes.
-const early = `<script>(function () { var n = ['now', 'wall', 'sheet', 'guide'], v = parseInt(new URLSearchParams(location.search).get('v'), 10) || 1; document.documentElement.dataset.variant = n[v - 1] || 'now'; })();</script>\n`;
-html = put(html, '<style>', early + `<link rel="preload" href="assets/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>\n`, 'before');
+const early = `<script>(function () { var n = ['pack', 'wall', 'now'], v = parseInt(new URLSearchParams(location.search).get('v'), 10) || 1; document.documentElement.dataset.variant = n[v - 1] || 'pack'; })();</script>\n`;
+html = put(html, '<style>', early + `<link rel="preload" href="assets/BricolageGrotesque-Variable.woff2" as="font" type="font/woff2" crossorigin>\n`, 'before');
 html = put(html, '</head>', `<style>\n${read('shared.css')}</style>\n`, 'before');
-html = put(html, '<main>', ['wall', 'sheet', 'guide'].map((v) => read(`variants/${v}.html`)).join('\n') + '\n', 'before');
-html = put(html, '<div class="stage" id="stage">', '\n    <h2 class="proto-h">Make it yours</h2>', 'after');
+html = put(html, '<main>', ['wall', 'pack'].map((v) => read(`variants/${v}.html`)).join('\n') + '\n', 'before');
+html = put(html, '<div class="stage" id="stage">', '\n    <h2 class="proto-h">Make it yours</h2>\n' + read('uses/stage-head.html'), 'after');
+// The uses: a heading inside the examples, and the new sections at the end of <main> (CSS orders them).
+html = put(html, '<h2>Examples</h2>', '\n' + read('uses/wait-head.html'), 'after');
+html = put(html, '</main>', read('uses/sections.html'), 'before');
 // The page's own scripts may mention </body>; the real one is the last.
 const end = html.lastIndexOf('</body>');
 html = html.slice(0, end) + read('picker.html') + `<script>\n${read('proto.js')}</script>\n` + html.slice(end);

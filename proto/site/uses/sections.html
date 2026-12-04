@@ -1,0 +1,128 @@
+  <!-- Prototype: the uses beyond waiting. Shown only in the Pack direction. -->
+  <div class="u" style="order: 2">
+    <header class="u-head">
+      <span class="u-no">02 Progress</span>
+      <h2>Every finished step is a fold.</h2>
+      <p>The paper folds when the work moves, never on a clock. Tick a task and one corner folds. Finish them all and the envelope is sealed.</p>
+    </header>
+    <div class="d-desk d-setup">
+      <origami-loader id="d-env" model="envelope" look="paper" progress="0" style="--ol-front: #3F5DAA" aria-label="Setup progress"></origami-loader>
+      <div class="d-win d-list" role="group" aria-labelledby="d-setup-title">
+        <h3><span id="d-setup-title">Set up your shop</span> <output id="d-setup-count">0 of 4</output></h3>
+        <label class="d-task"><input type="checkbox"><span>Add your logo</span></label>
+        <label class="d-task"><input type="checkbox"><span>List your first paper</span></label>
+        <label class="d-task"><input type="checkbox"><span>Set a shipping price</span></label>
+        <label class="d-task"><input type="checkbox"><span>Connect a payout account</span></label>
+        <div class="d-foot"><span id="d-setup-status" aria-live="polite">Tick a task to fold a corner.</span><button class="d-btn quiet" type="button" id="d-setup-reset">Start over</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="u" style="order: 3">
+    <header class="u-head">
+      <span class="u-no">03 Teach</span>
+      <h2>Fold along, one step at a time.</h2>
+      <p>Back and Next walk through the real folding sequence, so you can follow with paper in your hands.</p>
+      <ul class="u-soon"><li>Print the instructions for any model</li><li>Geometry lessons: every fold is a construction</li></ul>
+    </header>
+    <div class="d-desk d-lesson">
+      <origami-lesson model="crane" look="paper" style="--ol-front: #E4685A; --ol-bg: var(--photo-bg)"></origami-lesson>
+    </div>
+  </div>
+
+  <div class="u wide" style="order: 4">
+    <header class="u-head">
+      <span class="u-no">04 Moments</span>
+      <h2>One moment, said with paper.</h2>
+      <p>Not a loop. A single fold that plays when something happens, then rests.</p>
+      <ul class="u-soon"><li>Send someone a crane that unfolds into your note</li></ul>
+    </header>
+    <div class="d-trio">
+      <div class="d-desk d-scene">
+        <div class="d-win d-post">
+          <div class="who"><i aria-hidden="true"></i><div><b>Studio Kami</b><span>Osaka · 2 h</span></div></div>
+          <p>New sheets, same old joy. Forty colours, back in stock.</p>
+          <button class="d-like" type="button" id="d-like" aria-pressed="false" aria-label="Like"><origami-loader model="heart" look="ink" texture="none" progress="1" style="--ol-front: #D9534F" aria-hidden="true"></origami-loader><span id="d-like-n">128</span></button>
+        </div>
+        <p class="d-cap"><b>A like.</b> The outline becomes paper: a sheet folds into a heart and beats.</p>
+      </div>
+      <div class="d-desk d-scene">
+        <div class="d-win d-tint" style="--c: #E4685A">
+          <button class="d-note" type="button" id="d-note" aria-expanded="false" aria-label="Open the envelope"><origami-loader model="envelope" look="paper" progress="1" style="--ol-front: #E4685A" aria-hidden="true"></origami-loader><span class="msg">You’re invited<small>Saturday, 7 pm. Bring paper.</small></span></button>
+          <span class="d-cap" id="d-note-hint">Tap to open</span>
+        </div>
+        <p class="d-cap"><b>Unfold to reveal.</b> Played backwards, the envelope opens onto its note.</p>
+      </div>
+      <div class="d-desk d-scene">
+        <div class="d-win d-empty">
+          <origami-loader id="d-boat" model="boat" look="paper" progress="1" style="--ol-front: #2F9C95" aria-hidden="true"></origami-loader>
+          <b id="d-empty-title">No messages yet</b>
+          <p id="d-empty-text">When someone writes to you, it lands here.</p>
+          <button class="d-btn" type="button" id="d-empty-go">Write one</button>
+        </div>
+        <p class="d-cap"><b>An empty state.</b> A still model holds the space, and sails off when you start.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="u" style="order: 5">
+    <header class="u-head">
+      <span class="u-no">05 Identity</span>
+      <h2>A mark that folds.</h2>
+      <p>Held still, a model is an icon. Touched, it folds again. One sheet can be a logo, an avatar and a whole icon family.</p>
+    </header>
+    <div class="d-desk d-ident">
+      <div class="d-win d-brand">
+        <button class="d-logo" type="button" id="d-logo" aria-label="Kitsune Paper. Fold the logo again"><origami-loader model="fox" look="paper" texture="none" progress="1" style="--ol-front: #E4685A" aria-hidden="true"></origami-loader>Kitsune Paper</button>
+        <nav aria-hidden="true"><span>Shop</span><span>Colours</span><span>Journal</span></nav>
+      </div>
+      <div class="d-win d-people">
+        <div class="d-faces" aria-hidden="true">
+          <span style="--c: #E4685A"><origami-loader model="crane" look="paper" texture="none" progress="1" style="--ol-front: #E4685A"></origami-loader></span>
+          <span style="--c: #E3B341"><origami-loader model="fox" look="paper" texture="none" progress="1" style="--ol-front: #E3B341"></origami-loader></span>
+          <span style="--c: #5E9F5A"><origami-loader model="frog" look="paper" texture="none" progress="1" style="--ol-front: #5E9F5A"></origami-loader></span>
+          <span style="--c: #8D5BA6"><origami-loader model="swan" look="paper" texture="none" progress="1" style="--ol-front: #8D5BA6"></origami-loader></span>
+          <span style="--c: #3F5DAA"><origami-loader model="plane" look="paper" texture="none" progress="1" style="--ol-front: #3F5DAA"></origami-loader></span>
+        </div>
+        <span><b>Maya, Ken</b> and 3 others are folding</span>
+      </div>
+      <div class="d-win d-icons" role="img" aria-label="The ten models as line icons">
+        <origami-loader model="crane" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="plane" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="pleat" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="envelope" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="boat" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="frog" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="swan" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="heart" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="whale" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+        <origami-loader model="fox" look="ink" texture="none" progress="1" aria-hidden="true"></origami-loader>
+      </div>
+      <p class="d-cap" style="padding: 0 6px 4px">A logo (tap the fox), avatars, and the ten models as line icons.</p>
+    </div>
+  </div>
+
+  <div class="u wide" style="order: 7">
+    <header class="u-head">
+      <span class="u-no">07 Engine</span>
+      <h2>Fold your own.</h2>
+      <p>Every model here is a short script: name a line, say which side folds over. The fold check then proves no crease comes apart on the way.</p>
+      <ul class="u-soon"><li>Ask an AI to fold a model, checked the same way</li><li>Designers publishing their own models</li></ul>
+    </header>
+    <div class="d-desk d-engine">
+<pre><i>// A sailboat, in two of its folds.</i>
+import { Folder, registerModel } from 'origami-loaders';
+
+registerModel('boat', () => {
+  const F = new Folder();
+  F.step({ diagram: 2, label: 'Fold in half', duration: 0.8 }, (s) => {
+    s.fold([-1, -1], [1, 1], { side: [-1, 1], toward: -1 });
+  });
+  F.step({ diagram: 3, label: 'Fold up the hull', duration: 0.8 }, (s) => {
+    s.fold([-1, -0.65], [1, -0.65], { side: [0, -0.9], toward: -1 });
+  });
+  return F.compile();
+});</pre>
+      <origami-loader model="boat" look="paper" style="--ol-front: #2F9C95" aria-label="The sailboat folding"></origami-loader>
+    </div>
+  </div>

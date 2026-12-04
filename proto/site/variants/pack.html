@@ -1,0 +1,222 @@
+<!-- Pack: real origami for the web. A pack of paper folds itself into the ten models, then each use gets a live demo.
+     Axis: the paper is the brand; uses, not features. Built on Wall's structure. -->
+<style>
+  html[data-variant="pack"] { --column: 1120px; --display: "Bricolage Grotesque", var(--sans); --space-section: 136px; }
+  /* Warm paper in the light theme; the dark theme keeps the page's own tokens. */
+  html[data-variant="pack"][data-theme="light"] {
+    --bg: oklch(0.974 0.008 85); --card-bg: oklch(0.957 0.01 85); --code-bg: oklch(0.945 0.011 85); --photo-bg: oklch(0.945 0.012 85);
+    --win-bg: oklch(0.995 0.004 85); --chrome-bg: oklch(0.96 0.009 85); --card-scrim: oklch(0.974 0.008 85 / 0.86);
+  }
+  @media (prefers-color-scheme: light) {
+    html[data-variant="pack"]:not([data-theme="dark"]) {
+      --bg: oklch(0.974 0.008 85); --card-bg: oklch(0.957 0.01 85); --code-bg: oklch(0.945 0.011 85); --photo-bg: oklch(0.945 0.012 85);
+      --win-bg: oklch(0.995 0.004 85); --chrome-bg: oklch(0.96 0.009 85); --card-scrim: oklch(0.974 0.008 85 / 0.86);
+    }
+  }
+  html[data-variant="pack"] main { max-width: calc(var(--column) + 48px); }
+
+  /* ── Opening ── */
+  .v-pack { max-width: calc(var(--column) + 48px); margin: 0 auto; padding: 0 24px; }
+  .k-hero { padding: 56px 0 44px; }
+  /* One line, as wide as the page: the size comes from the width. */
+  .k-hero h1 {
+    font: 600 min(calc((100vw - 48px) / 6.05), 11.55rem)/0.86 var(--display); font-stretch: 78%; letter-spacing: -0.03em;
+    white-space: nowrap; margin-inline-start: -0.035em;
+  }
+  .k-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 28px 40px; margin-top: 30px; }
+  .k-sub { max-width: 40ch; font-size: clamp(1.0625rem, 1.55vw, 1.3125rem); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+  .k-sub b { color: var(--text); font-weight: 500; }
+  .k-get { display: flex; align-items: center; gap: 18px; }
+  .k-get .code { min-width: 268px; }
+  .k-get > a { font-size: 15px; white-space: nowrap; padding: 12px 0; }
+
+  /* The pack: ten sheets of paper, each folding into its model. */
+  .k-pack { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .k-chip {
+    --chip: color-mix(in oklab, var(--c) 27%, var(--bg));
+    position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.08; padding: 0; border: 0; border-radius: 22px;
+    background: var(--chip); color: inherit; font: inherit; cursor: pointer; overflow: hidden; overflow: clip;
+    transition: transform 150ms ease-out;
+  }
+  .k-chip:active { transform: scale(0.97); }
+  .k-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .k-chip origami-loader { display: block; width: 100%; height: auto; aspect-ratio: 1; --ol-bg: var(--chip); pointer-events: none; }
+  .k-name { position: absolute; left: 16px; bottom: 13px; font: 500 15px/1 var(--display); font-stretch: 88%; letter-spacing: -0.005em; }
+  .k-note { margin-top: 16px; font-size: 14px; color: var(--muted); }
+  @media (max-width: 760px) {
+    .k-hero { padding: 22px 0 30px; }
+    /* Two lines on a phone, still filling the width. */
+    .k-hero h1 { font-size: calc((100vw - 48px) / 3.38); white-space: normal; max-width: 8.5ch; }
+    .k-row { grid-template-columns: 1fr; margin-top: 22px; }
+    .k-get { flex-wrap: wrap; gap: 6px 18px; }
+    .k-get .code { flex: 1 1 240px; min-width: 0; }
+    .k-pack { gap: 8px; }
+    .k-chip { aspect-ratio: 1; border-radius: 14px; }
+    .k-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+
+  /* ── Headings: a number, a claim, a line of plain words ── */
+  .pack-only, .u { display: none; }
+  html[data-variant="pack"] .pack-only { display: block; }
+  html[data-variant="pack"] .u { display: grid; }
+  html[data-variant="pack"] .proto-h,
+  html[data-variant="pack"] main > section:nth-of-type(2) > h2 { display: none; }
+  html[data-variant="pack"] main h2, .u-head h2 {
+    font: 600 clamp(2.125rem, 5vw, 3.75rem)/0.98 var(--display); font-stretch: 82%; letter-spacing: -0.025em;
+    margin: 0; text-wrap: balance;
+  }
+  .u-no { display: block; margin-bottom: 14px; font: 13px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .u-head p { margin-top: 16px; max-width: 42ch; font-size: 1.0625rem; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+  .u-soon { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+  .u-soon li::before {
+    content: "Soon"; display: inline-block; margin-inline-end: 10px; padding: 3px 7px 2px; border-radius: 6px;
+    font: 500 11px/1.2 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); background: var(--hover);
+  }
+
+  /* A use: its heading beside its demo, or above it when the demo needs the width. */
+  .u { order: 2; margin-top: var(--space-section); grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 64px; align-items: start; }
+  .u.wide { grid-template-columns: 1fr; }
+  html[data-variant="pack"] main > section:nth-of-type(2) { margin-top: calc(var(--space-section) - 20px); }
+  html[data-variant="pack"] main > section:nth-of-type(2) > .u-head { margin-bottom: 36px; }
+  html[data-variant="pack"] #stage > .u-head { grid-column: 1 / -1; margin-bottom: 36px; }
+  html[data-variant="pack"] .carousel { width: auto; left: auto; translate: none; }
+  html[data-variant="pack"] .examples {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 20px;
+    padding: 1px; overflow: visible; scroll-snap-type: none;
+  }
+  html[data-variant="pack"] .examples > .card { width: 100%; max-width: 580px; justify-self: center; }
+  html[data-variant="pack"] .carousel-nav { display: none; }
+  html[data-variant="pack"] main > #stage { order: 6; }
+  html[data-variant="pack"] main > section:nth-of-type(1) { order: 8; }
+  html[data-variant="pack"] main > section:nth-of-type(3) { order: 9; }
+  html[data-variant="pack"] main > section:nth-of-type(4) { order: 10; }
+  html[data-variant="pack"] main > section:nth-of-type(5) { order: 11; }
+  html[data-variant="pack"] main > section:not(:nth-of-type(2)) > h2 { font-size: clamp(1.75rem, 3vw, 2.25rem); }
+  @media (max-width: 899px) {
+    html[data-variant="pack"] { --space-section: 96px; }
+    .u { grid-template-columns: 1fr; }
+  }
+
+  /* ── Demo surfaces ── */
+  .d-desk { border-radius: 24px; background: var(--photo-bg); }
+  .d-win { border-radius: 16px; background: var(--win-bg); box-shadow: var(--elevation); }
+  .d-btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+    border: 0; border-radius: 999px; font: 500 15px/1 var(--sans); color: var(--bg); background: var(--text); cursor: pointer;
+    transition: transform 150ms ease-out;
+  }
+  .d-btn::before { content: ""; position: absolute; inset: -2px 0; }
+  .d-btn:active { transform: scale(0.97); }
+  .d-btn.quiet { color: var(--text); background: var(--hover); }
+  .d-cap { font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .d-cap b { color: var(--text); font-weight: 500; }
+
+  /* 02 Progress: a checklist that folds */
+  .d-setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 8px; padding: 14px; }
+  .d-setup origami-loader { --tile: color-mix(in oklab, #3F5DAA 24%, var(--bg)); display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; background: var(--tile); --ol-bg: var(--tile); }
+  .d-list { padding: 22px 22px 16px; }
+  .d-list h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 8px; font: 600 17px/1.3 var(--sans); color: var(--text); }
+  .d-list h3 output { font: 400 14px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .d-task { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 16px; cursor: pointer; border-top: 1px solid var(--hairline); }
+  .d-task input { width: 20px; height: 20px; margin: 0; accent-color: var(--text); cursor: pointer; }
+  .d-task input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .d-list .d-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+  @media (max-width: 560px) { .d-setup { grid-template-columns: 1fr; } .d-setup origami-loader { width: 62%; margin: 0 auto; } }
+
+  /* 03 Teach: the lesson */
+  .d-lesson { padding: 22px 26px 26px; }
+  .d-lesson origami-lesson { max-width: none; font-size: 16px; }
+  .d-lesson origami-lesson::part(stage) { max-width: 420px; margin: 0 auto; }
+  .d-lesson origami-lesson::part(button) { min-height: 42px; padding: 0 18px; }
+
+  /* 04 Moments: three small scenes */
+  .d-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .d-scene { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 400px; padding: 14px; }
+  .d-scene > .d-cap { padding: 14px 8px 6px; }
+  .d-scene > .d-win { display: grid; align-content: center; justify-items: center; gap: 14px; padding: 22px; text-align: center; }
+  @media (max-width: 899px) { .d-trio { grid-template-columns: 1fr; } .d-scene { min-height: 360px; } }
+  .d-post { justify-items: stretch !important; text-align: start !important; gap: 10px !important; }
+  .d-post .who { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .d-post .who b { display: block; font-weight: 600; }
+  .d-post .who span { color: var(--muted); }
+  .d-post .who i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in oklab, #2F9C95 30%, var(--photo-bg)); }
+  .d-post p { font-size: 16px; line-height: 1.45; }
+  .d-like {
+    display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 44px; padding: 0 14px 0 4px; margin-inline-start: -6px;
+    border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 15px/1 var(--sans); font-variant-numeric: tabular-nums; cursor: pointer;
+    transition: transform 150ms ease-out, color 150ms ease-out;
+  }
+  .d-like origami-loader { display: block; width: 44px; height: 44px; --ol-bg: var(--win-bg); pointer-events: none; }
+  .d-like[aria-pressed="true"] { color: var(--text); }
+  .d-like:active { transform: scale(0.97); }
+  .d-tint { --tile: color-mix(in oklab, var(--c) 24%, var(--bg)); background: var(--tile) !important; box-shadow: none !important; }
+  .d-tint origami-loader { --ol-bg: var(--tile) !important; }
+  .d-note { position: relative; display: block; width: min(100%, 250px); aspect-ratio: 1; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .d-note origami-loader { display: block; width: 100%; height: 100%; --ol-bg: var(--win-bg); pointer-events: none; }
+  .d-note .msg {
+    position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; padding: 0 27%; text-align: center; pointer-events: none;
+    font: 500 15px/1.25 var(--sans); color: oklch(0.25 0.01 60); opacity: 0; transition: opacity 180ms ease-out;
+  }
+  .d-note .msg small { font: 400 12px/1.3 var(--sans); }
+  .d-note[aria-expanded="true"] .msg { opacity: 1; transition-delay: 900ms; }
+  .d-empty origami-loader { display: block; width: 124px; height: 124px; --ol-bg: var(--win-bg); }
+  .d-empty b { font: 600 17px/1.3 var(--sans); }
+  .d-empty p { max-width: 24ch; font-size: 14px; line-height: 1.45; color: var(--muted); }
+
+  /* 05 Identity */
+  .d-ident { display: grid; gap: 14px; padding: 14px; }
+  .d-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px 10px 10px; }
+  .d-logo { display: inline-flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 10px 0 0; border: 0; background: none; color: inherit; cursor: pointer; font: 600 19px/1 var(--display); font-stretch: 88%; letter-spacing: -0.01em; }
+  .d-logo origami-loader { display: block; width: 52px; height: 52px; --ol-bg: var(--win-bg); pointer-events: none; }
+  .d-brand nav { display: flex; gap: 18px; font-size: 14px; color: var(--muted); }
+  .d-people { display: flex; align-items: center; gap: 14px; padding: 14px 18px; font-size: 15px; }
+  .d-faces { display: flex; }
+  .d-faces span { display: block; width: 46px; height: 46px; margin-inline-start: -10px; border-radius: 50%; overflow: hidden; background: color-mix(in oklab, var(--c) 22%, var(--win-bg)); box-shadow: 0 0 0 2.5px var(--win-bg); }
+  .d-faces span:first-child { margin-inline-start: 0; }
+  .d-faces origami-loader { display: block; width: 100%; height: 100%; --ol-bg: transparent; }
+  .d-icons { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; padding: 12px 14px; }
+  .d-icons origami-loader { display: block; width: 100%; height: auto; aspect-ratio: 1; --ol-bg: var(--win-bg); }
+  @media (max-width: 560px) { .d-icons { grid-template-columns: repeat(5, minmax(0, 1fr)); } .d-brand nav { display: none; } .d-people { flex-direction: column; align-items: flex-start; gap: 10px; } }
+
+  /* 07 Fold your own */
+  .d-engine { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 14px; padding: 14px; }
+  .d-engine pre { margin: 0; padding: 20px 22px; border-radius: 16px; background: var(--win-bg); box-shadow: var(--elevation); font: 13px/1.65 var(--mono); overflow-x: auto; white-space: pre; tab-size: 2; }
+  .d-engine pre i { font-style: normal; color: var(--muted); }
+  .d-engine origami-loader { display: block; width: 100%; height: auto; aspect-ratio: 1; --ol-bg: var(--photo-bg); }
+  @media (max-width: 700px) { .d-engine { grid-template-columns: 1fr; } .d-engine origami-loader { width: 60%; margin: 0 auto; } }
+
+  @media (prefers-reduced-motion: reduce) { .k-chip, .d-btn, .d-like, .d-note .msg { transition: none; } }
+</style>
+<div class="v v-pack">
+  <header class="p-bar">
+    <a class="p-mark" href="#">origami-loaders</a>
+    <nav aria-label="Links"><a href="https://github.com/rishiashar/origami-loaders">GitHub</a><a href="https://www.npmjs.com/package/origami-loaders">npm</a></nav>
+    <div class="theme" role="group" aria-label="Colour theme">
+      <button class="toggle" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button class="toggle" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+  <div class="k-hero">
+    <h1>Paper that folds itself.</h1>
+    <div class="k-row">
+      <p class="k-sub"><b>Real origami for the web.</b> Ten models that fold on screen, crease by crease, and the engine that folds them. Use one as a loader, teach a fold, or fold your own.</p>
+      <div class="k-get">
+        <div class="code"><pre>npm i origami-loaders</pre><button class="toggle copy" type="button" aria-live="polite" data-copy="snippet-install">Copy</button></div>
+        <a href="https://github.com/rishiashar/origami-loaders">Source on GitHub</a>
+      </div>
+    </div>
+  </div>
+  <ol class="k-pack" id="k-pack" aria-label="The ten models">
+    <li><button class="k-chip" type="button" style="--c: #E4685A" aria-label="Crane. Fold it again"><origami-loader model="crane" look="paper" texture="none" progress="1" style="--ol-front: #E4685A" aria-hidden="true"></origami-loader><span class="k-name">Crane</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #3F5DAA" aria-label="Plane. Fold it again"><origami-loader model="plane" look="paper" texture="none" progress="1" style="--ol-front: #3F5DAA" aria-hidden="true"></origami-loader><span class="k-name">Plane</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #E58FA8" aria-label="Pleat. Fold it again"><origami-loader model="pleat" look="paper" texture="none" progress="1" style="--ol-front: #E58FA8" aria-hidden="true"></origami-loader><span class="k-name">Pleat</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #B98E62" aria-label="Envelope. Fold it again"><origami-loader model="envelope" look="paper" texture="none" progress="1" style="--ol-front: #B98E62" aria-hidden="true"></origami-loader><span class="k-name">Envelope</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #2F9C95" aria-label="Boat. Fold it again"><origami-loader model="boat" look="paper" texture="none" progress="1" style="--ol-front: #2F9C95" aria-hidden="true"></origami-loader><span class="k-name">Boat</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #5E9F5A" aria-label="Frog. Fold it again"><origami-loader model="frog" look="paper" texture="none" progress="1" style="--ol-front: #5E9F5A" aria-hidden="true"></origami-loader><span class="k-name">Frog</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #8D5BA6" aria-label="Swan. Fold it again"><origami-loader model="swan" look="paper" texture="none" progress="1" style="--ol-front: #8D5BA6" aria-hidden="true"></origami-loader><span class="k-name">Swan</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #E4685A" aria-label="Heart. Fold it again"><origami-loader model="heart" look="paper" texture="none" progress="1" style="--ol-front: #D9534F" aria-hidden="true"></origami-loader><span class="k-name">Heart</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #3A3A44" aria-label="Whale. Fold it again"><origami-loader model="whale" look="paper" texture="none" progress="1" style="--ol-front: #3A3A44" aria-hidden="true"></origami-loader><span class="k-name">Whale</span></button></li>
+    <li><button class="k-chip" type="button" style="--c: #E3B341" aria-label="Fox. Fold it again"><origami-loader model="fox" look="paper" texture="none" progress="1" style="--ol-front: #E3B341" aria-hidden="true"></origami-loader><span class="k-name">Fox</span></button></li>
+  </ol>
+  <p class="k-note">Ten sheets, ten models. Tap one to fold it again.</p>
+</div>

@@ -1,12 +1,61 @@
-// Prototype harness: the picker's wiring (from PICKER.md) and the few behaviours the new directions add.
+// Prototype harness: the picker's wiring (from PICKER.md) and the behaviours the Pack direction adds.
 (function () {
-  const NAMES = ['now', 'wall', 'sheet', 'guide'];
+  const NAMES = ['pack', 'wall', 'now'];   // the newest direction first, so it is what opens
   const root = document.documentElement;
   const picker = document.querySelector('.proto-picker');
   const highlight = picker.querySelector('.proto-picker-highlight');
   const items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
   const replay = picker.querySelector('.proto-picker-replay');
   let current = 0;
+
+  // ── Folding on demand ──
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gliding = new WeakMap();
+  /** Seconds the model takes to fold, start to finished. */
+  const seconds = (el) => (el.player ? el.player.model.content[1] - el.player.model.content[0] : 4);
+  /** Progress at the end of the model's nth fold, from its own timings. */
+  function endOf(el, n) {
+    const m = el.player.model, [a, b] = m.content;
+    const first = m.starts.findIndex((t) => t >= a - 1e-6);
+    const i = first + n - 1;
+    return Math.min(1, (m.starts[i] + m.steps[i].duration - a) / (b - a));
+  }
+  /** Move a loader's `progress` to a value over `ms`. Even progress keeps each fold's own easing. */
+  function glide(el, to, ms, done) {
+    cancelAnimationFrame(gliding.get(el) || 0);
+    const from = parseFloat(el.getAttribute('progress') || '0') || 0;
+    if (still || ms <= 0 || from === to) { el.setAttribute('progress', String(to)); if (done) done(); return; }
+    let t0 = 0;
+    const tick = (t) => {
+      if (!t0) t0 = t;
+      const u = Math.min(1, (t - t0) / ms);
+      el.setAttribute('progress', (from + (to - from) * u).toFixed(4));
+      if (u < 1) gliding.set(el, requestAnimationFrame(tick)); else if (done) done();
+    };
+    gliding.set(el, requestAnimationFrame(tick));
+  }
+  /** Fold a model once from the flat sheet, no slower than `cap` ms, and rest finished. */
+  function foldOnce(el, cap, done) {
+    cancelAnimationFrame(gliding.get(el) || 0);
+    el.setAttribute('progress', '0');
+    glide(el, 1, Math.min(seconds(el) * 1000, cap), done);
+  }
+
+  // ── The pack: ten sheets fold into the ten models, a few at a time so a phone keeps up ──
+  const chips = [...document.querySelectorAll('.k-chip')].map((c) => c.querySelector('origami-loader'));
+  let wave = 0;
+  function foldPack() {
+    if (still) return;
+    const mine = ++wave;
+    chips.forEach((el) => { cancelAnimationFrame(gliding.get(el) || 0); el.setAttribute('progress', '0'); });
+    let next = 0;
+    const pump = () => {
+      if (mine !== wave || next >= chips.length) return;
+      foldOnce(chips[next++], 3400, pump);
+    };
+    setTimeout(() => { pump(); setTimeout(pump, 500); setTimeout(pump, 1000); }, 300);
+  }
+  document.querySelectorAll('.k-chip').forEach((c) => c.addEventListener('click', () => { wave++; foldOnce(c.querySelector('origami-loader'), 4200); }));
 
   function moveHighlight() {
     const el = items[current];
@@ -15,13 +64,22 @@
   }
 
   // The page is one document, so a direction is mounted by naming it on <html>,
-  // going back to the top and starting its opening fold again.
+  // going back to the top and starting its opening again.
+  let first = true;
   function mount(i) {
     root.dataset.variant = NAMES[i];
     window.scrollTo(0, 0);
     requestAnimationFrame(() => {
-      const heroes = i === 0 ? [document.getElementById('hero')] : [...document.querySelectorAll('.v-' + NAMES[i] + ' [data-hero]')];
-      heroes.forEach((el) => { if (el && el.seek) el.seek(0); });
+      if (NAMES[i] === 'pack') {
+        // The real page would play this once a session; the picker and Replay always play it.
+        let seen = false;
+        try { seen = first && sessionStorage.getItem('ol-pack-intro') === '1'; sessionStorage.setItem('ol-pack-intro', '1'); } catch (e) { /* sandboxed */ }
+        if (!seen) foldPack();
+      } else {
+        const hero = NAMES[i] === 'now' ? document.getElementById('hero') : document.querySelector('.v-' + NAMES[i] + ' [data-hero]');
+        if (hero && hero.seek) hero.seek(0);
+      }
+      first = false;
     });
   }
 
@@ -56,65 +114,66 @@
     else if (e.key === 'r' || e.key === 'R') mount(current);
   });
 
-  setActive((parseInt(new URLSearchParams(location.search).get('v'), 10) || 1) - 1);
+  setActive(Math.min(NAMES.length, parseInt(new URLSearchParams(location.search).get('v'), 10) || 1) - 1);
   // Enable the slide only after first paint, so load doesn't animate.
   requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));
 
-  // ── Sheet: the page is the paper. Picking a colour, here or in "Make it yours", repaints it. ──
-  const sheet = document.getElementById('s-sheet');
-  /** OKLab lightness of a hex colour: above 0.6 the sheet is light and takes dark ink. */
-  function lightness(hex) {
-    const n = parseInt(hex.slice(1), 16);
-    const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
-    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  // ── 02 Progress: each task ticked folds one corner; all four seal the envelope ──
+  const env = document.getElementById('d-env');
+  const boxes = [...document.querySelectorAll('.d-task input')];
+  function setup() {
+    const n = boxes.filter((b) => b.checked).length;
+    document.getElementById('d-setup-count').textContent = n + ' of ' + boxes.length;
+    document.getElementById('d-setup-status').textContent =
+      n === boxes.length ? 'All set. The envelope is sealed.' : n ? (boxes.length - n) + ' to go.' : 'Tick a task to fold a corner.';
+    const to = n === boxes.length ? 1 : n === 0 ? 0 : endOf(env, n);
+    const from = parseFloat(env.getAttribute('progress') || '0') || 0;
+    glide(env, to, (seconds(env) * Math.abs(to - from) * 1000) / 1.25);
   }
-  function setSheet(hex) {
-    if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
-    sheet.style.setProperty('--sheet', hex);
-    sheet.dataset.ink = lightness(hex) > 0.6 ? 'dark' : 'light';
-    sheet.querySelectorAll('.s-sw').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hex.toLowerCase() === hex.toLowerCase())));
-  }
-  sheet.querySelectorAll('.s-sw').forEach((b) => b.addEventListener('click', () => {
-    const twin = document.querySelector('.paper[data-hex="' + b.dataset.hex + '"]');
-    if (twin) twin.click(); else setSheet(b.dataset.hex);
-  }));
-  document.querySelectorAll('.paper[data-hex]').forEach((b) => b.addEventListener('click', () => setSheet(b.dataset.hex)));
-  const custom = document.querySelector('.paper.custom input');
-  if (custom) custom.addEventListener('input', () => setSheet(custom.value));
+  boxes.forEach((b) => b.addEventListener('change', setup));
+  document.getElementById('d-setup-reset').addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); setup(); });
 
-  const sModel = document.getElementById('s-model');
-  sModel.addEventListener('ol-step', (e) => {
-    document.getElementById('s-step-n').textContent = 'Step ' + e.detail.diagram + ' of ' + (sModel.stepCount || 14);
-    document.getElementById('s-step-l').textContent = e.detail.label;
+  // ── 04 Moments ──
+  const like = document.getElementById('d-like');
+  like.addEventListener('click', () => {
+    const on = like.getAttribute('aria-pressed') !== 'true';
+    like.setAttribute('aria-pressed', String(on));
+    document.getElementById('d-like-n').textContent = on ? '129' : '128';
+    // Not liked, it is a line drawing of the finished heart. Liked, it is paper, folded from the flat sheet.
+    const heart = like.querySelector('origami-loader');
+    cancelAnimationFrame(gliding.get(heart) || 0);
+    heart.setAttribute('look', on ? 'paper' : 'ink');
+    if (on) foldOnce(heart, 2600); else heart.setAttribute('progress', '1');
   });
 
-  // ── Field guide: tap a specimen and it folds once, naming each step, then rests finished. ──
-  let folding = null;
-  function rest(btn) {
-    btn.querySelector('origami-loader').setAttribute('progress', '1');
-    btn.setAttribute('aria-pressed', 'false');
-    btn.querySelector('.g-note').textContent = btn.dataset.note;
-    if (folding === btn) folding = null;
-  }
-  document.querySelectorAll('.g-plate').forEach((btn) => {
-    const el = btn.querySelector('origami-loader');
-    let seen = 0;
-    el.addEventListener('ol-step', (e) => {
-      if (folding !== btn) return;
-      if (e.detail.index < seen) { rest(btn); return; }   // it has come round again: one fold is enough
-      seen = e.detail.index;
-      btn.querySelector('.g-note').textContent = e.detail.label;
-    });
-    btn.addEventListener('click', () => {
-      if (folding === btn) { rest(btn); return; }
-      if (folding) rest(folding);
-      folding = btn; seen = 0;
-      btn.setAttribute('aria-pressed', 'true');
-      el.removeAttribute('progress');
-      el.seek(0);
-    });
+  const note = document.getElementById('d-note');
+  note.addEventListener('click', () => {
+    const open = note.getAttribute('aria-expanded') !== 'true';
+    note.setAttribute('aria-expanded', String(open));
+    note.setAttribute('aria-label', open ? 'Fold the envelope again' : 'Open the envelope');
+    document.getElementById('d-note-hint').textContent = open ? 'Tap to fold it back' : 'Tap to open';
+    glide(note.querySelector('origami-loader'), open ? 0 : 1, 1500);
   });
+
+  const boat = document.getElementById('d-boat'), go = document.getElementById('d-empty-go');
+  const title = document.getElementById('d-empty-title'), text = document.getElementById('d-empty-text');
+  go.addEventListener('click', () => {
+    go.disabled = true;
+    title.textContent = 'Draft started';
+    text.textContent = 'Off it goes.';
+    boat.removeAttribute('progress');
+    boat.complete();   // plays the model's own ending: the boat sails away
+  });
+  boat.addEventListener('ol-complete', () => setTimeout(() => {
+    boat.setAttribute('progress', '1');
+    title.textContent = 'No messages yet';
+    text.textContent = 'When someone writes to you, it lands here.';
+    go.disabled = false;
+  }, 900));
+
+  // ── 05 Identity: the logo folds again when touched ──
+  const logo = document.getElementById('d-logo');
+  const refold = () => foldOnce(logo.querySelector('origami-loader'), 2600);
+  logo.addEventListener('click', refold);
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) logo.addEventListener('pointerenter', refold);
 })();

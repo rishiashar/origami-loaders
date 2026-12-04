@@ -3,19 +3,21 @@
 Throwaway. Four versions of the demo site's opening behind a picker, to choose a direction for the redesign.
 Nothing in `src/` or `demo/` imports from here, and it is deleted once a direction is chosen.
 
+- **Pack** (round two): real origami for the web. A pack of ten sheets folds into the ten models, then each use
+  gets a live demo: wait, progress, teach, moments, identity, colours, engine.
+- **Wall** (round one): the examples are the site. Kept for comparison.
 - **Now**: the page as it is, unchanged.
-- **Wall**: the examples are the site.
-- **Sheet**: one model on a sheet of coloured paper.
-- **Guide**: the ten models as a specimen sheet, in a serif.
+
+Round one also had Sheet (one model on coloured paper) and Guide (a specimen sheet in a serif). Both were dropped.
 
 ```sh
 npm run build && node proto/site/build.mjs
 cd proto/site/dist && python3 -m http.server 8765    # then open http://localhost:8765
 ```
 
-Keys: `1`–`4` or `←` `→` switch, `R` replays the opening fold.
+Keys: `1`–`3` or `←` `→` switch, `R` replays the opening fold.
 
-Instrument Serif (in `fonts/`) is licensed under the SIL Open Font License 1.1.
+Bricolage Grotesque (in `fonts/`) is licensed under the SIL Open Font License 1.1.
 
 ## Decisions so far
 
