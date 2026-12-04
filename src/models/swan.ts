@@ -25,7 +25,6 @@ const along = (deg: number, σ: number, r = 3): P2 => {
   return [σ * r * Math.sin(a), -1 + r * Math.cos(a)];
 };
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const dir = (deg: number): P2 => [Math.cos(rad(deg)), Math.sin(rad(deg))];
 const from = (p: P2, deg: number, r = 1): P2 => [p[0] + r * Math.cos(rad(deg)), p[1] + r * Math.sin(rad(deg))];
 /** Which way the neck ends up pointing: up, leaning back a little more than the tilt, so it stands almost upright. */
 const NECK_DIR = 15;
