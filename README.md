@@ -183,7 +183,7 @@ A model is written the way origami is taught: one fold at a time, against the pa
 6. **Paper.** Paper Shaders' paper-texture shader renders the grain once per page on a hidden WebGL canvas; the result is baked into an image that each panel maps in sheet space, so the grain folds with the paper (`src/paper-shader.ts`, with a small CPU fallback in `src/texture.ts`).
 7. **Looks are CSS** (`src/styles.ts`). The paper look colours the front of the sheet; a model compiled with `colourDown` starts with the front facing away, the way you fold coloured paper, so the folds bring the colour out.
 
-The crane compiles in about 100 ms on first use. A frame costs about 1 ms of script. The whole package, all ten models included, is about 22 kB gzipped.
+The crane compiles in about 100 ms on first use. A frame costs about 1 ms of script. The whole package, all ten models included, is about 24 kB gzipped.
 
 ## Development
 
