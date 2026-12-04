@@ -1,4 +1,4 @@
-import { Folder, side, type Face, type Filter, type P2 } from 'origami-loaders';
+import { Folder, side, within, type Face, type Filter, type P2 } from 'origami-loaders';
 import { angleAbout, eases, track, turn, v3, type Vec3 } from 'origami-loaders';
 
 /**
@@ -20,6 +20,21 @@ const Q = (σ: number): P2 => [σ * (2 - Math.SQRT2), -t];
 /** Step 4's fold line crosses the folded-in flap along V → M (on the sheet), M on the lower edge. */
 const M = (σ: number): P2 => [σ * Math.SQRT1_2, Math.SQRT1_2 - 1];
 const O: P2 = [0, 0];
+
+// After step 9 the model is folded in half along x = 0 (the spine, the seal's belly). Model y runs
+// along it: T (+y) is the neck end, B (−y) the tail end. Each flipper (an ear) is the triangle
+// V, (0, NECK_CLEAR), (0, −t): its tip points to the tail.
+const SPINE: [P2, P2] = [[0, -1], [0, 1]];
+/** Where the ear's upper corner lies on the spine after the fish base: 1 − |T P|. */
+const NECK_CLEAR = 3 - 2 * Math.SQRT2;
+/**
+ * Step 11: the neck crease. Measured off diagrams 11 and 12: it leaves the spine about at the middle
+ * and leans 53° off the spine toward the neck. It is moved up the spine to just past the flipper's
+ * corner (NECK_CLEAR), so the crease does not run through the flipper (see the header).
+ */
+const NECK_FOOT: P2 = [0, 0];
+const NECK_ANGLE = (53 * Math.PI) / 180;
+const NECK: [P2, P2] = [NECK_FOOT, [-Math.sin(NECK_ANGLE), NECK_FOOT[1] + Math.cos(NECK_ANGLE)]];
 
 /** Is p on the same side of the line a → b as the corner on side σ? */
 const outer = (a: P2, b: P2, p: P2, σ: number) => Math.sign(side(a, b, p)) === Math.sign(side(a, b, corner(σ)));
@@ -79,6 +94,22 @@ function earMotion(σ: number) {
     up: snap((d) => ψ(θ(d) / 180)),
   };
 }
+
+/**
+ * Steps 13 and 14: each flipper folds forward along a line from the ear's top corner V to the spine,
+ * measured off diagram 13: it meets the spine 0.063 toward the tail from below V (25 px where the
+ * ear's height, t, is 164 px).
+ */
+const FLIP: [P2, P2] = [[-t, 0], [0, -0.063]];
+const isEar = (f: { sheet: P2 }) => part(f.sheet) === 'earUp' || part(f.sheet) === 'earLowFront';
+
+/**
+ * Steps 15 and 16: the tail crease. Measured off diagrams 15 and 16: it leaves the spine 0.41 of the
+ * tail's length in from the tip B (model y = −0.59) and leans 20° off the spine toward the tip.
+ */
+const TAIL_FOOT: P2 = [0, -0.59];
+const TAIL_ANGLE = (20 * Math.PI) / 180;
+const TAIL: [P2, P2] = [TAIL_FOOT, [-Math.sin(TAIL_ANGLE), TAIL_FOOT[1] - Math.cos(TAIL_ANGLE)]];
 
 export function buildSeal() {
   const F = new Folder({ rx: -20, ty: 0.6, tz: 0.4, o: 0 }, [[0, -1], [1, 0], [0, 1], [-1, 0]]);
@@ -149,6 +180,43 @@ export function buildSeal() {
 
   F.step({ diagram: 10, label: 'Rotate', duration: 0.9, ease: 'inOut', pose: { rz: -90 } });
 
-  F.step({ diagram: 11, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });
+  // Seen from −z: toward you is −1. The near half (nearer −z, the viewer) is the sheet's +x half;
+  // insideReverse wants the half nearer +z: the sheet's −x half.
+  const front: Filter = (f) => f.sheet[0] < 0;
+  let inNeck: Filter = () => false;
+  let inFlipper: Filter = () => false;
+  F.step({ diagram: 11, label: 'Fold the neck up', duration: 0.8 }, (s) => {
+    moved = s.fold(NECK[0], NECK[1], { side: T, toward: -1 });
+  });
+  F.step({ diagram: 11, label: 'Unfold the neck', duration: 0.5, ease: 'inOut' }, (s) => {
+    s.attach(moved, s.hinge(NECK[0], NECK[1], T, 1, 180, { ease: 'inOut' }));
+  });
+  F.step({ diagram: 12, label: 'Inside reverse fold the neck', duration: 1.2, ease: 'inOut' }, (s) => {
+    inNeck = within(s.insideReverse(s.select((f) => f.flat), NECK, { side: T, spine: SPINE, front }));
+  });
+
+  // Step 13: the front flipper (the sheet's +x ear, nearest you at −z) folds forward, toward you.
+  F.step({ diagram: 13, label: 'Fold the front flipper', duration: 0.8 }, (s) => {
+    inFlipper = within(s.fold(FLIP[0], FLIP[1], { where: (f) => isEar(f) && !inNeck(f) && f.sheet[0] > 0, side: [-0.1, -0.3], toward: -1 }));
+  });
+  // Step 14: the same behind: the −x ear, at +z, folds away from you.
+  F.step({ diagram: 14, label: 'Fold the back flipper', duration: 0.8 }, (s) => {
+    const back = within(s.fold(FLIP[0], FLIP[1], { where: (f) => isEar(f) && !inNeck(f) && f.sheet[0] < 0, side: [-0.1, -0.3], toward: 1 }));
+    const fr = inFlipper;
+    inFlipper = (f) => fr(f) || back(f);
+  });
+
+  // Steps 15 and 16: crease the tail, then inside reverse fold it up.
+  F.step({ diagram: 15, label: 'Fold the tail up', duration: 0.8 }, (s) => {
+    moved = s.fold(TAIL[0], TAIL[1], { where: (f) => !inFlipper(f), side: B, toward: -1 });
+  });
+  F.step({ diagram: 15, label: 'Unfold the tail', duration: 0.5, ease: 'inOut' }, (s) => {
+    s.attach(moved, s.hinge(TAIL[0], TAIL[1], B, 1, 180, { ease: 'inOut' }));
+  });
+  F.step({ diagram: 16, label: 'Inside reverse fold the tail', duration: 1.1, ease: 'inOut' }, (s) => {
+    s.insideReverse(s.select((f) => f.flat && !inFlipper(f) && !inNeck(f)), TAIL, { side: B, spine: SPINE, front });
+  });
+
+  F.step({ diagram: 17, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });
   return F.compile({ colourDown: true });
 }
