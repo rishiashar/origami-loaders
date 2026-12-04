@@ -30,3 +30,14 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 ## Log
 
 - Bench, lessons and `pull` are in. Next: launch the workflows for steps 4 and 5.
+- A test now builds every file in `skills/fold/snippets/` and runs the fold check on it (commit 43cebfa).
+- Steps 4 and 5 are running as three workflows (two agents at a time each; the machine has 4 CPUs):
+  - reference files `engine`, `folds`, `view`: run `wf_260fcbb5-68e`
+  - reference files `bench`, `diagrams`: run `wf_50073402-1da` (same script, args `["bench","diagrams"]`)
+    script: `/root/.claude/projects/-home-user-origami-loaders/94a39753-c622-5407-bc20-7b4862f8473a/workflows/scripts/fold-skill-reference-wf_260fcbb5-68e.js`
+  - research and roadmap: run `wf_d174be02-599`
+    script: `/root/.claude/projects/-home-user-origami-loaders/94a39753-c622-5407-bc20-7b4862f8473a/workflows/scripts/fold-tool-research-wf_d174be02-599.js`
+  The agents do not commit. When a workflow finishes: read what it returned, run `npm test` and
+  `npx tsc --noEmit -p .`, then commit its files.
+- An hourly scheduled task (`trig_01PVgskUfT3SL2xkqwUuUddv`) wakes the session to check on this. Delete it when
+  step 10 is done.
