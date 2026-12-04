@@ -87,8 +87,9 @@ s.fold([0.25, -1], [0.25, 1], { where: (f) => inFlap(f) && !f.up, side: [0, 0], 
 
 The mistake: keeping `Face` objects across a cut. A face that a later fold or split cuts is replaced
 by two new faces, and the old object stops existing. Attaching it moves nothing (the bench says IDLE)
-or moves only part of a flap (TEAR). Keep the sheet polygons (`f.poly`) and test `f.sheet` against
-them, as `within()` does.
+or moves only part of a flap (TEAR). Keep `within(faces)` instead, exported from `'origami-loaders'`:
+a filter that remembers the faces' sheet polygons (`f.poly`) and matches every face whose `f.sheet`
+lies in one of them, however later folds cut the paper.
 
 ## `fold`
 
@@ -377,6 +378,8 @@ where a `Vec3` is allowed has z = 0.
 | --- | --- | --- |
 | `side` | `(o: P2, a: P2, p: P2) => number` | Which side of the line o→a `p` is on: > 0 left, < 0 right (twice the triangle's signed area). Region tests. |
 | `intersect` | `(a: P2, b: P2, c: P2, d: P2) => P2 \| undefined` | Where two lines cross; `undefined` if parallel. Where a fold line meets an edge. |
+| `inside` | `(poly: readonly P2[], p: P2) => boolean` | Is `p` in the convex polygon or on its edge, whichever way it winds. A sheet region written as its corners. |
+| `within` | `(faces: readonly Face[]) => Filter` | A filter for the paper those faces are made of, to keep for later steps (see `select` above). |
 | `apply` | `(m: Mat, x: number, y: number, z: number) => Vec3` | Where a point goes under a transform. |
 | `rotation` | `(p: Vec3, u: Vec3, angle: number) => Mat` | The transform of a turn about the axis through `p` along unit `u`. The angle is in **radians**. |
 | `v3` | `(p: P2 \| Vec3) => Vec3` | A point with z, 0 if it had none. |
@@ -410,11 +413,14 @@ step at many moments with `render --strip`.
 | `in` | slow start, quick exit | outros |
 | `linear` | constant | steps driven by `path` |
 | `drop` | lands with a small bounce | a sheet set down |
-| `breathe` | 0 → 1 → 0 | a wag or hop that returns |
-| `flap` | two beats each way, fading, ends at 0 | wings |
+| `breathe` | 0 → 1 → 0, to one side only | a wag or hop that returns; a flap that lies on paper |
+| `flap` | two beats to both sides of rest (down to -0.78), fading, ends at 0 | wings with nothing lying against them |
 
-The mistake: `breathe` and `flap` end where they began, so a joint with either one leaves no change
-after the step. Use them only for motion that returns.
+The mistakes: `breathe` and `flap` end where they began, so a joint with either one leaves no change
+after the step. Use them only for motion that returns. `flap` goes negative, so a wing that lies flat
+on the body is carried through the body on every down beat, and the check does not see it: use
+`breathe`, turning away from the paper it lies on. Faces that end a step where they began keep the
+layer order they had.
 
 ## `registerModel`
 

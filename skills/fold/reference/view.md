@@ -36,6 +36,22 @@ turned by `spin`, then moved by `tx, ty, tz`. What follows from that order:
   (s·cx + tx, s·cy + ty). To centre it: `tx = -s·cx`, `ty = -s·cy`. Use the centre of the paper's box,
   not its centroid: a triangle left by folding the square on its diagonal still has the box
   [-1, 1]², centred at (0, 0).
+- **Where a model point shows after the turns**, before tilt, scale and offsets. Work a centre or a
+  direction out from this table. Do not guess it.
+
+  | `rz` | `ry` | Model (x, y) shows at |
+  | --- | --- | --- |
+  | 0 | 0 | (x, y) |
+  | 0 | 180 | (-x, y) |
+  | 90 | 0 | (-y, x) |
+  | 90 | 180 | (y, x) |
+  | -90 | 0 | (y, -x) |
+  | -90 | 180 | (-y, -x) |
+  | 180 | 0 | (-x, -y) |
+  | 180 | 180 | (x, -y) |
+
+  For the finished model you need not work it out: the SIZE note of `check` ends with the `tx` and `ty`
+  that centre it.
 - **`tz` and standing paper look bigger.** The camera sits 5 units out on +z with perspective, so
   paper nearer you draws larger. A flap halfway through a fold stands up toward you and takes more room
   than the paper before or after it.
@@ -77,7 +93,7 @@ Each ease maps progress 0..1 to 0..1. The values at 25%, 50% and 75% say how eac
 | `linear` | 0.25 / 0.50 / 0.75 | Machine-like. | A `path` step (its `u` is plain anyway). A scripted `rot` with its own ease inside. |
 | `drop` | 1.06 / 1.01 / 1.00 | Lands, overshoots 6%, settles. | A sheet set down. No finished model uses it. |
 | `breathe` | 0.50 / 1.00 / 0.50 | Out and back, slow at both ends. Ends at 0. | A wag, a twitch, a pleat that opens and closes. |
-| `flap` | 0.00 / 0.00 / 0.00 | Two beats, swinging past 0 to -0.78 and up to 0.93, fading. Ends at 0. | Wings. The crane flaps as it flies off. |
+| `flap` | 0.00 / 0.00 / 0.00 | Two beats, swinging past 0 to -0.78 and up to 0.93, fading. Ends at 0. | Wings with nothing lying against them: the crane flaps as it flies off. A part that lies on paper goes through it on the way down, so that part takes `breathe`. |
 
 A plain fold takes its ease from the fold's own `ease` option, not from the step. The step's `ease`
 moves the pose, and moves every joint only in a step with free angles (`engine.md`, Steps).
