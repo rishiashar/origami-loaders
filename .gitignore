@@ -5,3 +5,5 @@ captures
 *.log
 .vercel
 .env*
+# pictures the bench renders beside a model when --out is not given
+out/
