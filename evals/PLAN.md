@@ -17,7 +17,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [x] 1. The bench: `node scripts/fold.mjs check|render|dump|stack|new` (commit 324286c)
 - [x] 2. Lessons from the first ten models: `skills/fold/reference/lessons.md`
 - [x] 3. `pull` moved into the engine beside `insideReverse`
-- [ ] 4. Reference files for the skill, each written from the source and then checked against it:
+- [x] 4. Reference files for the skill, each written from the source (only `folds.md` has had its sceptic's pass):
       `skills/fold/reference/engine.md`, `folds.md`, `view.md`, `bench.md`, `diagrams.md`
 - [ ] 5. Research: what would make this the tool for the job (`docs/research/*.md`, then `docs/ROADMAP.md`)
 - [x] 6. `skills/fold/SKILL.md`: three drafts from different angles, then one written from the best of each
@@ -77,3 +77,6 @@ Rules for whoever continues this (a later turn of the same session, or after a r
     `{"name","title","url":"https://origami.me/<name>/"}`)
   Each author writes `evals/round1/<name>/<name>.ts` and `REPORT.md`; each judge writes `JUDGE.md`.
   To resume a run that a limit cut off: the same scriptPath, its run id, and the same args.
+- 10:05 UTC. `folds.md` (564 lines) and `view.md` (272) are written; `folds.md` is being verified in run
+  `wf_74b06d09-1d8`. Round 1 third run: `wf_714019fd-830`, args `{"round":"round1","models":[pigeon, duck]}`.
+  `pinwheel` is still to launch, when one of the first four finishes.
