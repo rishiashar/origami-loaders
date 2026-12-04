@@ -65,6 +65,8 @@ export interface Step extends StepMeta {
   restack?: [number, number];
   /** Solved angles per free variable, sampled evenly over the step's progress. */
   table: Float64Array[];
+  /** How many tucks the step makes, when it makes any: the painter looks for them only then. */
+  tucks?: number;
 }
 
 /** One face during one step: where it starts, which joints carry it, and its layer height. */
@@ -805,6 +807,6 @@ export class StepBuilder {
       f.level = nl;
       f.rank = newRank.get(f) ?? f.rank;
     }
-    F.steps.push({ ...this.meta, joints: this.joints, table, restack: this.restack });
+    F.steps.push({ ...this.meta, joints: this.joints, table, restack: this.restack, ...(this.tucks.length ? { tucks: this.tucks.length } : {}) });
   }
 }

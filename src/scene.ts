@@ -208,12 +208,15 @@ export function layoutFrame(m: Folded, frame: Frame, cam: Camera = defaultCamera
     for (const p of P) { center[0] += p[0] / P.length; center[1] += p[1] / P.length; center[2] += p[2] / P.length; }
     const w = W[faces[0]];
     const d = sub(eye, center);
-    const tr = faces.map((f) => m.tracks[f][frame.step]);
-    const tucks = tr.flatMap((t) => (t.tuck === undefined ? [] : [t.tuck])), pockets = tr.flatMap((t) => t.under ?? []);
-    panels.push({
-      faces, pts: P, scr: S, polys: faces.map((f) => ccw(scr[f].slice())), normal: normalize([w[2], w[6], w[10]]), center, depth: Math.hypot(d[0], d[1], d[2]), box,
-      ...(tucks.length ? { tucks } : {}), ...(pockets.length ? { pockets } : {}),
-    });
+    const panel: Panel = { faces, pts: P, scr: S, polys: faces.map((f) => ccw(scr[f].slice())), normal: normalize([w[2], w[6], w[10]]), center, depth: Math.hypot(d[0], d[1], d[2]), box };
+    // Only a step with a tuck in it pays for this: it runs for every panel of every frame.
+    if (m.steps[frame.step].tucks) {
+      const tr = faces.map((f) => m.tracks[f][frame.step]);
+      const tucks = tr.flatMap((t) => (t.tuck === undefined ? [] : [t.tuck])), pockets = tr.flatMap((t) => t.under ?? []);
+      if (tucks.length) panel.tucks = tucks;
+      if (pockets.length) panel.pockets = pockets;
+    }
+    panels.push(panel);
   }
 
   return { W, pts, scr, flat, panels, order: paintOrder(panels, cam) };
