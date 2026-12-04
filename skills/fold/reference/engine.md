@@ -408,7 +408,7 @@ step at many moments with `render --strip`.
 | Name | Shape | Use |
 | --- | --- | --- |
 | `fold` | crisp lift, fast swing, soft landing | the default for folds |
-| `inOut` | even in and out | turning the paper over, collapses, unfolding |
+| `inOut` | slow at both ends; 0.52 of the way at half time, not 0.5 | turning the paper over, collapses, unfolding |
 | `out` | quick start, long settle | intros |
 | `in` | slow start, quick exit | outros |
 | `linear` | constant | steps driven by `path` |
@@ -420,7 +420,9 @@ The mistakes: `breathe` and `flap` end where they began, so a joint with either 
 after the step. Use them only for motion that returns. `flap` goes negative, so a wing that lies flat
 on the body is carried through the body on every down beat, and the check does not see it: use
 `breathe`, turning away from the paper it lies on. Faces that end a step where they began keep the
-layer order they had.
+layer order they had. No ease is exactly half way at half time (`inOut` 0.52, `fold` 0.60), so one
+motion split over two steps cannot assume the paper is half way where the first step ends: compute
+the angle with `eases.inOut(0.5)`, or keep the motion in one step.
 
 ## `registerModel`
 

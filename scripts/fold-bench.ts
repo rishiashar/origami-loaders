@@ -75,7 +75,7 @@ export function check(make: () => Folded): Report {
   const ms = performance.now() - t0;
   const player = new Player(m);
   const out: string[] = [];
-  out.push(`${m.steps.length} steps, ${m.faces.length} faces, ${m.duration.toFixed(1)} s a loop, built in ${ms.toFixed(0)} ms${m.colourDown ? ', coloured side down' : ''}`, '');
+  out.push(`${m.steps.length} steps, ${m.faces.length} faces in the finished model, ${m.duration.toFixed(1)} s a loop, built in ${ms.toFixed(0)} ms${m.colourDown ? ', coloured side down' : ''}`, '');
   m.steps.forEach((s, k) => {
     const moved = m.tracks.filter((tr) => tr[k].chain.length > 0).length;
     const what = s.joints.length ? `${moved} of ${m.faces.length} faces move` : s.path ? 'moves along a path' : s.pose ? 'the view changes' : 'holds';

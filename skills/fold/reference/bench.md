@@ -54,7 +54,7 @@ F.step({ diagram: 2, label: 'Fold in half', duration: 0.8 }, (s) => {
 ## Reading `check`
 
 ```
-4 steps, 2 faces, 3.5 s a loop, built in 2 ms
+4 steps, 2 faces in the finished model, 3.5 s a loop, built in 2 ms
 
   0  #1   Start with a square                    0.70 s  the view changes  [intro]
   1  #2   Fold in half                           0.80 s  1 of 2 faces move

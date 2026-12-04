@@ -72,7 +72,7 @@ What does the step say?
 └── Not sure                                  → look at the next step's picture, and the photo. Do not guess from the line art
 ```
 
-A diagram's picture shows the fold to make. Its result is on the next picture. Three models were wrong because a pull, or a plain mountain fold, was built as a reverse fold. Where a step's words and the next picture disagree (the text says clockwise, the pictures turn the other way), the picture wins, and the header comment says so.
+A diagram's picture shows the fold to make. Its result is on the next picture. Three models were wrong because a pull, or a plain mountain fold, was built as a reverse fold. Where a step's words and the next picture disagree (the text says clockwise, the pictures turn the other way), the picture wins, and the header comment says so. When the pictures do not show which layer goes in front, work it out from the colours: which side of each layer must face you for the next pictures to be coloured, or white, where they are.
 
 Measure every proportion off the pictures: where a fold line meets an edge, as a fraction of that edge. Each becomes a named constant with a comment saying what was measured. "No exact reference point" in the text means measure the picture, not invent a number. Where the diagram fixes a fold exactly (a bracket marking thirds, a corner brought onto a line), work the line out and use the exact number: the drawings are not always to scale.
 

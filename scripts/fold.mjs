@@ -151,7 +151,8 @@ async function render(file, args) {
 
   let chromium;
   try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { fail('render needs Playwright (npm i -D playwright, or set NODE_PATH to a global install).'); }
-  const bg = '#f4f2ec';
+  // Darker than white paper, so a sheet that starts white side up can be seen against it.
+  const bg = '#dedad1';
   const browser = await chromium.launch();
   const shoot = async (px, moments, caption) => {
     const page = await browser.newPage({ viewport: { width: px, height: px + (caption ? 30 : 0) } });
