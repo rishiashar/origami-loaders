@@ -191,3 +191,9 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   commit it as "Work in progress" and push, and leave `args.base` as it was.
 - 20:42 UTC. Step 11 started: run `wf_fbdba87f-d11`, script `fold-fixes-round2.js`, args
   `{"base": "86c14b38aeed157eadf32adf8e995d0c40a16356"}`.
+- 20:52 UTC. Step 5 restarted beside step 11: the research run `wf_d174be02-599` resumed (script
+  `fold-tool-research-wf_d174be02-599.js`, no args; resume with the same run id). Its briefs were brought up to
+  date first: the skill and bench exist, two rounds have run, the seventeen models already used are named, and
+  origami.me is fetched slowly. It writes only `docs/research/maths.md`, `corpus.md`, `corpus.json`,
+  `agents.md`, then a critic's pass and `docs/ROADMAP.md`.
+
