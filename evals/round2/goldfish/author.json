@@ -1,0 +1,69 @@
+{
+  "file": "/home/user/origami-loaders/evals/round2/goldfish/goldfish.ts",
+  "finished": false,
+  "stepsInDiagram": 14,
+  "stepsFolded": 11,
+  "checkPasses": true,
+  "checkRuns": 13,
+  "renderRuns": 18,
+  "stoppedAt": "I stopped at diagram step 12, \"cut only the top layer up along the bottom edge (about two-thirds of the way)\". It is a scissors cut. The engine cannot cut: every crease it makes stays joined, and pulling two faces apart along a line is a TEAR. Step 14, unwrapping the cut layer to the back to make the tail, depends on that cut, so it cannot be done either. Step 13 is only a fold-and-unfold that prepares step 14, so I left it out too. The model ends on the square from step 11 (every fold through step 11 is in), sways once and leaves.",
+  "engineLimits": [
+    "No way to cut paper (kirigami). Diagram step 12 cuts the top layer with scissors along an edge, two thirds of the way. The engine has no call that splits faces into separate pieces. s.split leaves a joined crease, and separating along it shows up as TEAR. So steps 12 and 14 (unwrap the cut layer to make the tail) cannot be modelled. Step 13 (a crease that only exists for 14) was left out with them.",
+    "Steps 13 and 14 were not modelled. The finished model is the square from the end of step 11, not a fish."
+  ],
+  "friction": [
+    {
+      "where": "skill",
+      "what": "Neither SKILL.md's decision tree ('What does the step say?') nor rule 8's list of what the engine cannot do mentions a cut. Rule 8 lists outside reverse, sink, crimp, curved paper, inflated and box. A traditional model with scissors (this goldfish) is not covered. I had to grep src/fold.ts and the references for 'cut' to be sure there was no call for it.",
+      "wouldHelp": "Add 'Cut' / scissors to the decision tree and to rule 8 ('the engine cannot cut: kirigami steps are rule 8'). In diagrams.md, say that a diagram with a scissors symbol is not pure folding, so that is spotted in Phase 1 before any code is written.",
+      "cost": "About 5 minutes of searching, and doubt about whether to stop at 11 or also add the step-13 crease."
+    },
+    {
+      "where": "skill",
+      "what": "When a step the engine cannot do sits in the middle of the diagram, the skill does not say whether to fold later steps that do not depend on it. Here step 13 (crease and unfold) is possible on its own but has no purpose without step 14. 'Fold as far as the diagram goes honestly, stop there' suggests stopping at the first impossible step, but it is not explicit.",
+      "wouldHelp": "One sentence saying: stop at the first step you cannot do, and do not fold later steps out of order around it.",
+      "cost": "A few minutes."
+    },
+    {
+      "where": "reference",
+      "file": "reference/folds.md",
+      "what": "Step 11 opens a pocket and flattens a triangular tube into a square. It is a single-vertex, four-panel collapse with 45-degree wedges and is not in folds.md. The closest entries (waterbomb base, squash) are different shapes. I worked out the layer topology myself: which layers are joined where at the step-3 creases, so which panel each layer rides on. I also derived the closed form tan(β/2) = √2·tan(α/2) and solved the last panel with angleAbout. The method in lessons.md was enough and the check passed first time, but it took most of the session's thinking.",
+      "wouldHelp": "A folds.md entry for 'open a pocket and flatten the other way' (a tube of two sheets joined along two edges, collapsed into a square), or a general note on single-vertex four-crease collapses with equal sector angles, with this closed form.",
+      "cost": "About 25 minutes of analysis. 1 check run."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs render --beside",
+      "what": "--beside always draws every diagram step, including the ones not yet in the model ('not in the model'), across several beside-N.png pages. To look at the one step I had just added, I wrote a small Python crop script to cut that row out of the right page.",
+      "wouldHelp": "A --step N option (or --rows) that writes only the row for diagram step N, or only the rows that are in the model.",
+      "cost": "About 5 minutes, and larger images to read at every step."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs diagram",
+      "what": "The first diagram fetch returned 'The site answered with a bot check'. A plain curl got a 200 straight away, and the retry worked. Small cost.",
+      "wouldHelp": "Retry automatically once or twice before telling the user to wait a minute.",
+      "cost": "1 minute."
+    },
+    {
+      "where": "diagram",
+      "what": "Diagram 12 does not draw the fin poking over the diagonal into the white half, where the collapse must leave it. Photo 12 shows it there; the photo is real paper, seen mirrored compared with the diagram. I followed the geometry and the photo, and wrote it in the header.",
+      "wouldHelp": "Nothing in the skill could fix this. The existing advice to check the photo was what settled it.",
+      "cost": "About 10 minutes working out where the fins go."
+    },
+    {
+      "where": "diagram",
+      "what": "Step 5's words ('so the diagonal edge becomes horizontal') fix the crease exactly, but you have to see that only the part of the edge beyond the crease turns level. That gives a crease 22.5 degrees from the vertical through the centre, meeting the edge 0.29 of the way down (measured off the picture: 0.31). The words could also be read as the whole flap edge becoming level.",
+      "wouldHelp": "Nothing in the skill. 'Work the line out exactly where the diagram fixes it' was the right advice.",
+      "cost": "About 5 minutes."
+    },
+    {
+      "where": "other",
+      "what": "Reference files opened: SKILL.md, lessons.md, walkthrough.md, folds.md (all of it), engine.md (all of it), and the first 80 lines of diagrams.md (plus a grep across all the references). Snippets read: fold-crease.ts. Examples read: fox.ts (the first 60 lines). Never needed: bench.md, view.md (the SIZE line gave the numbers I needed), the other snippets and examples.",
+      "wouldHelp": "",
+      "cost": ""
+    }
+  ],
+  "report": "The traditional origami goldfish: final proof\nDiagram: https://origami.me/goldfish/. The page credits it as \"Traditional design. Diagrams: Nick Robinson. Tutorial: Origami.me.\" 14 steps plus the finished picture. All pictures and photos are in /tmp/fold-work/round2-goldfish/diagram.\n\nSTATUS: Not finished as a fish. Diagram steps 1 to 11 are modelled and each matches the diagram. Step 12 is a scissors cut, which the engine cannot do (rule 8). Steps 13 and 14 exist only to turn that cut into the tail. The model ends on the square from step 11, sways once and leaves.\n\nStep table (diagram step | its words | the fold | the engine call):\n1 | crease the vertical diagonal | fold and unfold | s.fold x=0, left side, toward 1; then s.hinge back\n2 | top corner down to the bottom corner | valley, whole sheet | s.fold y=0, side top, toward 1\n3 | left and right corners to the bottom corner | two valleys, two hands | s.fold (0,0)-(-0.5,-0.5) and (0,0)-(0.5,-0.5), at [0,0.7] and [0.3,1]\n4 | bottom corners of the top flaps up to the top | two valleys, flaps only | s.fold y=-0.5, where isFlap(σ)\n5 | left flap's top corner out so its edge turns level | valley, corner flap only | s.fold from C=(0,-0.5) at 22.5° from the vertical (exact), where part=cornerL\n6 | the same on the right | mirror of 5 | s.fold, where part=cornerR\n7 | bottom corner of the top layer up, no reference point | valley, front layer only | s.fold y=LIP=-0.62 (measured: 0.230 off diagram 7, 0.243 off diagram 8), where front\n8 | top two layers up on the centre line | valley, front layer plus the white triangle | s.fold y=-0.5, where front\n9 | turn over | change of view | pose ry 180\n10 | bottom corner up to the top, then turn back over | valley (toward -1 after the turn), then turn | s.fold y=-0.5, toward -1; pose ry 360\n11 | open the pocket, spread it, fold in half | collapse: four 45° panels about creases meeting at T | s.split x=0. FL: s.rot(T,M,α). BR: s.rot(T,R,β) with tan(β/2)=√2·tan(α/2). BL: s.rot(T,M,γ) carried by BR, with γ from angleAbout. FR stays still. The view turns rz -45 as in the diagram.\n12 | cut the top layer along the bottom edge, 2/3 | CUT: the engine cannot (rule 8) | not modelled\n13 | fold the right corner in, crease, unfold | crease for step 14 only | not modelled (it is useless without 14)\n14 | unwrap the cut layer to the back along the 13 crease | needs the cut from 12 | not modelled\nShow: the whole model sways once (a path on the pose: rz ±7°, tx ±0.06). No part has a free crease to move on. Then the outro.\n\nLast check output (node scripts/fold.mjs check evals/round2/goldfish/goldfish.ts, exit 0):\n16 steps, 24 faces in the finished model, 14.5 s a loop, coloured side down.\n\"The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on.\"\nSIZE: finished, the model is 2.15 wide and 2.02 tall on screen, centred at (-0.01, 0.02). No FRAME note.\n\nEach step compared (render --beside, the row for each step looked at as I added it, and sheet.png at the end):\n1: crease line matches. 2: coloured triangle matches. 3: diamond matches. 4: matches, the horizontal crease shows. 5: the left fin sticks out with a level top edge; its tip is at (-0.354,-0.146), and the diagram measures about (-0.38,-0.146). Matches. 6: matches. 7: white triangle with its tip about 0.26 above the centre, as in diagram 8. Matches. 8: white band with the white triangle's tip showing above it. Matches diagram 9. 9: back view, coloured diamond with the fins peeking out, matches diagram 10. 10: white triangle with the fin tips, matches the back; after turning back over it matches diagram 11. 11: a square on its corner, diagonal upright. The left half carries the white band along the lower-left edge, the coloured stripes along the diagonal and the small white strip at the top left; the right half is white. That matches diagram 12. One difference: my fin (the eye) pokes across the diagonal into the white half. Diagram 12 does not draw it there, but photo 12 (real paper, seen mirrored) shows exactly that. I kept it, and the header says so.\nColour: the renderer's palette is red, the diagram is orange. That is the theme, not a model error.\n\nStrips looked at, every frame:\n- \"Fold the side corners to the bottom\" (step 3): the two hands fold one after the other and land cleanly.\n- \"Fold the flap corners up\" (step 4): each flap rises and lands in its own quarter.\n- \"Open the pocket and fold in half\" (step 11), 10 frames, plus big frames at 50% and 99.9%: the tube opens, the left front folds behind, the back swings round from behind to lie beside the front. No gap opens, no flap passes through another, and it lands flat as the square.\n- \"Sway\": a gentle rock that comes back to rest.\n\nSteps the engine could not do: 12 (a scissors cut: the engine has no cut). Steps 13 and 14 are left out because they only exist to use the cut.\n\nDepartures from the diagram: steps 12 to 14 missing (above). The fin's position in step 11 follows photo 12 rather than diagram 12's drawing. The show is mine, not the diagram's.\n\nPictures: /tmp/fold-work/round2-goldfish/out/sheet.png, final.png, beside-1.png to beside-4.png, row-4.png to row-11.png (crops of single beside rows), strip-4.png, strip-5.png, strip-13.png, strip-14.png, big-13-50.png, big-13.png.",
+  "summary": "I folded the traditional goldfish from https://origami.me/goldfish/ as far as folding alone goes: diagram steps 1 to 11, every one matched against the diagram. It is not finished as a fish. Step 12 cuts with scissors, which the engine cannot do, and steps 13 and 14 (the tail) depend on that cut.\n\nThe hard step was 11, opening the pocket and flattening the model into a square. It is built as an exact four-panel collapse driven by one angle, and it passed the check first time. The last check exits 0 with no problems and no FRAME note; SIZE is 2.15 × 2.02, centred.\n\nThe main friction: the skill and rule 8 never mention cuts, and the bench's beside view has no way to show only one step. The model file is /home/user/origami-loaders/evals/round2/goldfish/goldfish.ts."
+}

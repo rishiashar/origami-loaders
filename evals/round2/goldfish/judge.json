@@ -1,0 +1,34 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 14,
+  "stepsMatching": 11,
+  "stepsHonestlyStopped": 3,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "not reached",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "12-14",
+      "what": "The model ends on the step-11 square, not a fish: the scissors cut, the tail precrease and the unwrap are not modelled",
+      "cause": "engine",
+      "why": "The engine has no cut. Separating paper along a line reports TEAR. The author stopped honestly and said so."
+    },
+    {
+      "step": "11",
+      "what": "The fin (the eye) pokes across the diagonal into the white half, which diagram 12 does not draw",
+      "cause": "diagram",
+      "why": "Photo 12 and the finished picture show the fin there. Diagram 12's drawing leaves it out. The model follows the real paper and says so in its header."
+    },
+    {
+      "step": "8 (skill)",
+      "what": "Rule 8's list of what the engine cannot do does not mention cutting",
+      "cause": "skill",
+      "why": "The author had to work out for itself that a cut is out of reach. The rule should name kirigami cuts."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [],
+  "score": 7,
+  "ownerWouldAccept": true,
+  "verdict": "Steps 1 to 11 are folded with real motions and match the diagram. Step 11 is a genuine collapse driven from one angle, and it lands on the square, with no crease opening and no paper passing through paper. The model stops honestly at the scissors cut in step 12, which the engine cannot do, so it ends as a square rather than a fish. The report describes it accurately. The verdict is at /home/user/origami-loaders/evals/round2/goldfish/JUDGE.md."
+}

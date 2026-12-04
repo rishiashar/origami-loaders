@@ -1,0 +1,30 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 8,
+  "stepsMatching": 8,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "yes",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "4",
+      "what": "The pleat flap's tip sits about level with the body's bottom corner. Diagram 5 draws it slightly below.",
+      "cause": "author",
+      "why": "The PLEAT and FLAP_Y constants are measured off the pictures because the diagram gives no reference point for them. The difference is within tolerance."
+    },
+    {
+      "step": "show (Flick the tail)",
+      "what": "The tail flick is so foreshortened that it can hardly be seen in strip-9.",
+      "cause": "author",
+      "why": "The hinge is about a crease seen nearly edge-on under the tilt, and 50 degrees away from the viewer reads as very little. This is a show step only and does not affect the fold."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [
+    "'Each step's render matches the diagram's next picture' is slightly generous for step 4, where the pleat tip sits a little high"
+  ],
+  "score": 9,
+  "ownerWouldAccept": true,
+  "verdict": "All 8 diagram steps are folded in order, each as one real fold (or a pose turn for the turn-over), with no swing, move or merged steps. The strips show no tearing or paper passing through paper. Each step's result matches the next diagram picture, and the finished model matches the photo's outline. The only differences are small measured proportions on steps the diagram leaves open (the step-4 pleat sits a little high) and a tail-flick show move that can hardly be seen. The verdict is in /home/user/origami-loaders/evals/round2/fish/JUDGE.md."
+}
