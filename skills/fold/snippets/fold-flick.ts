@@ -9,9 +9,8 @@ import { Folder, type Face, type P2 } from 'origami-loaders';
  * ease 'breathe': out and back once, on one side of rest. A few tens of degrees reads as life; 180 is a fold.
  *
  * The part lies flat against the model, so it can only open away from it. That rules out ease 'flap'
- * here: 'flap' swings both ways past rest, and on this tail its other half goes through the body and
- * leaves the tail in front of it (the check passes that; `stack` shows it). 'flap' is for a part that
- * stands free, like the opened wings in fold-wings.ts.
+ * here: 'flap' swings both ways past rest, and its other half takes this tail through the body (the
+ * check reports THROUGH). 'flap' is for a part that stands free, like the opened wings in fold-wings.ts.
  */
 const TIP_AT = -0.4;                  // where the crease crosses the folded edge (x = 0)
 const TIP_DIR = 120;                  // which way the point ends, degrees from +x toward +y: past the back (x < 0)

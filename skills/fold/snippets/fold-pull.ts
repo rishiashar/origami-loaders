@@ -1,4 +1,4 @@
-import { Folder, type Face, type Filter, type P2, type StepBuilder } from 'origami-loaders';
+import { Folder, within, type Filter, type P2, type StepBuilder } from 'origami-loaders';
 
 /**
  * The pull: a point that lies folded back along the model is pulled up and flattened, and the
@@ -30,23 +30,6 @@ const along = (deg: number, σ: number, r = 3): P2 => {
 /** Which way the neck ends up: degrees from +x (the swan's back, up on screen) toward +y (the tail). */
 const NECK_DIR = 15;
 
-function inside(poly: readonly P2[], p: P2): boolean {
-  let sgn = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i], b = poly[(i + 1) % poly.length];
-    const c = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
-    if (Math.abs(c) < 1e-9) continue;
-    if (sgn && Math.sign(c) !== sgn) return false;
-    sgn = Math.sign(c);
-  }
-  return true;
-}
-/** Everything a fold moved, wherever later folds cut it: faces go stale, their sheet polygons do not. */
-const within = (faces: readonly Face[]): Filter => {
-  const polys = faces.map((f) => f.poly);
-  return (f) => polys.some((poly) => inside(poly, f.sheet));
-};
-
 export function buildPull() {
   const F = new Folder({ rx: -20, ry: 180, ty: 0.6, tz: 0.4, o: 0 }, [[0, -1], [1, 0], [0, 1], [-1, 0]]);
   F.step({ diagram: 1, label: 'Start with a square', duration: 0.7, phase: 'intro', ease: 'out', pose: { ty: 0, tz: 0, o: 1 } });
@@ -64,6 +47,8 @@ export function buildPull() {
     s.fold(B, along(11.25, 1), { side: along(17, 1, 0.75), toward: 1 });
   });
 
+  // within() keeps "everything this fold moved" as a filter on the sheet. The faces themselves go
+  // stale at the next cut; where their paper came from does not.
   let inNeck: Filter = () => false;
   F.step({ diagram: 5, label: 'Fold the point up to the top', duration: 0.8, pose: { s: 1.25, ty: -0.3 } }, (s) => {
     inNeck = within(s.fold([-1, 0], [1, 0], { side: B, toward: 1 }));

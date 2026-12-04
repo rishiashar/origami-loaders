@@ -5,27 +5,43 @@ draws or says, what the paper does, the lines of code that matter, the snippet t
 the finished example that uses it, and the mistake people make with it.
 
 Every snippet is a complete model in `snippets/` that passes `node scripts/fold.mjs check`. Copy the
-snippet, not the lines shown here: the lines leave out the intro and outro steps and the constants.
-Render a snippet before you copy it (`render <file> --out /tmp/<dir>`), so you know what it does.
+snippet, not the lines shown here: the lines leave out the sheet, the intro and outro steps and the
+constants. Render a snippet before you copy it (`render <file> --out /tmp/<dir>`), so you know what it
+does. The finished examples are in `examples/`.
 
 The calls themselves are in `engine.md`. The diagram symbols are in `diagrams.md`. What each bench
-problem means is in `bench.md`. This page assumes you have read `lessons.md`.
+problem means is in `bench.md`. Poses, turning the view and the model's show are in `view.md`. This page
+assumes you have read `lessons.md`.
 
-## Two things to settle before any fold
+## Before any fold
 
 **Which side faces you.** `toward: 1` turns paper toward +z, `toward: -1` toward −z. A valley fold
 comes toward the viewer. So when the view is not turned over (`ry` 0, or 360), a valley fold is
 `toward: 1`. When the view is turned over (`ry` 180, or 540), a valley fold is `toward: -1`. Write a
 comment in each model saying which side faces you, because every `toward` depends on it.
 
-**Which side shows colour.** A diagram that starts "white side up" wants `compile({ colourDown: true })`.
-Then the side facing you at the start is drawn white and folds bring the colour out. Do not fix a wrong
-colour by flipping every `toward`: that turns every valley into a mountain.
+**Which side shows colour.** The sheet's +z side is the coloured one. `compile({ colourDown: true })`
+makes it the white one. A diagram that starts "white side up" is written one of two ways:
+
+| Start | Seen from | A valley fold is | Snippet |
+| --- | --- | --- | --- |
+| `compile({ colourDown: true })`, start pose `ry` 0 | +z | `toward: 1` | `fold-cupboard.ts`, `fold-to-point.ts` |
+| plain `compile()`, start pose `ry: 180` | −z | `toward: -1` | `fold-kite.ts`, `fold-carry.ts` |
+
+Pick one. Both together put the colour up again. Do not fix a wrong colour by flipping every `toward`:
+that turns every valley into a mountain.
+
+**What the check does not see.** It finds creases that come apart, folds that cancel, layers painted
+in the wrong order, and a flat flap that goes through still paper it lies on. It does not see two moving
+parts pass through each other, or anything pass through a tilted part, and it does not know the diagram.
+Several mistakes below pass it. Each of those says what to look at instead: a `render --strip` of the
+step, or `stack` at a named point.
 
 | Technique | Snippet | Finished example |
 | --- | --- | --- |
 | Valley fold | `fold-valley.ts` | every model |
 | Mountain fold | `fold-mountain.ts` | heart.ts, boat.ts |
+| A fold given by what lands where | `fold-to-point.ts` | every kite and blintz is a case of it |
 | Fold and unfold (crease) | `fold-crease.ts` | crane.ts, plane.ts, frog.ts |
 | Turn over | `fold-turn-over.ts` | crane.ts, swan.ts, whale.ts |
 | Rotate the view | `fold-rotate.ts` | plane.ts, whale.ts, swan.ts |
@@ -36,7 +52,7 @@ colour by flipping every `toward`: that turns every valley into a mountain.
 | Pleat | `fold-pleat.ts`, `fold-split.ts` | pleat.ts, frog.ts (the spring) |
 | Tuck inside | `fold-tuck.ts` | `walkthrough-cat-face.ts` (the last corner) |
 | One flap of a stack | `fold-where.ts` | plane.ts, crane.ts |
-| Two matching folds, staggered | `fold-cupboard.ts`, `bench-two-hands.ts` | nearly every model |
+| Two matching folds in one step | `fold-cupboard.ts`, `fold-carry.ts`, `fold-to-point.ts` | nearly every model |
 | Carry the layers joined behind | `fold-carry.ts` | fox.ts, frog.ts |
 | Cut before folding | `fold-split.ts` | frog.ts, pleat.ts, whale.ts |
 | Preliminary (square) base | `fold-preliminary-base.ts` | crane.ts |
@@ -47,13 +63,15 @@ colour by flipping every `toward`: that turns every valley into a mountain.
 | Pull | `fold-pull.ts` | swan.ts |
 | Inside reverse fold | `fold-inside-reverse.ts` | crane.ts |
 | Mountain fold of a model folded in half | `fold-mountain-in-half.ts` | whale.ts, boat.ts |
-| A part that flaps or flicks | `fold-flick.ts` | whale.ts, fox.ts, crane.ts |
-| Opening wings | `fold-wings.ts` | plane.ts, crane.ts |
+| A part that flicks | `fold-flick.ts` | whale.ts, fox.ts |
+| Opening wings, and beating them | `fold-wings.ts` | plane.ts, crane.ts |
 
 ## Plain folds
 
 A plain fold turns one part of the paper 180° about one straight line. `s.fold` does it: it cuts every
-selected flat face along the whole line through `a` and `b`, and turns the faces on `side`'s side.
+selected flat face along the whole line through `a` and `b`, and turns the faces on `side`'s side. A face
+that only touches the line is not cut, and stays with the side its middle is on. Lines and points are in
+model space: where the paper lies now, after the step before.
 
 ### Valley fold
 
@@ -84,6 +102,36 @@ Snippet: `fold-mountain.ts`. Finished: heart.ts ("Fold the corners behind").
 **Mistake:** turning the paper over, valley folding, and turning back. That is two extra steps the
 diagram does not show. A mountain fold is one `fold` with the other `toward`.
 
+### A fold given by what lands where
+
+**Diagram:** an arrow that ends on a mark: "fold the corner to the dot", "fold the edge to the crease".
+No angle is given.
+**Paper:** the named point lands on the mark. That fixes the crease, so compute it; do not read its
+ends off the picture.
+
+```ts
+const creaseOnto = (from: P2, to: P2): [P2, P2] => {
+  const mid: P2 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+  return [mid, [mid[0] - (to[1] - from[1]), mid[1] + (to[0] - from[0])]];
+};
+const LEFT_LANDS = intersect(RIGHT, TOP, LEFT, halfway(LEFT))!;   // the mark: where two lines cross
+s.fold(...creaseOnto(LEFT, LEFT_LANDS), { side: LEFT, toward: 1 });
+```
+
+Snippet: `fold-to-point.ts` (the traditional cup). Two rules give the crease of nearly every plain fold:
+
+- **A point onto a point:** the crease runs through the middle of the two points, square to the line
+  between them. `creaseOnto` is not an engine call; copy it from the snippet.
+- **An edge onto a line it meets:** the crease starts where they meet and halves the angle between
+  them (the kite fold below).
+
+`intersect(a, b, c, d)` is an engine export: the point where the line through `a` and `b` crosses the
+line through `c` and `d`. Use it for a mark the diagram draws as a crossing.
+
+**Mistake:** a crease drawn by eye. A few degrees off, the corner lands beside the mark, and every
+later fold that uses that corner is off too. Where the diagram gives no landing at all, measure the
+crease's ends off the picture and name the constants (`lessons.md`).
+
 ### Fold and unfold (a crease)
 
 **Diagram:** an arrow with a head at each end, or "fold and unfold", "crease", "pinch". The next picture
@@ -103,11 +151,11 @@ F.step({ diagram: 2, label: 'Unfold', duration: 0.42, ease: 'inOut' }, (s) => {
 Snippet: `fold-crease.ts`. Unfold with a hinge on the same line, the same side point and the opposite
 `toward`. The faces stay cut along the line, which is what a later collapse needs (see the bases below).
 
-**Mistakes:** unfolding with a second `s.fold`. After the first fold every layer lies on the far side of
-the line: a fold with the same `side` finds nothing to move (IDLE), and one with the other `side` turns
-both layers over together. And keeping `moved` across a
-step that cuts it: the face objects go stale (`lessons.md`). A pinch is not a motion: compute the point it
-marks and leave the step out.
+**Mistakes:** unfolding with a second `s.fold`. After the first fold both layers lie on one side of the
+line. A fold with the same `side` finds nothing there to move (IDLE). A fold with the other `side` turns
+both layers over together, and the check passes it: only the picture shows the paper did not open. And
+keeping `moved` across a step that cuts it: the face objects go stale (`lessons.md`). A pinch is not a
+motion: compute the point it marks and leave the step out.
 
 ### Turn the paper over
 
@@ -140,7 +188,9 @@ F.step({ diagram: 4, label: 'Fold the corner down', duration: 0.8 }, (s) => {
 });
 ```
 
-Snippet: `fold-rotate.ts`. Positive `rz` turns counter-clockwise on screen.
+Snippet: `fold-rotate.ts`. Positive `rz` turns the picture counter-clockwise while the view is not
+turned over. Once it is turned over (`ry: 180`), positive `rz` turns the picture clockwise, because
+the turn is seen from behind (`view.md`). Render the step and look before you trust the sign.
 
 **Mistake:** rewriting fold lines in screen terms after the turn. Lines, `side` points and axes are always
 model space. Work out which model point sits where on screen, and write the model point.
@@ -158,8 +208,11 @@ s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 });       // a diamond: botto
 Snippet: `fold-in-half.ts` (corner to corner, then in half again). Finished: boat.ts, plane.ts, whale.ts.
 The line runs through the middle of the paper, so no `where` is needed: every layer folds.
 
-**Mistake:** not noting which half is now in front. That half is the "front" layer every later `where`,
-`front` filter and reverse fold depends on. Write it in a comment: "the sheet's left half is nearer you".
+The half that moved toward you is now the front layer. The half that moved away from you is the back
+one. Here the sheet's bottom half (sheet y < 0) came toward you, so it is in front.
+
+**Mistake:** not noting which half is now in front. Every later `where`, `front` filter and reverse fold
+depends on it. Write it in a comment: "the sheet's bottom half is nearer you".
 
 ### Kite fold (two edges to the centre line)
 
@@ -175,8 +228,9 @@ s.fold(B, along(22.5, 1), { side: [1, 0], toward: -1, at: [0.3, 1] });
 Snippet: `fold-kite.ts` (`along()` gives a far point on the line at that angle). The view is turned over
 (`ry: 180`), so toward you is `-1`. Finished: swan.ts, whale.ts; plane.ts folds the same way on a rectangle.
 
-**Mistake:** drawing the crease from the corner to the middle of the far edge. That line is 26.6° off the
-centre, not 22.5°, and the edge misses the centre line. Compute the angle from what must land where.
+**Mistake:** ending the crease at a point picked off the picture, such as the middle of the far edge.
+That line is 18.4° off the centre line, not 22.5°, and the edge lands 8° past the centre. The crease
+halves the angle between the edge and the line it lands on.
 
 ### Cupboard fold
 
@@ -192,7 +246,8 @@ Snippet: `fold-cupboard.ts` (white side up, so `colourDown`). Finished: frog.ts 
 a cupboard over two layers.
 
 **Mistake:** on a stack, the line also cuts every layer behind. That is right when the diagram folds the
-whole thickness. When it folds only the top layer, add a `where` (below).
+whole thickness; then drop the two `at` values (see "Two matching folds in one step" below). When it
+folds only the top layer, add a `where`.
 
 ### Blintz (four corners to the centre)
 
@@ -224,11 +279,12 @@ s.fold([-1, back], [1, back], { where: (f) => f.sheet[1] < VALLEY, side: [0, 0.5
 ```
 
 The second line is given where the flap lies now (`back`), not where the crease is on the sheet
-(`MOUNTAIN`). The `where` keeps the fold to the flap; without it the line also folds the layer under it.
-In one motion, the way pleat.ts does it, see "Cut before folding" below.
+(`MOUNTAIN`): after the first fold that paper lies mirrored across the first crease. The `where` keeps
+the fold to the flap. In one motion, the way pleat.ts does it, see "Cut before folding" below.
 
-**Mistake:** writing the mountain crease at its sheet position. After the first fold that part of the
-paper lies mirrored across the first crease.
+**Mistakes:** the mountain crease at its sheet position: the line misses the flap and the check reports
+TEAR. And no `where`: the sheet under the flap folds down with it. The check passes that; the picture
+shows a plain rectangle with no pleat in it.
 
 ### Tuck
 
@@ -277,12 +333,13 @@ behind"). Finished: plane.ts ("Fold the wings down"), crane.ts (the kite folds o
 
 For a model with many parts, write one function from a sheet point to a name and filter on it:
 `sector()` in frog.ts, `region()` in whale.ts. To remember "everything this fold moved" past later cuts,
-keep the faces' sheet polygons: `within()` in `fold-pull.ts` and swan.ts.
+keep `within(moved)`, an engine export: `fold-pull.ts`, swan.ts. To see which layers lie at a point and
+where each came from, run `stack <file> <step> x,y`.
 
 **Mistakes:** filtering on `f.model`. It is where the face lies now, and it changes with every fold. And
 no `where` at all: the line runs on through every layer on that side.
 
-### Two matching folds in one step, staggered
+### Two matching folds in one step
 
 **Diagram:** two arrows mirrored left and right, in one step. Often "fold both sides in".
 **Paper:** two hands fold them, one a moment behind the other.
@@ -293,11 +350,19 @@ s.fold([0.5, -1], [0.5, 1], { side: [1, 0], toward: 1, at: [0.3, 1] });
 ```
 
 Snippets: `fold-cupboard.ts`, `fold-kite.ts`, `bench-two-hands.ts`. Both lines are given where the paper
-lies at the start of the step.
+lies at the start of the step. The timing depends on how thick each flap is, and on whether the two
+overlap when they land:
 
-**Mistake:** both on `[0, 1]`. If the flaps overlap when they land, they pass through each other on the
-way down and the check reports ORDER (`bench-two-hands.ts` shows the fix: the first lands before the
-second passes over it). If they do not overlap, `[0, 1]` for both works but looks like a machine.
+| The two flaps | Write | Why |
+| --- | --- | --- |
+| One layer each | `at: [0, 0.7]` and `at: [0.3, 1]` | Two hands. If the flaps overlap, the first is down before the second passes over it. |
+| Two or more layers each, landing side by side | no `at` on either (`fold-carry.ts`) | A thick flap's layers trade places over the whole step. A fold on part of the step turns the flap with its layers still in the old order, and the flap shows its inside. |
+| Two or more layers each, overlapping when they land | one fold per step, no `at` (`fold-to-point.ts`) | Together on the whole step they pass through each other. Staggered, each shows its inside. |
+
+**Mistakes:** two flaps that overlap, both on the whole step: they pass through each other on the way
+down and the check reports ORDER. And a thick flap with an `at`: the check passes it. Render the step
+with `--strip` and look between 30% and 60%: a flap that shows the wrong side of the paper there, and
+the right side once it lands, has this fault. It is a limit of the engine, not of your fold.
 
 ### A fold that must carry the layers joined behind it
 
@@ -307,12 +372,13 @@ diagram draws one fold; real paper folds both layers, because they are one sheet
 
 ```ts
 const leftQ = (p: P2) => p[0] < -Math.abs(p[1]);   // the whole left quarter of the sheet: both layers
-s.fold(...earLine(-1), { where: (f) => leftQ(f.sheet), side: BOTTOM, toward: -1, at: [0, 0.7] });
-s.fold(...earLine(1), { where: (f) => rightQ(f.sheet), side: BOTTOM, toward: -1, at: [0.3, 1] });
+s.fold(...earLine(-1), { where: (f) => leftQ(f.sheet), side: BOTTOM, toward: -1 });
+s.fold(...earLine(1), { where: (f) => rightQ(f.sheet), side: BOTTOM, toward: -1 });
 ```
 
 Snippet: `fold-carry.ts` (the fox's ears). The two ear lines cross in the middle, so each needs a `where`
-to stay on its side, and that `where` must take both layers of the ear.
+to stay on its side, and that `where` must take both layers of the ear. Each ear is two layers and the
+ears land apart, so neither fold has an `at` (the table above).
 
 **Mistake:** a `where` that takes only the front layer (`leftQ(f.sheet) && f.sheet[1] < 0`). The check
 reports TEAR on the crease between the two layers, and names the two sheet points it joins. Add the
@@ -338,13 +404,15 @@ s.attach(below, mountain, valley);   // own joint first, then the one that carri
 Snippet: `fold-split.ts` (a pleat in one motion). Finished: pleat.ts; the collapse steps of whale.ts and
 frog.ts split first for the same reason.
 
-The second use: a `where` tests each face by its centre, so a face that runs across the fold line and
-whose centre is outside your `where` is not cut, and its part on the moving side stays behind. frog.ts
+The second use: a `where` tests each face by its middle. A face that runs across the fold line with its
+middle outside your `where` is not cut, and its part on the moving side stays behind. frog.ts
 ("Fold the back legs up") splits the whole model along the line first, `s.split(s.select(), [-1, 0], [1, 0])`,
-so each piece is judged alone, then folds with `where: isBody`.
+so each piece is judged alone, then folds with `where: isBody`. There is no snippet for this use.
 
-**Mistakes:** forgetting the split, so the hinge carries whole faces that reach past the crease (TEAR).
-And a split that runs on past where the real crease stops: it leaves a mark the paper does not have.
+**Mistakes:** no split: the selections find no face with its middle in the strip, nothing moves, and
+the check reports IDLE. A split on one crease only: a face still reaches across the other crease, its
+hinge turns the whole face, and the check reports TEAR. And a split that runs on past where the real
+crease stops: it leaves a mark the paper does not have. Split only the faces that have the crease.
 
 ## Bases
 
@@ -360,9 +428,12 @@ the collapse moves.
 them), then "collapse": the four corners come down together to the bottom.
 **Paper:** a small square, closed point at the top, two flaps each side.
 
-The sheet is eight triangles round the centre. One quarter stays put. Each next triangle round the ring
-rides on the one before. The two diagonals that fold turn by a `'free'` angle, and `pin` keeps the corner
-(1, 0) one point on the two triangles that meet there. The engine solves the free angle at each moment.
+The sheet is eight triangles round the centre. Each rides on the one before it round the ring, starting
+from the top-right quarter, which does not fold. Three of the four half middle lines turn 180° on plain
+hinges. The two half diagonals that fold turn by a `'free'` angle, and `{ free: 0 }` on both makes them
+share one angle. The fourth half middle line closes the ring: `pin` says the sheet point (1, 0) at its
+end stays one point on the two triangles that meet there, and the engine solves the free angle at each
+moment so that it does.
 
 ```ts
 const jTL = s.rot(o, [-1, 1], 'free', { free: 0 });
@@ -371,8 +442,9 @@ s.attach(rightBottom, jBR, jB, jL, jTL, jT, spin, lift);
 s.pin(withVertex(rightBottom, [1, 0]), withVertex(rightTop, [1, 0]), [1, 0]);
 ```
 
-Snippet: `fold-preliminary-base.ts`. Finished: crane.ts, which turns the paper over to valley the middle
-lines; the snippet mountain folds them instead (`toward: -1`), which makes the same creases.
+Snippet: `fold-preliminary-base.ts`. `spin` and `lift` are carried by every triangle: they stand the
+finished base upright and fold nothing. Finished: crane.ts, which turns the paper over to valley the
+middle lines; the snippet mountain folds them instead (`toward: -1`), which makes the same creases.
 
 **Mistakes:** a free angle with no `pin` stays at 0. And in a step with a free angle every joint follows
 the step's `ease` and ignores its own `at` and `ease` (`engine.md`).
@@ -382,9 +454,10 @@ the step's `ease` and ignores its own `at` and `ease` (`engine.md`).
 **Diagram:** crease both diagonals as valleys and the middle line as a mountain, then push the sides in.
 **Paper:** a triangle, point at the top, two flaps each side.
 
-The two side triangles turn in by θ. The top triangle comes down by γ = 2·atan(tan(θ/2) / √2), the angle at
-which its corner stays on the side triangles' corner. The upper halves of the side triangles ride on the
-lower halves and turn by whatever puts their corner where the top triangle brought it (`angleAbout`).
+The bottom triangle stays. The lower half of each side triangle turns in by θ about its diagonal. The top
+triangle comes down by γ = 2·atan(tan(θ/2) / √2), the angle at which its corner stays on the side
+triangles' corner. The upper half of each side triangle rides on the lower half and turns by whatever
+puts its corner where the top triangle brought it (`angleAbout`).
 
 ```ts
 const γ = (d: number) => { const t = θ(d); return t >= 180 - 1e-9 ? 180 : (2 * Math.atan(Math.tan(((t / 2) * Math.PI) / 180) / Math.SQRT2) * 180) / Math.PI; };
@@ -395,8 +468,11 @@ s.layer(q('top'), [...q('upL'), ...q('upR')]);   // four layers land at once: sa
 
 Snippet: `fold-waterbomb-base.ts`. Finished: frog.ts (on the top square of a 1 : 2 sheet).
 
-**Mistake:** leaving out the `s.layer` calls. Four layers land in one plane at the same moment and nothing
-in the motion says which is on top.
+**Mistake:** trusting the order the engine picks when several layers land in one plane at once. Nothing
+in the motion says which is on top. In this snippet the engine happens to pick the right order without
+the `s.layer` calls, and the check passes either way, so the check proves nothing here. After such a
+step, run `stack` at a point the layers share, compare with the diagram, and write the order down
+with `s.layer`.
 
 ### Fish base and rabbit ear
 
@@ -405,18 +481,19 @@ each side corner a point stands up and is folded to one side. Text: "rabbit ear"
 **Paper:** the paper between two kite creases has nowhere to go, so it pinches up into a standing point.
 
 Each kite flap turns in by θ about its kite crease. Each half of the ear rides on its kite flap and turns
-about the ear's base crease by φ. φ has no closed form: `track()` follows the root that keeps the ear's
-spine on the centre line, on the viewer's side.
+about the ear's base crease by φ. φ has no closed form: `track()` follows the root that keeps the side
+corner, the tip of the ear's spine, in the plane y = 0 between the ear's two halves.
 
 ```ts
-const spine = (u: number, φ: number) => turn(V(σ), kite, s * 180 * u, turn(V(σ), q, φ, v3(corner(σ))));
+const spine = (u: number, φ: number) => turn(V(σ), kite, sign * 180 * u, turn(V(σ), q, φ, v3(corner(σ))));
 const φ = track((u, x) => spine(u, x)[1], 0, { ok: (u, x) => spine(u, x)[2] <= 1e-9 });
 s.attach(mine(up ? 'upEar' : 'lowEar'), ear, main);
 ```
 
-Snippet: `fold-fish-base.ts`. The collapse ends with the ears standing (the check notes TILT, which is right
-here). The next step lays them down a quarter turn and says with `s.layer` which half ends on top.
-Finished: whale.ts.
+Snippet: `fold-fish-base.ts`. `ok` keeps the root that stands the ear up on the viewer's side. This model
+is seen from −z, so that is z ≤ 0; seen from +z, test z ≥ 0 (`engine-geometry.ts`). The collapse ends
+with the ears standing: the check notes TILT, which is right here. The next step lays them down a quarter
+turn and says with `s.layer` which half ends on top. Finished: whale.ts.
 
 **Mistake:** building the ear as two plain folds. The ear's halves are joined along its spine and must meet
 back to back at every moment, which two independent folds cannot do.
@@ -440,7 +517,9 @@ s.attach(IR, jiR);
 s.pin(withVertex(SR, [0, 1]), withVertex(IR, [0, 1]), [0, 1]);
 ```
 
-Snippet: `fold-petal.ts` (it starts with the preliminary base unchanged). Finished: crane.ts, front and back.
+Snippet: `fold-petal.ts` (it starts with the preliminary base unchanged). Each `'free'` here has no
+index, so each is its own angle. The three precreases fold parts two or more layers thick, so none has
+an `at`, and the top unfolds in a step of its own before the edges. Finished: crane.ts, front and back.
 
 **Mistake:** the solver finds an answer, not always the one paper takes. Render the step with
 `--strip "Petal"` and look: the sides should come in smoothly and meet on the centre line.
@@ -481,6 +560,7 @@ s.pull(flat(s, inNeck), flat(s, (f) => !inNeck(f)), { pivot: [0, 0], crease: 180
 
 Snippet: `fold-pull.ts`. `pivot` is where the old crease meets the spine; `crease` is the old crease's
 direction; `turn` is where the point lies now and where it ends, all in degrees from +x toward +y.
+`front` names the half of the model nearer +z, as for the inside reverse fold below.
 Finished: swan.ts (neck and head).
 
 **Mistake:** building it as a reverse fold. A reverse fold turns a point inside out; a pull does not.
@@ -503,14 +583,24 @@ s.insideReverse(s.select((f) => f.flat), CREASE, { side: B, spine: SPINE, front 
 Snippet: `fold-inside-reverse.ts` (a kite folded in half, the narrow point reversed up into a neck).
 Finished: crane.ts (neck, tail, and the head with `local: true`).
 
-The crease halves the angle between where the point lies and where it should end. `spine` is the folded
-edge that joins the point's two sides; on a kite folded in half it is the centre line. `front` names the
-half nearer +z. Work it out from the fold in half: in the snippet the left half came toward the viewer
-(−z), so the half nearer +z is the right half of the sheet.
+- **The crease** halves the angle between where the point lies and where it should end: the point
+  lands mirrored across it. Stand where the crease meets the spine. Running into the paper from
+  there, the crease must lean toward the tip: under 90° from the spine's tip end. If it runs square to
+  the spine or leans away from the tip, the point would land outside its own layers. That is an
+  outside reverse fold, and the call throws.
+- **`spine`** is the folded edge that joins the point's two sides. On a kite folded in half it is the
+  centre line. Find it with `dump`: a crease between a face of the near half and one of the far half.
+- **`front`** names the half nearer +z. Work it out from the fold in half: in the snippet the left half
+  came toward the viewer, who is on the −z side, so the half nearer +z is the right half of the sheet.
+  Then prove it. Run `stack` at a point beside the crease, on the part that stays, for the step before
+  and for this step. The same half must be on top both times.
+- **`faces`** is every layer the crease runs through. The layers beside the crease spread open to let
+  the point through, and without `local: true` every layer in the way spreads. A TEAR on a part far
+  from the fold means the spread ran on into it: pass only the point's own layers, and `local: true`.
 
-**Mistakes:** a spine that is not the true folded edge (find it with `dump`). Faking it with a swing or a
-roll, or with `reverse()`: all tear. And trusting the check about `front`: flipping it in the snippet
-changed nothing the check or `stack` showed, so work it out, do not test it.
+**Mistakes:** the wrong `front`. The check passes it and the picture looks the same, but the two halves
+of the body have traded places in the stack. Only `stack` shows it. A spine that is not the true folded
+edge. Faking the fold with a swing or a roll, or with `reverse()`: all tear.
 
 ## Folds on a model folded in half
 
@@ -533,27 +623,37 @@ point between the layers, and this puts it behind both. And a `where` that takes
 edge between them tears. Check that the line crosses only the point: it runs through the whole model,
 and a crease that reaches the far edge folds half the body too.
 
-### A finished part that flaps or flicks
+### A finished part that flicks
 
-**Diagram:** none. This is the model's own show after the last fold (a tail flick, ears twitching, wings
-beating).
+**Diagram:** none. This is the model's own show after the last fold (a tail flick, ears twitching).
+Where the show goes among the steps, and moving the whole model instead of a part, is in `view.md`.
 **Paper:** the part opens a little about its own crease and closes again.
 
 ```ts
 tip = s.fold(...CREASE, { side: [0, -1], toward: -1 });                       // keep what the fold moved
-// later step, no fold or split in between:
+// a later step, with no fold or split in between:
 s.attach(tip, s.hinge(...CREASE, [0, -1], 1, FLICK, { ease: 'breathe' }));    // out and back once
-s.attach(tip, s.hinge(...CREASE, [0, -1], 1, FLICK, { ease: 'flap' }));       // two beats each way
 ```
 
-Snippet: `fold-flick.ts`. Finished: whale.ts (tail), fox.ts (ears), crane.ts (wings in the outro).
-`toward` is the opposite of the fold's, so the part opens. 20° to 30° reads as life.
+Snippet: `fold-flick.ts`. Finished: whale.ts (tail), fox.ts (ears). 20° to 30° reads as life.
 
-**Mistakes:** a swing in the plane: it tears. An ease that does not come back (`fold`, `inOut`): the part
-stays open and the next loop starts wrong. And face objects kept across a later cut: keep the sheet
-polygons instead.
+The part lies flat against the model, so it can open one way only: back the way it was folded. Write
+that direction one of two ways. They are the same hinge:
 
-### Opening wings
+- the fold's own side point and the opposite `toward` (the snippet), or
+- a point where the part lies now and the fold's own `toward` (`view-show.ts`).
+
+**Mistakes:** the check reports the first three as THROUGH when the part lies flat on paper that stays
+still, and says nothing when either is tilted or moving. Render the show step with `--strip` and look.
+Both changes at once, a point where the part lies now and the opposite `toward`: they cancel, and the
+part swings into the model. `ease: 'flap'` on a part that lies flat: `flap` swings to both sides of rest,
+so half the swing takes the part through the model. A part with other layers lying on the side it opens
+toward: it passes through them. Flick only a part with nothing against it on that side; when later folds
+have buried its crease, move the whole model with a `path` instead. An ease that does not come back
+(`fold`, `inOut`): the part stays open. And if a fold or split does come between, the kept faces are
+stale: keep `within(moved)` instead.
+
+### Opening wings, and beating them
 
 **Diagram:** "open the wings", "spread the wings", the last picture seen from a new angle.
 **Paper:** each wing fold is partly undone, until the wings stand out from the body.
@@ -561,18 +661,22 @@ polygons instead.
 ```ts
 front = s.fold(...WING, { where: (f) => f.sheet[0] < 0, side: OUT, toward: 1, at: [0, 0.65] });
 back = s.fold(...WING, { where: (f) => f.sheet[0] > 0, side: OUT, toward: -1, at: [0.35, 1] });
-// next step:
+// next step: each wing turns back the way it came, 90 of its 180 degrees
 s.attach(front, s.hinge(...WING, OUT, -1, 90, { ease: 'inOut' }));
 s.attach(back, s.hinge(...WING, OUT, 1, 90, { ease: 'inOut' }));
+// a show step: the wings stand free now, so they can beat to both sides of rest
+s.attach(front, s.hinge(...WING, OUT, 1, BEAT, { ease: 'flap' }));
+s.attach(back, s.hinge(...WING, OUT, -1, BEAT, { ease: 'flap' }));
 ```
 
-Snippet: `fold-wings.ts`. The step's pose turns the view (`ry: 90`) to look down on the wings. Finished:
-plane.ts (82°), crane.ts (95°).
+Snippet: `fold-wings.ts`. The opening step's pose turns the view (`ry: 90`) to look down on the wings.
+The check notes TILT on that step. That is right here: no fold comes after it, only hinges.
+Finished: plane.ts (82°), crane.ts (95°, and it beats its wings with `flap` in the outro).
 
-**Mistakes:** the same `toward` as the wing fold: each wing swings on through the body and comes out the
-other side, white side up. The check passes this; only the picture shows it, so render it. And a
-plain `fold` after the wings open: they are tilted, and `fold` skips faces that are not flat. Open the
-wings in the last folding step.
+**Mistakes:** opening with the same `toward` as the wing fold: each wing swings on through the body and
+comes out the other side, white side up. The check reports THROUGH.
+And a plain `fold` after the wings open: they are tilted, and `fold` skips faces that are not flat. Open
+the wings after the last fold.
 
 ## What cannot be done yet
 
@@ -581,8 +685,7 @@ Say so in the model's header comment, and pick a traditional model that avoids i
 - **Outside reverse fold from a straight point.** The point would wrap round the outside of its layers.
   `insideReverse` throws when the point would land outside its own sides. `reverse(..., { kind: 'outside' })`
   exists, but its crease opens on the way, every time.
-- **Crimps.** There is no crimp call. A crimp is two reverse folds side by side, and one of them is
-  usually an outside reverse fold, so it cannot be built from `insideReverse` either.
+- **Crimps.** There is no crimp call and no exact motion for one.
 - **Sinks** (open or closed). A point pushed down into the model, inside out. No call, no method yet.
 - **Inflating, curving, shaping.** The engine hinges flat faces. Every step must end flat, except a final
   pose that opens hinges (the wings above). A `soft` split stands in for one flex, not for a curve.
