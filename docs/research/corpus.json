@@ -1,0 +1,1458 @@
+[
+  {
+    "name": "Cat face",
+    "url": "https://origami.me/cat-face/",
+    "start": "square, white side up, diamond",
+    "steps": 8,
+    "techniques": [
+      "plain folds",
+      "turn over",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 1,
+    "used": "skill walkthrough",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "The skill's worked example (reference/walkthrough.md)."
+  },
+  {
+    "name": "Cicada",
+    "url": "https://origami.me/cicada/",
+    "start": "square, white side up, diamond",
+    "steps": 7,
+    "techniques": [
+      "plain folds"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 1,
+    "used": "round 1",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 1: 7 of 7, judge 7.5."
+  },
+  {
+    "name": "Christmas tree",
+    "url": "https://origami.me/christmas-tree/",
+    "start": "square, white side up",
+    "steps": 8,
+    "techniques": [
+      "crease",
+      "kite",
+      "plain folds",
+      "turn over"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 1,
+    "used": "round 1",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 1: 8 of 8, judge 8.5."
+  },
+  {
+    "name": "Fish",
+    "url": "https://origami.me/fish/",
+    "start": "square, white side up",
+    "steps": 8,
+    "techniques": [
+      "plain folds",
+      "turn over"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 1,
+    "used": "round 2",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 2: 8 of 8, judge 9."
+  },
+  {
+    "name": "Cup",
+    "url": "https://origami.me/cup/",
+    "start": "square, white side up, diamond",
+    "steps": 7,
+    "techniques": [
+      "plain folds",
+      "crease",
+      "tuck",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 7,
+    "difficulty": 1,
+    "used": "round 2 and a snippet",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 2: 5 of 7, judge 9. Also the skill's fold-to-point snippet."
+  },
+  {
+    "name": "Samurai helmet",
+    "url": "https://origami.me/samurai-helmet/",
+    "start": "square, white side up, diamond",
+    "steps": 8,
+    "techniques": [
+      "plain folds",
+      "tuck",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 8,
+    "difficulty": 2,
+    "used": "rounds 1 and 2",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 1 (judge 6, faked tuck), round 2 (7 of 8, judge 9)."
+  },
+  {
+    "name": "Pigeon",
+    "url": "https://origami.me/pigeon/",
+    "start": "square, white side up",
+    "steps": 11,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "inside reverse"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 2,
+    "used": "round 1",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 1: 11 of 11, judge 9. Faint seam at the head (report item 6)."
+  },
+  {
+    "name": "Duck",
+    "url": "https://origami.me/duck/",
+    "start": "square, white side up",
+    "steps": 13,
+    "techniques": [
+      "crease",
+      "kite",
+      "plain folds",
+      "turn over",
+      "inside reverse",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 13,
+    "difficulty": 2,
+    "used": "round 1",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 1: 12 of 13, judge 9."
+  },
+  {
+    "name": "Fortune teller",
+    "url": "https://origami.me/fortune-teller/",
+    "start": "square, white side up",
+    "steps": 11,
+    "techniques": [
+      "crease",
+      "blintz",
+      "turn over",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [
+      "marks on the paper"
+    ],
+    "firstBlocked": 11,
+    "difficulty": 2,
+    "used": "round 2",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 2: 10 of 11, judge 8.5. Steps 5, 7 and 8 are writing and drawing, which the engine cannot show."
+  },
+  {
+    "name": "Kimono",
+    "url": "https://origami.me/kimono/",
+    "start": "square, white side up",
+    "steps": 8,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "squash"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 3,
+    "used": "round 2",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 2: 8 of 8, judge 9. Its author derived an exact squash."
+  },
+  {
+    "name": "Parrot",
+    "url": "https://origami.me/parrot/",
+    "start": "square, white side up, diamond",
+    "steps": 12,
+    "techniques": [
+      "crease",
+      "kite",
+      "plain folds",
+      "squash",
+      "pleat",
+      "inside reverse"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 3,
+    "used": "round 2",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 2: 12 of 12, judge 8.5. The beak's reverse fold opens the body (report item 4)."
+  },
+  {
+    "name": "Penguin",
+    "url": "https://origami.me/penguin/",
+    "start": "square, coloured side up, diamond",
+    "steps": 7,
+    "techniques": [
+      "plain folds",
+      "turn over",
+      "outside reverse"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "outside reverse"
+    ],
+    "firstBlocked": 7,
+    "difficulty": 2,
+    "used": "round 1",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 1: 6 of 7, judge 6, no head."
+  },
+  {
+    "name": "Pinwheel",
+    "url": "https://origami.me/pinwheel/",
+    "start": "square, white side up",
+    "steps": 9,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "squash"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 4,
+    "used": "round 1",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 1: 9 of 9, judge 8. Steps 6 and 7 are one motion (report item 7)."
+  },
+  {
+    "name": "Goldfish",
+    "url": "https://origami.me/goldfish/",
+    "start": "square, white side up",
+    "steps": 14,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "tuck",
+      "cut"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut"
+    ],
+    "firstBlocked": 12,
+    "difficulty": 4,
+    "used": "round 2",
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Round 2: 11 of 14, judge 7, ends as a square. Needs scissors (step 12)."
+  },
+  {
+    "name": "Butterfly",
+    "url": "https://origami.me/butterfly/",
+    "start": "square, white side up",
+    "steps": 15,
+    "techniques": [
+      "crease",
+      "turn over",
+      "blintz",
+      "squash",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 15,
+    "difficulty": 5,
+    "used": "round 2",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 2: 13 of 15, judge 6, rejected; its check failed at step 8. Not settled whether the engine or the author was at fault (report)."
+  },
+  {
+    "name": "Seal",
+    "url": "https://origami.me/seal/",
+    "start": "square, white side up, diamond",
+    "steps": 21,
+    "techniques": [
+      "crease",
+      "kite",
+      "turn over",
+      "fish base",
+      "plain folds",
+      "inside reverse",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 21,
+    "difficulty": 5,
+    "used": "round 2",
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Round 2: 19 of 21, judge 7.5, 45 check runs. The snout's reverse fold tore until its crease was moved (report item 4)."
+  },
+  {
+    "name": "Wallet",
+    "url": "https://origami.me/wallet/",
+    "start": "square, white side up",
+    "steps": 13,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 2,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Plain folds on a sheet folded in half; corners to a crease; one tuck under two flaps."
+  },
+  {
+    "name": "Santa hat",
+    "url": "https://origami.me/santa-hat/",
+    "start": "square, coloured side up",
+    "steps": 13,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 2,
+    "used": null,
+    "scissors": false,
+    "designer": "Unknown",
+    "note": "origami.me gives the designer as Unknown, not Traditional. Pinch marks for references; the last step tucks two corners inside, as the cup does."
+  },
+  {
+    "name": "Bamboo letterfold",
+    "url": "https://www.origami-instructions.com/origami-bamboo-letterfold.html",
+    "start": "A4 rectangle",
+    "steps": 10,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 2,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "The diagram is on origami-instructions.com, which gives no designer. Traditional per origami.me (https://origami.me/bamboo-letterfold/), whose own tutorial is members-only until 14 December."
+  },
+  {
+    "name": "Necktie",
+    "url": "https://origami.me/necktie/",
+    "start": "square, white side up, diamond",
+    "steps": 10,
+    "techniques": [
+      "crease",
+      "kite",
+      "plain folds",
+      "turn over",
+      "squash",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "One squash (step 7) on each side, the rest plain."
+  },
+  {
+    "name": "Heart (12-step)",
+    "url": "https://origami.me/heart/",
+    "start": "square, white side up",
+    "steps": 12,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "swivel"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Unknown",
+    "note": "origami.me gives the designer as Unknown. A different model from the built heart. Step 8 folds a flap down while two white triangles beside it lift and are folded in at step 9: a swivel."
+  },
+  {
+    "name": "Happi coat",
+    "url": "https://origami.me/happi/",
+    "start": "rectangle 1:2, white side up",
+    "steps": 9,
+    "techniques": [
+      "plain folds",
+      "crease",
+      "turn over",
+      "squash",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Close kin of the kimono (round 2): the sleeves are squashes (step 8)."
+  },
+  {
+    "name": "Rose (flat)",
+    "url": "https://origami.me/rose/",
+    "start": "square, white side up",
+    "steps": 10,
+    "techniques": [
+      "crease",
+      "blintz",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 10,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Three blintzes make thick flaps; the petals are plain folds of each layer outward. Step 10 curls the petals. The page also has a 3-step leaf."
+  },
+  {
+    "name": "Leaf",
+    "url": "https://origami.me/leaf/",
+    "start": "square, coloured side up",
+    "steps": 11,
+    "techniques": [
+      "plain folds",
+      "pleat",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 11,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "An accordion of pleats (steps 3 to 7), then unfolded to leave the creases (step 8). Step 11 lifts the top layer open."
+  },
+  {
+    "name": "Waterbomb",
+    "url": "https://origami.me/waterbomb/",
+    "start": "square, coloured side up",
+    "steps": 9,
+    "techniques": [
+      "crease",
+      "turn over",
+      "waterbomb base",
+      "plain folds",
+      "tuck",
+      "inflate"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 9,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Flat until step 9, which inflates it. A note on that step offers a cut for a real water bomb; it is optional."
+  },
+  {
+    "name": "Candy box",
+    "url": "https://origami.me/candy-box/",
+    "start": "square, white side up, diamond",
+    "steps": 22,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "plain folds",
+      "tuck"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 22,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Long, but every step after the base is a plain fold or a tuck. Step 22 opens the box."
+  },
+  {
+    "name": "Fan",
+    "url": "https://origami.me/fan/",
+    "start": "rectangle or square, both sides coloured",
+    "steps": 11,
+    "techniques": [
+      "crease",
+      "pleat",
+      "turn over",
+      "plain folds",
+      "tuck",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 11,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "An accordion of eight pleats collapsed (step 6), folded in half with one flap held open, locked (step 10). Step 11 spreads the fan."
+  },
+  {
+    "name": "Flapping bird",
+    "url": "https://origami.me/bird/",
+    "start": "square, coloured side up",
+    "steps": 17,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "petal",
+      "bird base",
+      "pull",
+      "inside reverse"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 3,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "The bird base is the crane's (crane.ts). Neck and tail are pulled out and flattened (steps 14, 15), the head is an inside reverse fold."
+  },
+  {
+    "name": "Crow",
+    "url": "https://origami.me/crow/",
+    "start": "square, coloured side up",
+    "steps": 17,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "petal",
+      "bird base",
+      "plain folds",
+      "inside reverse"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Bird base, then three inside reverse folds: two feet and the head, each a small point inside a larger flap (report item 4)."
+  },
+  {
+    "name": "Star box",
+    "url": "https://origami.me/star-box/",
+    "start": "square, white side up",
+    "steps": 15,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "squash",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 15,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Four squashes of a preliminary base. Step 15 pulls out the flaps and flattens the bottom: a box."
+  },
+  {
+    "name": "Pajarita",
+    "url": "https://origami.me/pajarita/",
+    "start": "square, white side up",
+    "steps": 13,
+    "techniques": [
+      "crease",
+      "blintz",
+      "turn over",
+      "swivel",
+      "plain folds"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Three swivel folds (steps 8, 10, 11). Ends flat."
+  },
+  {
+    "name": "Paper envelope",
+    "url": "https://origami.me/paper-envelope/",
+    "start": "rectangle (letter paper)",
+    "steps": 14,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "swivel",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Step 8 is a swivel that the page says does not lie flat until step 9: fold 8 and 9 as one step, as the pinwheel did."
+  },
+  {
+    "name": "Lantern",
+    "url": "https://origami.me/lantern/",
+    "start": "square, white side up",
+    "steps": 5,
+    "techniques": [
+      "crease",
+      "blintz",
+      "turn over",
+      "swivel"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Three blintzes, so the flaps at step 5 are eight layers thick. Step 5 opens two flaps and swivels them flat."
+  },
+  {
+    "name": "Sanbo box",
+    "url": "https://origami.me/sanbou-box/",
+    "start": "square, white side up",
+    "steps": 13,
+    "techniques": [
+      "crease",
+      "blintz",
+      "turn over",
+      "preliminary base",
+      "squash",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 13,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "A blintzed square collapsed like a preliminary base (step 5), then squashed (step 7). Step 13 opens the box."
+  },
+  {
+    "name": "Hydrangea",
+    "url": "https://origami.me/hydrangea/",
+    "start": "square, coloured side up, diamond",
+    "steps": 14,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "plain folds",
+      "inside reverse"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Not the twist-fold hydrangea credited to Shuzo Fujimoto: origami.me credits this flat flower as Traditional. Step 11 opens layers and reverse folds a corner down on existing creases."
+  },
+  {
+    "name": "Camellia",
+    "url": "https://origami.me/camellia/",
+    "start": "square, white side up",
+    "steps": 13,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "inside reverse",
+      "squash",
+      "tuck"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Step 6 folds a corner while reverse folding the layers behind; four squashes; step 10 pulls a flap out of a pocket, which the engine has no call for (s.tuck goes the other way)."
+  },
+  {
+    "name": "Traditional frog",
+    "url": "https://origami.me/traditional-frog/",
+    "start": "square, white side up",
+    "steps": 19,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "squash",
+      "petal",
+      "plain folds",
+      "inside reverse"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Frog base: four squashes and four petal folds, then eight inside reverse folds for the legs and feet. Not the built jumping frog."
+  },
+  {
+    "name": "Iris",
+    "url": "https://origami.me/iris/",
+    "start": "square, white side up",
+    "steps": 18,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "squash",
+      "petal",
+      "swivel",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 18,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Frog base with a swivel on each of four flaps. Step 18 opens the petals."
+  },
+  {
+    "name": "Lily",
+    "url": "https://origami.me/lily/",
+    "start": "square, coloured side up",
+    "steps": 20,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "squash",
+      "petal",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 20,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "The page calls step 4 a waterbomb base but the collapse described is the square base. Step 9 (squash) does not lie flat until step 10 (petal): fold them as one step. Step 20 raises the petals."
+  },
+  {
+    "name": "Sitting crane",
+    "url": "https://origami.me/sitting-crane/",
+    "start": "square, white side up",
+    "steps": 21,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "petal",
+      "bird base",
+      "plain folds",
+      "pleat",
+      "inside reverse",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 21,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Bird base, then a seven-step wing sequence of folds and unfolds that ends as a pleat. Step 21 pulls the wings into shape."
+  },
+  {
+    "name": "Five-petal lily",
+    "url": "https://origami.me/5-petal-lily/",
+    "start": "regular pentagon, white side up",
+    "steps": 12,
+    "techniques": [
+      "crease",
+      "squash",
+      "inside reverse",
+      "plain folds"
+    ],
+    "ready": "ready",
+    "needs": [],
+    "firstBlocked": null,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: the page sends you to cut a pentagon from a square with scissors. The engine can start from a pentagon polygon. Step 1 collapses it into a five-flap base, then five squashes and five reverse folds."
+  },
+  {
+    "name": "Vase",
+    "url": "https://origami.me/vase/",
+    "start": "square, coloured side up",
+    "steps": 22,
+    "techniques": [
+      "crease",
+      "turn over",
+      "pleat",
+      "petal",
+      "plain folds",
+      "tuck",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 22,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "A grid of sixths, two crossing pleats (steps 11, 12), four petal folds. Step 22 opens the vase. Step 20 (corners folded in around the centre) may already leave the flat; not checked against its picture."
+  },
+  {
+    "name": "Traditional boat",
+    "url": "https://origami.me/traditional-boat/",
+    "start": "rectangle, about A4",
+    "steps": 8,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "tuck",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 8,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "The classic paper boat, not the built sailboat. Steps 6 and 8 open the hat at the bottom and flatten it the other way; step 6 ends flat, so it is a compound collapse, not a 3D step. Without step 8 it ends as a flat diamond, not a boat."
+  },
+  {
+    "name": "Lazy Susan",
+    "url": "https://origami.me/lazy-susan/",
+    "start": "square, white side up",
+    "steps": 18,
+    "techniques": [
+      "crease",
+      "turn over",
+      "blintz",
+      "plain folds",
+      "inside reverse",
+      "3D final shape"
+    ],
+    "ready": "ready, last step left out",
+    "needs": [],
+    "firstBlocked": 17,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Step 11 opens a layer and collapses it on existing creases. Steps 17 and 18 open every pocket (one action, repeated) into the 3D tray."
+  },
+  {
+    "name": "Chicken",
+    "url": "https://origami.me/chicken/",
+    "start": "square, white side up, diamond",
+    "steps": 17,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "inside reverse",
+      "squash",
+      "turn over",
+      "outside reverse"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "outside reverse"
+    ],
+    "firstBlocked": 17,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Pinches for references, two inside reverse folds, two squashed wings; the last step, the comb and beak, is an outside reverse fold."
+  },
+  {
+    "name": "Celebration crane",
+    "url": "https://origami.me/celebration-crane/",
+    "start": "square, diamond",
+    "steps": 28,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "petal",
+      "squash",
+      "plain folds",
+      "outside reverse",
+      "inside reverse",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "outside reverse"
+    ],
+    "firstBlocked": 22,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Three squashes in a row on stacked flaps (steps 13 to 15), then the neck by an outside reverse fold (step 22)."
+  },
+  {
+    "name": "Ninja star",
+    "url": "https://origami.me/ninja-star/",
+    "start": "two squares, white side up",
+    "steps": 11,
+    "techniques": [
+      "crease",
+      "plain folds",
+      "turn over",
+      "tuck",
+      "two sheets"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "two sheets"
+    ],
+    "firstBlocked": 1,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Two sheets from step 1. Each unit alone (steps 1 to 5) is plain folds on one sheet and could be folded as its own model. From step 6 the two units are placed and locked together; the engine folds one sheet. A tip at step 3 mentions cutting a square in half; optional."
+  },
+  {
+    "name": "Horse",
+    "url": "https://origami.me/horse/",
+    "start": "square, coloured side up, diamond",
+    "steps": 20,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "cut",
+      "plain folds",
+      "inside reverse"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut"
+    ],
+    "firstBlocked": 8,
+    "difficulty": 4,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: step 8 cuts the front layer up the middle to make legs."
+  },
+  {
+    "name": "Dolphin",
+    "url": "https://origami.me/dolphin/",
+    "start": "square, diamond",
+    "steps": 17,
+    "techniques": [
+      "crease",
+      "fish base",
+      "turn over",
+      "plain folds",
+      "cut",
+      "swivel"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut"
+    ],
+    "firstBlocked": 11,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: step 11 cuts. The halves collapse as rabbit ears (steps 4, 5), as in whale.ts. Step 17 swivels the dorsal fin."
+  },
+  {
+    "name": "Swallow",
+    "url": "https://origami.me/swallow/",
+    "start": "square, coloured side up, diamond",
+    "steps": 23,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "petal",
+      "bird base",
+      "plain folds",
+      "swivel",
+      "cut"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut"
+    ],
+    "firstBlocked": 22,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: step 22 cuts the tail. Step 13 creases a flap while the paper is not flat, then step 14 folds two flaps at once on those creases."
+  },
+  {
+    "name": "Sea turtle",
+    "url": "https://origami.me/sea-turtle/",
+    "start": "square, coloured side up, diamond",
+    "steps": 27,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "petal",
+      "plain folds",
+      "inside reverse",
+      "cut",
+      "squash"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut"
+    ],
+    "firstBlocked": 24,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: step 24 cuts one layer for the back legs."
+  },
+  {
+    "name": "Crab",
+    "url": "https://origami.me/crab/",
+    "start": "square, coloured side up",
+    "steps": 32,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "squash",
+      "petal",
+      "cut",
+      "plain folds",
+      "tuck"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut"
+    ],
+    "firstBlocked": 17,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: three cutting steps (17, 19, 25) make the legs."
+  },
+  {
+    "name": "Imoseyama (two joined cranes)",
+    "url": "https://origami.me/imoseyama-cranes/",
+    "start": "half a square (1:2), cut",
+    "steps": 29,
+    "techniques": [
+      "cut",
+      "crease",
+      "turn over",
+      "bird base",
+      "plain folds",
+      "swivel",
+      "inside reverse",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut"
+    ],
+    "firstBlocked": 13,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: step 2 cuts the square in half (start from the rectangle instead) and step 13 cuts a slit to the centre, which is what lets two cranes share one sheet."
+  },
+  {
+    "name": "Dragonfly",
+    "url": "https://origami.me/dragonfly/",
+    "start": "square, coloured side up",
+    "steps": 17,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "petal",
+      "squash",
+      "outside reverse",
+      "inside reverse",
+      "cut",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "outside reverse",
+      "cut",
+      "3D before the end"
+    ],
+    "firstBlocked": 13,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: step 15 cuts the wings. Step 13 is an outside reverse fold, step 14 rolls the head, step 16 sets the wings square to the body."
+  },
+  {
+    "name": "Box (masu)",
+    "url": "https://origami.me/box/",
+    "start": "square, white side up",
+    "steps": 10,
+    "techniques": [
+      "crease",
+      "blintz",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "3D before the end"
+    ],
+    "firstBlocked": 7,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Steps 1 to 6 are flat creases and folds. Step 7 raises the walls; steps 8 to 10 fold flaps into the standing box. The page adds a lid (12 steps)."
+  },
+  {
+    "name": "Bellflower",
+    "url": "https://origami.me/bellflower/",
+    "start": "square, coloured side up, diamond",
+    "steps": 21,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "inside reverse",
+      "petal",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "3D before the end"
+    ],
+    "firstBlocked": 17,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Steps 1 to 15 fold a base only to crease it; step 16 unfolds it all. From step 17 the page says the paper never lies flat again."
+  },
+  {
+    "name": "Lotus",
+    "url": "https://origami.me/lotus/",
+    "start": "square, white side up",
+    "steps": 16,
+    "techniques": [
+      "crease",
+      "blintz",
+      "turn over",
+      "plain folds",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "3D before the end"
+    ],
+    "firstBlocked": 10,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Four blintzes, flat to step 9. Step 10 pulls flaps up from beneath and reverses them; from there it is 3D."
+  },
+  {
+    "name": "Phoenix",
+    "url": "https://origami.me/phoenix/",
+    "start": "square, coloured side up",
+    "steps": 26,
+    "techniques": [
+      "crease",
+      "turn over",
+      "plain folds",
+      "inside reverse",
+      "petal",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "3D before the end"
+    ],
+    "firstBlocked": 20,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Step 20 leaves a flap standing at 90 degrees before the model is folded in half; steps 25 and 26 curve and spread the tail."
+  },
+  {
+    "name": "Turtle",
+    "url": "https://origami.me/turtle/",
+    "start": "square, white side up",
+    "steps": 19,
+    "techniques": [
+      "crease",
+      "turn over",
+      "plain folds",
+      "swivel",
+      "pleat",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "3D before the end"
+    ],
+    "firstBlocked": 15,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Step 15 pleats the tail and, the page says, gives the shell a 3D form: a crimp-like pleat that does not lie flat. Step 13 is a swivel."
+  },
+  {
+    "name": "Tulip",
+    "url": "https://origami.me/tulip/",
+    "start": "square, coloured side up",
+    "steps": 16,
+    "techniques": [
+      "crease",
+      "turn over",
+      "waterbomb base",
+      "plain folds",
+      "tuck",
+      "inflate",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "inflate",
+      "3D before the end"
+    ],
+    "firstBlocked": 15,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Flat to step 14. Step 15 inflates it, step 16 peels the petals open."
+  },
+  {
+    "name": "Balloon rabbit",
+    "url": "https://origami.me/balloon-rabbit/",
+    "start": "square, coloured side up",
+    "steps": 15,
+    "techniques": [
+      "crease",
+      "turn over",
+      "waterbomb base",
+      "plain folds",
+      "tuck",
+      "inflate",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "3D before the end",
+      "inflate"
+    ],
+    "firstBlocked": 14,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Flat to step 13. Step 14 opens the ears, step 15 inflates the body."
+  },
+  {
+    "name": "Persimmon",
+    "url": "https://origami.me/persimmon/",
+    "start": "square, coloured side up, diamond",
+    "steps": 15,
+    "techniques": [
+      "crease",
+      "turn over",
+      "preliminary base",
+      "inside reverse",
+      "plain folds",
+      "inflate",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "3D before the end",
+      "inflate"
+    ],
+    "firstBlocked": 14,
+    "difficulty": 4,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Flat to step 13. Step 14 opens it into a cross, step 15 inflates it."
+  },
+  {
+    "name": "Kusudama chrysanthemum",
+    "url": "https://origami.me/kusudama-chrysanthemum/",
+    "start": "six squares, white side up",
+    "steps": 14,
+    "techniques": [
+      "crease",
+      "turn over",
+      "blintz",
+      "plain folds",
+      "squash",
+      "two sheets",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "two sheets",
+      "3D before the end"
+    ],
+    "firstBlocked": 14,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "One unit (13 steps) is flat and one sheet, with a collapse at step 7 and squashes. The assembly glues six units into a ball."
+  },
+  {
+    "name": "Basket",
+    "url": "https://origami.me/basket/",
+    "start": "square, cut into a 3:4 piece and a strip",
+    "steps": 20,
+    "techniques": [
+      "crease",
+      "cut",
+      "pleat",
+      "turn over",
+      "preliminary base",
+      "plain folds",
+      "tuck",
+      "inside reverse",
+      "two sheets",
+      "3D final shape"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "cut",
+      "two sheets",
+      "3D before the end"
+    ],
+    "firstBlocked": 3,
+    "difficulty": 5,
+    "used": null,
+    "scissors": true,
+    "designer": "Traditional",
+    "note": "Not pure folding: the first part cuts a strip off for the handle (its step 3). 3 + 3 + 14 steps. The handle is a second piece tucked in at main step 7; main step 13 opens the basket and step 14 folds inside it."
+  },
+  {
+    "name": "Lucky star",
+    "url": "https://origami.me/star/",
+    "start": "long narrow strip",
+    "steps": 9,
+    "techniques": [
+      "tuck",
+      "plain folds",
+      "inflate"
+    ],
+    "ready": "blocked",
+    "needs": [
+      "knot",
+      "inflate"
+    ],
+    "firstBlocked": 1,
+    "difficulty": 5,
+    "used": null,
+    "scissors": false,
+    "designer": "Traditional",
+    "note": "Step 1 ties a loose knot in the strip; step 9 puffs the star up. Nothing here is flat rigid folding."
+  }
+]
