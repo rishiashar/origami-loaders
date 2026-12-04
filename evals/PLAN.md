@@ -146,13 +146,14 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   Step 8 is closed with those. Next: step 9, round 2 on held-out models, two or three at a time, with
   `fold-eval-round2.js`. While it runs, `src/`, `scripts/` and `skills/` are not to be touched: authors and
   judges all work in this checkout.
-- 16:20 UTC. Round 2 started. Script: `fold-eval-round2.js` in the session's workflow scripts folder. Three runs of
+- 16:10 UTC. Round 2 started. Script: `fold-eval-round2.js` in the session's workflow scripts folder. Three runs of
   three, one after another (to resume a run that stopped: `Workflow({scriptPath, resumeFromRunId})` with the
   same args):
   - run A `wf_af563d2a-da3`, args `{"round":"round2","models":[fish, goldfish, parrot]}` (each
     `{"name","title","url":"https://origami.me/<name>/"}`): running
-  - run B, to start when A returns: `cup`, `kimono`, and `samurai-helmet` again now that `s.tuck` exists
-  - run C, after B: `cat-face`, `fortune-teller`, `butterfly`
+  - run B `wf_8967d3ab-4d2`, started 16:12 UTC beside A, args `{"round":"round2","models":[cup, kimono,
+    samurai-helmet]}` (the helmet again, now that `s.tuck` exists; its title is "samurai helmet (kabuto)"): running
+  - run C, when A or B returns: `cat-face`, `fortune-teller`, `butterfly`
   origami.me answers a burst of requests with a bot check; `fold.mjs diagram` says so and asks for a minute's
   wait. Results are saved with `python3 results.py <run id> round2` from the session's `eval/` scratch folder.
 
