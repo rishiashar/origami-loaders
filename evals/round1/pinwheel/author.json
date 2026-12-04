@@ -1,0 +1,73 @@
+{
+  "file": "/home/user/origami-loaders/evals/round1/pinwheel/pinwheel.ts",
+  "finished": true,
+  "stepsInDiagram": 9,
+  "stepsFolded": 9,
+  "checkPasses": true,
+  "checkRuns": 12,
+  "renderRuns": 15,
+  "stoppedAt": "",
+  "engineLimits": [
+    "A compound motion split over two steps (diagram 6, then diagram 7 from the tilted mid-pose) gets ORDER at 75% of the second step. The player's lift() turns the layer offset of a face that starts the step tilted, so the flipped door triangle is offset to -z and judged behind the back strip. Workaround: diagram steps 6 and 7 are one engine step.",
+    "eases.inOut is not symmetric (inOut(0.5) != 0.5), so the half-way angle of a motion split across two steps has to be computed, not assumed"
+  ],
+  "friction": [
+    {
+      "where": "engine",
+      "what": "I built diagram steps 6 and 7 as two engine steps, one driven angle each, with step 7's axes turned to where the paper lay. The check then reported ORDER at 75% of step 7: tri (face 3) drawn over the 'nearer' back strip (face 6). The two faces only share crease L, and tri is above it. With rx 0, or with the motion as one step, the ORDER goes away. The cause is in player.ts lift(): a face that is tilted at the start of a step gets its layer offset along its turned anchor z, which points to -z for a flipped face. Cost about 25 minutes, including reading check.ts, scene.ts and player.ts.",
+      "wouldHelp": "Fix lift() for faces that start a step tilted and end it flat. Or add a line in bench.md's ORDER section that this can come from the layer lift, with merging the motion into one step as the workaround. Also add skill guidance on how to split one continuous motion across two diagram steps, or say not to.",
+      "file": "src/player.ts",
+      "cost": "~25 min"
+    },
+    {
+      "where": "reference",
+      "what": "engine.md's ease table describes inOut as 'even in and out'. The bezier (0.645,0.045,0.355,1) is not symmetric, so inOut(0.5) != 0.5. My step 7, which assumed phi = 90 at the half-way point, tore by 0.07.",
+      "wouldHelp": "Say inOut is not symmetric, or make it symmetric.",
+      "file": "skills/fold/reference/engine.md",
+      "cost": "~10 min"
+    },
+    {
+      "where": "diagram",
+      "what": "Steps 6 and 7 do not make clear whether the end strip goes in front or behind, or which door triangle flips. The mountain line at x=-0.5 and the white slab in step 7 point both ways. I settled it only by working out which layer must face the viewer to make the step 8 and step 9 pictures all colour.",
+      "wouldHelp": "A Phase 2 line in SKILL.md: when unsure, work out the layer stack from which side of each layer must show to give the next picture's colours.",
+      "file": "skills/fold/SKILL.md",
+      "cost": "~30 min"
+    },
+    {
+      "where": "reference",
+      "what": "folds.md has no windmill/double-boat style collapse. The vertex has degree 6 (two degrees of freedom once the fixed parts are held). The key to a closed form was holding one crease flat (beta = 0, flat at both start and end). The method in lessons.md does not mention that.",
+      "wouldHelp": "Add to the method: count the degrees of freedom. If there is more than one, find a crease that is flat at both the start and the end and hold it flat. A windmill-base snippet would also help.",
+      "file": "skills/fold/reference/folds.md",
+      "cost": "~20 min"
+    },
+    {
+      "where": "engine",
+      "what": "A scripted rot needs a right-handed axis. To say 'turn this side toward +z' as hinge does, I had to write my own helper that orders the axis.",
+      "wouldHelp": "A rot option { side, toward }, or an exported helper for it.",
+      "file": "src/fold.ts",
+      "cost": "~5 min"
+    },
+    {
+      "where": "bench",
+      "what": "The check's 'N of M faces move' counts the finished model's faces, not the faces that exist at that step. For example, step 1 says '15 of 30'.",
+      "wouldHelp": "Say that in the output or in bench.md.",
+      "file": "scripts/fold.mjs",
+      "cost": "~2 min"
+    },
+    {
+      "where": "skill",
+      "what": "The 'new' template keeps rx -20 for the whole loop, and neither SKILL.md nor view.md mentions it. It mattered here because the bad ORDER only appears under that tilt.",
+      "wouldHelp": "Mention the template's tilt and that the check judges ORDER under it.",
+      "file": "skills/fold/SKILL.md",
+      "cost": "~5 min"
+    },
+    {
+      "where": "other",
+      "what": "The task asks for evals/round1/pinwheel/REPORT.md, but the Write tool refused to create it ('Subagents should return findings as text, not write report files'). I did not work around the refusal, so the report is only in this structured result.",
+      "wouldHelp": "Make the harness allow the report file the task names, or ask for the report only as the returned result.",
+      "file": "evals/round1/pinwheel/REPORT.md",
+      "cost": "~1 min"
+    }
+  ],
+  "summary": "The traditional pinwheel from https://origami.me/pinwheel/ is folded in /home/user/origami-loaders/evals/round1/pinwheel/pinwheel.ts, and the check passes: it exits 0 with no problems and no FRAME note. The page's credit reads \"Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me.\" All 9 diagram steps are in the model, in order. The finished model is 2.00 by 1.88, centred.\n\nREPORT.md was not written. The Write tool refused to create evals/round1/pinwheel/REPORT.md (\"Subagents should return findings as text, not write report files\"), and I did not get round it another way. Its content, both the final proof and the Friction section, is below and in this result.\n\n**How each step was built:**\n- **Each fold-and-unfold** (diagram 1, 2, 4, 5) is two engine steps: fold, then a hinge back. The two-sided folds of steps 2 and 3 are staggered like two hands.\n- **Diagram steps 6 and 7 (the left-end collapse) are one engine step.** It has one driven angle φ: the door triangle turns about the step 4 diagonal and carries one half of the corner square. The back strip's end turns over toward the viewer by θ and carries the other half, which opens by α = φ. Keeping the sheet corner on both chains gives θ = atan2(½ sin φ, −½) − atan2((√2/2) sin φ, −½ cos φ). No crease opens at any of the 40 moments the check tests.\n- **Step 8** is the same step, mirrored for the right end.\n- **Step 9** is two valley folds on y=-x, each with a `where` that takes the blade's two layers, the door triangle and the end square in front, staggered.\n- **The show:** the model spins once (a `spin` path) and settles.\n\n**Departure from the diagram:** steps 6 and 7 are merged. As two separate steps, the check reported ORDER at 75% of step 7, from the engine's layer offset for a face that starts a step tilted. The full reason is in the Friction list.\n\n**Compared with the diagram:** every frame of sheet.png matched the diagram's picture of the same step. final.png matches the completed drawing and photo: four blades, all colour, a diagonal crease in the top-left and bottom-right squares, and the same handedness. I looked at every frame of the strips of both collapses, the blade step, the spin, and the two-hand folds and unfolds. Nothing passes through paper.\n\n**Measured constants:** none. Every line has an exact reference.\n\n**Remaining differences, reported rather than fixed:**\n- One engine step where the diagram has steps 6 and 7.\n- The template's rx -20 tilt stays on for the whole loop, so the model is seen slightly in perspective.\n- The blades lie flat, where the photo's are slightly open.\n\n**Reference files:** I opened SKILL.md, lessons.md, walkthrough.md, diagrams.md, folds.md, engine.md and the ORDER part of bench.md. I also read fold-crease.ts and skimmed frog.ts. To diagnose the ORDER I read src/check.ts, src/scene.ts and src/player.ts. I never needed view.md or the other snippets.\n\n**Bench runs:** check 12 times (2 on experiment copies), render 15 times, dump 3 times, stack twice.\n\n**Files are in /tmp/fold-work/round1-pinwheel/:**\n- final/sheet.png\n- final/final.png\n- final/strip-*.png\n- check-final.txt\n- the diagrams: dl/, diagram-all.png, d678.png, d9c.png"
+}

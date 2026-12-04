@@ -1,9 +1,30 @@
-import { Folder, eases, turn, v3, type Face, type Filter, type P2, type Vec3 } from 'origami-loaders';
+import { Folder, eases, v3, type Face, type Filter, type P2, type Vec3 } from 'origami-loaders';
 
 /**
- * Pinwheel (draft header, finished in Phase 5).
+ * The traditional pinwheel (windmill). A square is creased into a 4 by 4 grid's middle lines, its top
+ * and bottom edges are folded to the centre, both ends are collapsed so their hidden corners come
+ * out as four blades, and two opposite blades are folded round. Finished, it spins once and settles.
  *
- * Sheet coordinates: the square [-1, 1] by [-1, 1], white side up (colourDown).
+ * Source: origami.me, "Origami Pinwheel", https://origami.me/pinwheel/
+ * Credit on the page: "Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me."
+ * Followed: steps 1 to 9, in order. Each "fold and unfold" is two engine steps (fold, then a hinge
+ * back). Departure: diagram steps 6 (pull the corners out) and 7 (push the end in and flatten) are
+ * one engine step, `diagram: 6`, because they are one continuous motion and splitting it at the
+ * half-way pose made the check report ORDER mid-step in step 7 (the layer lift of the door triangle,
+ * which starts that step tilted, points the wrong way; see REPORT.md). Step 8 ("repeat 6 and 7 on
+ * the right") is the same single step, mirrored.
+ * Measured: nothing. Every line has an exact reference (centre creases, edges to the centre, the
+ * circled points of steps 4 to 6).
+ *
+ * Sheet coordinates: the square [-1, 1] by [-1, 1], white side up (`colourDown`), viewer on +z the
+ * whole time (no turn-over), so a valley fold is toward: 1. After step 3 the model is the strip
+ * y ∈ [-0.5, 0.5]: the back strip (sheet |y| < 0.5) behind, the doors (sheet |y| > 0.5) in front.
+ * Which paper becomes what (see `part()`): each sheet corner square (|x|, |y| > 0.5) folds in half
+ * along its diagonal into a blade, its corner the blade's tip; the back strip's ends ('end',
+ * |x| > 0.5) turn over onto the front as the coloured centre squares; the door triangles next to the
+ * blades ('tri') flip up under them; the door's middle ('door') and the back strip's middle stay put.
+ * The finished blades point up and down; step 9 turns the top-left and bottom-right ones round to
+ * point left and right.
  */
 
 /** The crease of step 4 (y = -x) and of step 5 (y = x), in model space after step 3. */
@@ -36,7 +57,7 @@ function θOf(φ: number): number {
   const a1 = Math.atan2((Math.SQRT2 / 2) * Math.sin(p), -0.5 * Math.cos(p));
   return (a0 - a1) / R;
 }
-/** The driven angle across both steps: u runs 0 to 1 over steps 6 and 7 together. */
+/** The driven angle, from the step's progress. */
 const φOf = (u: number) => 180 * eases.inOut(Math.min(1, Math.max(0, u)));
 
 /** The axis a→b turned so that a positive turn carries `sidePt` toward +z. */
@@ -56,29 +77,18 @@ function collapse(F: Folder, σ: number) {
   const triAxis = (τ: number) => upAxis(M(τ)([-0.5, 0.5]), M(τ)([0, 0]), M(τ)([-0.5, 0]));
   const label = σ < 0 ? 'left' : 'right';
 
-  // Step 6: the doors' inner corners come out, the end starts to rise. φ: 0 to 90.
-  F.step({ diagram: σ < 0 ? 6 : 8, label: `Pull the ${label} corners out`, duration: 0.9 }, (s) => {
+  // Steps 6 and 7 in one motion (see the header): the doors' inner corners come out and the end
+  // rises, then the end is pushed in and everything lies flat. φ runs 0 to 180.
+  F.step({ diagram: σ < 0 ? 6 : 8, label: `Pull the ${label} corners out, push the end in`, duration: 1.4 }, (s) => {
     for (const τ of [1, -1]) {
       // The diagonal of the door's end square, where it will fold in half: (-0.5, 0.5) to (-1, 0) in the model.
       s.split(s.select((f) => inQ(τ, 'A', 'B')(f)), M(τ)([-0.5, 0.5]), M(τ)([-1, 0]));
     }
-    const end = s.rot(...endAxis, (d) => θOf(φOf(d / 2)));
+    const end = s.rot(...endAxis, (d) => θOf(φOf(d)));
     s.attach(s.select(isEnd), end);
     for (const τ of [1, -1]) {
-      s.attach(s.select(inQ(τ, 'A')), s.rot(...aAxis(τ), (d) => φOf(d / 2)), end);
-      s.attach(s.select(inQ(τ, 'tri', 'B')), s.rot(...triAxis(τ), (d) => φOf(d / 2)));
-    }
-  });
-  // Step 7: push the end in and flatten. φ: 90 to 180. Axes where the paper lies now.
-  F.step({ diagram: σ < 0 ? 7 : 8, label: `Push the ${label} end in and flatten`, duration: 0.9 }, (s) => {
-    const θ0 = θOf(90);
-    const end = s.rot(...endAxis, (d) => θOf(φOf(0.5 + d / 2)) - θ0);
-    s.attach(s.select(isEnd), end);
-    for (const τ of [1, -1]) {
-      const [a, b] = aAxis(τ);
-      const a1 = turn(endAxis[0], endAxis[1], θ0, a), b1 = turn(endAxis[0], endAxis[1], θ0, b);
-      s.attach(s.select(inQ(τ, 'A')), s.rot(a1, b1, (d) => φOf(0.5 + d / 2) - 90), end);
-      s.attach(s.select(inQ(τ, 'tri', 'B')), s.rot(...triAxis(τ), (d) => φOf(0.5 + d / 2) - 90));
+      s.attach(s.select(inQ(τ, 'A')), s.rot(...aAxis(τ), (d) => φOf(d)), end);
+      s.attach(s.select(inQ(τ, 'tri', 'B')), s.rot(...triAxis(τ), (d) => φOf(d)));
     }
   });
 }
@@ -139,8 +149,22 @@ export function buildPinwheel() {
 
   // Steps 6 and 7 (left side), then step 8 (the right side the same way).
   collapse(F, -1);
+  collapse(F, 1);
 
-  F.step({ diagram: 9, label: 'Finished', duration: 1.2 });
+  // Step 9: on the step 4 diagonal y = -x, the top-left blade folds down to the left and the
+  // bottom-right blade up to the right. Each takes the blade's two layers, the door triangle under
+  // it (which turns back about the same crease) and the end square in front, which creases here for
+  // the first time. The door's middle and the back strip stay.
+  const flap = (σ: number, τ: number): Filter => (f) =>
+    Math.sign(f.sheet[0]) === σ && (part(f.sheet) === 'end' || (Math.sign(f.sheet[1]) === τ && ['A', 'B', 'tri'].includes(part(f.sheet))));
+  F.step({ diagram: 9, label: 'Fold two blades round', duration: 1.2, pose: { ty: 0.06 } }, (s) => {
+    s.fold(DIAG4[0], DIAG4[1], { where: flap(-1, 1), side: [-0.1, 0.6], toward: 1, at: [0, 0.7] });
+    s.fold(DIAG4[0], DIAG4[1], { where: flap(1, -1), side: [0.1, -0.6], toward: 1, at: [0.3, 1] });
+  });
+
+  // The show: it spins once, as if blown into its pockets, and settles.
+  F.step({ diagram: 9, label: 'Spin', duration: 2.2, ease: 'linear', path: (u) => ({ spin: -360 * eases.inOut(u) }) });
+  F.step({ diagram: 9, label: 'Finished', duration: 0.8 });
   F.step({ diagram: 9, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });
   return F.compile({ colourDown: true });
 }
