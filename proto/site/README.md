@@ -16,3 +16,11 @@ cd proto/site/dist && python3 -m http.server 8765    # then open http://localhos
 Keys: `1`–`4` or `←` `→` switch, `R` replays the opening fold.
 
 Instrument Serif (in `fonts/`) is licensed under the SIL Open Font License 1.1.
+
+## Decisions so far
+
+- **Structure: Wall.** The examples stay and lead as a grid. Chosen over Sheet (examples a scroll away) and Guide.
+  All four looked wrong visually, so Wall is the structure to keep, not the look.
+- **Positioning: animated origami for the web, and the engine that folds it.** Loading is one use case, not the identity.
+  Rejected: "loaders for long waits" as the headline position. It stays as the main use case.
+- **Open:** whether the name `origami-loaders` still fits, and what exactly looked wrong in round one.
