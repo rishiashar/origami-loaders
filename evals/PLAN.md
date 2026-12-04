@@ -104,3 +104,19 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   were written). Round 2's script is ready beside round 1's, `fold-eval-round2.js` in the same scripts folder:
   the report comes back in the result, the judge reads the engine's limits from the skill as it stands, and the
   judge is told the tilt is the house look.
+- 10:27 UTC. Round 1, six of seven judged: `pigeon` 11 of 11 steps, judge 9, accepted; `duck` 12 of 13 (the last
+  step opens it into 3D, left out and said), judge 9, accepted. `pinwheel` is with its judge.
+  Merged so far, tests passing (99), all ten examples still pass the check:
+  - the tuck branch (`s.tuck`, a flick keeps its layer order, `s.layer` takes filters), read line by line and its
+    strips looked at; one change of mine on top (the painter looks for tucks only in steps that make one)
+  - bench: an ambiguous step label is refused with the steps it fits; SIZE says the larger side and the `s`, `tx`,
+    `ty` to write; `stack` prints each layer's corners on the sheet; several `--strip` and `--big` in one run
+  - `within` and `inside` exported (three authors copied them out of swan.ts)
+  - `SKILL.md` and the engine and view references: the wording fixes owed from round 1
+  Found in pigeon and duck, to fix after the paint-faults branch is merged (same function): the faint line an
+  inside reverse fold leaves. It is not a drawn crease. The two faces either side of the soft line get different
+  layer heights in `finish()`, and under the tilt the seam between them shows. Faces joined across a crease that
+  lies open are one layer of paper and must share a height.
+  Still owed: `diagrams.md` (the step extractor, `curl -f --retry`, brackets against drawings) after the
+  diagram-command branch; `local` on `insideReverse` in engine.md and folds.md after the outside-reverse branch;
+  the snippets that carry their own copy of `within`.
