@@ -1,16 +1,20 @@
 // The analysis behind `scripts/fold.mjs`: what a model writer needs to know about the model so far.
 // Bundled together with the model being written, so both see the same engine.
-import { apply, type Mat } from '../src/math';
-import { centroid, type P2 } from '../src/geom';
-import type { Folded } from '../src/fold';
+import { apply, mul, translate, type Mat, type Vec3 } from '../src/math';
+import { ccw, centroid, clipConvex, signedArea, type P2 } from '../src/geom';
+import { LAYER, type Folded } from '../src/fold';
 import { Player, type Frame } from '../src/player';
-import { layoutFrame } from '../src/scene';
+import { defaultCamera, layoutFrame, poseMatrix } from '../src/scene';
 import { inspect, MOMENTS, type Issue } from '../src/check';
 
 export interface Report { ok: boolean; text: string }
 
 /** Half the loader's view box: the model is cut off beyond this. */
 const VIEW = 1.6;
+/** The whole loop, in seconds: at least LOOP_MIN, and at most LOOP_MAX or LOOP_PER_STEP for each diagram step, whichever is more. */
+const LOOP_MIN = 8;
+const LOOP_MAX = 25;
+const LOOP_PER_STEP = 1.4;
 const n3 = (v: number) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 const n2 = (v: number) => (Math.abs(v) < 5e-3 ? 0 : v).toFixed(2);
 const pt = (p: readonly number[]) => `(${n3(p[0])}, ${n3(p[1])})`;
@@ -44,7 +48,7 @@ function findStep(m: Folded, which: string): number {
   const fits = whole.length ? whole : all.filter((k) => m.steps[k].label.toLowerCase().startsWith(w));
   if (fits.length === 1) return fits[0];
   if (!fits.length) throw usage(`No step's label starts with "${which}". Steps: ${list(all)}`);
-  throw usage(`${fits.length} steps ${whole.length ? 'are labelled' : 'start with'} "${which}": ${list(fits)}. Give more of the label, or the step's index.`);
+  throw usage(`${fits.length} steps ${whole.length ? 'are labelled' : 'start with'} "${which}": ${list(fits)}. Give more of the label, or the step's number in check's list instead (for example ${fits[0]}).`);
 }
 const frameAt = (m: Folded, player: Player, k: number, u: number): Frame => player.evaluate(m.starts[k] + m.steps[k].duration * u);
 
@@ -56,16 +60,122 @@ function screenBox(m: Folded, frame: Frame) {
   return b;
 }
 
+/** Area of a face on the sheet. */
+const sheetArea = (m: Folded, f: number) => Math.abs(signedArea(m.faces[f].map((v) => m.verts[v])));
+
+/** How two faces move in step k: together, one of them, or each on its own joints. */
+function moves(m: Folded, k: number, f: number, g: number): string {
+  const a = m.tracks[f][k].chain, b = m.tracks[g][k].chain;
+  if (!a.length && !b.length) return `Neither face moves in this step.`;
+  if (a.join() === b.join()) {
+    const shared = m.faceEdges[f].some((e) => m.edges[e].faces.includes(g));
+    return `They move together in this step (the same joints)${shared ? ', and share an edge' : ''}.`;
+  }
+  if (!a.length) return `Face ${g} moves in this step; face ${f} stays still.`;
+  if (!b.length) return `Face ${f} moves in this step; face ${g} stays still.`;
+  return `Both move in this step, on different joints (face ${f} on ${a.join(', ')}, face ${g} on ${b.join(', ')}).`;
+}
+
+/** Distance along the eye ray through a screen point to a face's plane (as src/check.ts measures it). */
+function depthAt(p0: Vec3, n: Vec3, sx: number, sy: number, D: number): number {
+  const dir: Vec3 = [sx, -sy, -D];
+  const den = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
+  if (Math.abs(den) < 1e-9) return Infinity;
+  return (n[0] * p0[0] + n[1] * p0[1] + n[2] * (p0[2] - D)) / den;
+}
+
+/**
+ * The overlaps painted back to front at one moment, largest overlap first. The same test as the order
+ * check in src/check.ts (which decides what is a fault); this only lists every pair it finds, not one.
+ */
+function backToFront(m: Folded, player: Player, k: number, u: number) {
+  const D = defaultCamera.distance;
+  const { W, pts, scr, panels, order } = layoutFrame(m, frameAt(m, player, k, u));
+  const panelOf = new Int32Array(m.faces.length);
+  panels.forEach((p, i) => p.faces.forEach((f) => (panelOf[f] = i)));
+  const rank = new Int32Array(panels.length);
+  order.forEach((p, i) => (rank[p] = i));
+  const polys = scr.map((q) => ccw(q.slice()));
+  const normals: Vec3[] = W.map((w) => [w[2], w[6], w[10]]);
+  const out: { near: number; far: number; area: number }[] = [];
+  for (let f = 0; f < polys.length; f++) {
+    for (let g = f + 1; g < polys.length; g++) {
+      if (panelOf[f] === panelOf[g]) continue;
+      const inter = clipConvex(polys[f], polys[g]);
+      const area = inter.length < 3 ? 0 : Math.abs(signedArea(inter));
+      if (area < 2e-4) continue;
+      const [sx, sy] = centroid(inter);
+      const df = depthAt(pts[f][0], normals[f], sx, sy, D), dg = depthAt(pts[g][0], normals[g], sx, sy, D);
+      if (!isFinite(df) || !isFinite(dg) || Math.abs(df - dg) < 2e-5 * Math.max(1, Math.abs(df))) continue;
+      const near = df < dg ? f : g, far = near === f ? g : f;
+      if (rank[panelOf[near]] > rank[panelOf[far]]) continue;
+      const tuck = m.tracks[near][k].tuck;
+      if (tuck !== undefined && m.tracks[far][k].under?.includes(tuck)) continue;
+      out.push({ near, far, area });
+    }
+  }
+  return out.sort((x, y) => y.area - x.area);
+}
+
 /** Say where a problem is, in terms the writer can act on: sheet positions of the paper involved. */
-function explain(m: Folded, i: Issue): string {
+function explain(m: Folded, player: Player, i: Issue): string {
   if (i.kind === 'tear') {
     const e = m.edges[Number(/crease (\d+)/.exec(i.detail)?.[1])];
     if (!e) return i.detail;
     const [a, b] = [m.verts[e.a], m.verts[e.b]];
     return `${i.detail}. The crease runs ${pt(a)} to ${pt(b)} on the sheet, between the faces at sheet ${e.faces.map((f) => pt(sheetOf(m, f))).join(' and ')}. One of them moved and the other did not, or they turned about different lines.`;
   }
+  if (i.kind === 'order' && /painted back to front/.test(i.detail)) {
+    const pairs = backToFront(m, player, i.step, i.at);
+    if (pairs.length) {
+      const shown = pairs.slice(0, 3).map((p) => `face ${p.far} (sheet ${pt(sheetOf(m, p.far))}) is drawn over face ${p.near} (sheet ${pt(sheetOf(m, p.near))}), which is nearer the eye. They overlap by ${p.area.toFixed(3)} on screen. ${moves(m, i.step, p.far, p.near)}`);
+      return `${pairs.length} overlap${pairs.length > 1 ? 's' : ''} painted back to front, the largest first:\n${shown.map((x) => '      ' + x).join('\n')}${pairs.length > 3 ? `\n      and ${pairs.length - 3} more` : ''}`;
+    }
+  }
   const faces = [...i.detail.matchAll(/face (\d+)/g)].map((x) => Number(x[1]));
-  return faces.length ? `${i.detail} (${faces.map((f) => `face ${f} is at sheet ${pt(sheetOf(m, f))}`).join('; ')})` : i.detail;
+  const more = i.kind === 'order' && faces.length === 2 ? ` ${moves(m, i.step, faces[0], faces[1])}` : '';
+  return faces.length ? `${i.detail} (${faces.map((f) => `face ${f} is at sheet ${pt(sheetOf(m, f))}`).join('; ')}).${more}` : i.detail;
+}
+
+/** Shortest distance from the line through p along unit u to a polygon, and the polygon's point nearest it (0 if the line crosses it). */
+function lineToPoly(p: P2, u: P2, poly: P2[]): { d: number; at: P2 } {
+  const sd = (q: P2) => (q[0] - p[0]) * u[1] - (q[1] - p[1]) * u[0];
+  const ds = poly.map(sd);
+  if (Math.min(...ds) <= 0 && Math.max(...ds) >= 0) return { d: 0, at: poly[0] };
+  let best = 0;
+  ds.forEach((d, i) => { if (Math.abs(d) < Math.abs(ds[best])) best = i; });
+  return { d: Math.abs(ds[best]), at: poly[best] };
+}
+
+/**
+ * Fold lines that miss the paper they fold: for every rotation about a line in the model's plane, the faces
+ * it carries that lie flat when the step begins. A fold turns paper about a crease on that paper, so the
+ * line should touch it. Empty when every line does.
+ */
+function linesOffPaper(m: Folded): string[] {
+  const out: string[] = [];
+  m.steps.forEach((s, k) => {
+    s.joints.forEach((j, ji) => {
+      if (!j.rot || Math.abs(j.u[2]) > 1e-6 || Math.abs(j.p[2]) > 1e-3) return;
+      const len = Math.hypot(j.u[0], j.u[1]);
+      if (len < 1e-9) return;
+      const u: P2 = [j.u[0] / len, j.u[1] / len], p: P2 = [j.p[0], j.p[1]];
+      let near: { d: number; at: P2 } | undefined;
+      for (let f = 0; f < m.faces.length; f++) {
+        const tr = m.tracks[f][k];
+        if (!tr.chain.includes(ji) || !isFlat(tr.T)) continue;
+        const r = lineToPoly(p, u, m.faces[f].map((v) => { const q = apply(tr.T, m.verts[v][0], m.verts[v][1], 0); return [q[0], q[1]] as P2; }));
+        if (!near || r.d < near.d) near = r;
+        if (r.d < 1e-3) return;
+      }
+      if (!near) return;
+      const t = (near.at[0] - p[0]) * u[0] + (near.at[1] - p[1]) * u[1];
+      const foot: P2 = [p[0] + t * u[0], p[1] + t * u[1]];
+      const deg = (((Math.atan2(u[1], u[0]) * 180) / Math.PI) % 180 + 180) % 180;
+      out.push(`LINE  step ${k} "${s.label}": joint ${ji} turns paper about a line that does not touch it. The line runs through model ${pt(foot)} at ${deg.toFixed(0)}° (from +x, turning toward +y); the paper it turns is ${near.d.toFixed(3)} away at its nearest, at model ${pt(near.at)}. A fold's line lies on the paper it folds: check the line's points, and that the filter picks the paper you meant.`);
+    });
+  });
+  return out;
 }
 
 /** Everything `check` reports: the steps, the fold check, and the mistakes it does not catch. */
@@ -75,12 +185,16 @@ export function check(make: () => Folded): Report {
   const ms = performance.now() - t0;
   const player = new Player(m);
   const out: string[] = [];
+  const whole = m.faces.reduce((a, _, f) => a + sheetArea(m, f), 0);
   out.push(`${m.steps.length} steps, ${m.faces.length} faces in the finished model, ${m.duration.toFixed(1)} s a loop, built in ${ms.toFixed(0)} ms${m.colourDown ? ', coloured side down' : ''}`, '');
   m.steps.forEach((s, k) => {
-    const moved = m.tracks.filter((tr) => tr[k].chain.length > 0).length;
-    const what = s.joints.length ? `${moved} of ${m.faces.length} faces move` : s.path ? 'moves along a path' : s.pose ? 'the view changes' : 'holds';
+    const moved = m.faces.reduce((a, _, f) => a + (m.tracks[f][k].chain.length ? sheetArea(m, f) : 0), 0) / whole;
+    const share = moved > 0.995 ? 'all' : moved < 0.005 ? 'under 1%' : `${Math.round(moved * 100)}%`;
+    const what = s.joints.length ? `${share} of the paper moves` : s.path ? 'moves along a path' : s.pose ? 'the view changes' : 'holds';
     out.push(`${String(k).padStart(3)}  #${String(s.diagram).padEnd(3)} ${s.label.padEnd(38).slice(0, 38)} ${s.duration.toFixed(2)} s  ${what}${s.phase ? `  [${s.phase}]` : ''}`);
   });
+  const left = Object.entries(m.leftOut ?? {}).map(([n, why]) => ({ n: Number(n), why }));
+  if (left.length) out.push('', 'Diagram steps left out on purpose:', ...left.map((l) => `       #${String(l.n).padEnd(3)} ${l.why}`));
 
   const problems: string[] = [];
   const issues = inspect(m);
@@ -89,7 +203,7 @@ export function check(make: () => Folded): Report {
     const key = `${i.step}|${i.kind}`;
     if (seen.has(key)) continue;   // one line per step and kind: the first moment it shows
     seen.add(key);
-    problems.push(`${i.kind.toUpperCase()}  step ${i.step} "${i.label}" at ${Math.round(i.at * 100)}%: ${explain(m, i)}`);
+    problems.push(`${i.kind.toUpperCase()}  step ${i.step} "${i.label}" at ${Math.round(i.at * 100)}%: ${explain(m, player, i)}`);
   }
   m.steps.forEach((s, k) => {
     if (s.joints.length && !m.tracks.some((tr) => tr[k].chain.length)) {
@@ -99,6 +213,10 @@ export function check(make: () => Folded): Report {
   for (const v of m.verts) {
     if (Math.abs(v[0]) > 1 + 1e-6 || Math.abs(v[1]) > 1 + 1e-6) { problems.push(`SHEET  the sheet reaches ${pt(v)}: it must fit inside [-1, 1] by [-1, 1], where the paper texture is.`); break; }
   }
+  const unset = m.steps.map((s, k) => ({ s, k })).filter(({ s }) => !(Number.isInteger(s.diagram) && s.diagram >= 1));
+  if (unset.length) problems.push(`DIAGRAM  ${unset.map(({ s, k }) => `step ${k} "${s.label}" (#${s.diagram})`).join(', ')}: a diagram number is the number of the diagram's step this step folds, 1 or more. Set ${unset.length > 1 ? 'each one' : 'it'} from the diagram.`);
+  const twice = left.filter((l) => m.steps.some((s) => s.diagram === l.n));
+  if (twice.length) problems.push(`LEFT OUT  ${twice.map((l) => `#${l.n}`).join(', ')} ${twice.length > 1 ? 'are' : 'is'} named in compile({ leftOut }) and also carried by a step (${twice.map((l) => m.steps.map((s, k) => (s.diagram === l.n ? k : -1)).filter((k) => k >= 0).join(', ')).join('; ')}). A diagram step is in the model or left out, not both.`);
 
   const notes: string[] = [];
   // Faces left standing off the table. fold() and split() skip them, so later folds pass them by.
@@ -111,6 +229,7 @@ export function check(make: () => Folded): Report {
     if (!fresh.length || !m.steps.slice(k + 1).some((t) => t.joints.length)) return;
     notes.push(`TILT  step ${k} "${s.label}" ends with ${fresh.length} face${fresh.length > 1 ? 's' : ''} not lying flat (face ${fresh[0]}, from sheet ${pt(sheetOf(m, fresh[0]))}). fold() and split() skip faces that are not flat. Right if a later step turns them with rot, hinge or attach, or this is the finished pose; wrong if a later fold is meant to carry them.`);
   });
+  notes.push(...linesOffPaper(m));
   m.steps.forEach((s, k) => {
     if (s.phase) return;
     let worst = 0, how = '';
@@ -121,6 +240,15 @@ export function check(make: () => Folded): Report {
     }
     if (worst > 0.02) notes.push(`FRAME  step ${k} "${s.label}": the paper runs off the ${how}. The frame is ${-VIEW} to ${VIEW}; change the step's pose (s, tx, ty).`);
   });
+  // The loop: long enough to read each fold, short enough to wait through. A long diagram earns more time.
+  const numbers = new Set(m.steps.map((s) => s.diagram)).size;
+  const most = Math.max(LOOP_MAX, LOOP_PER_STEP * numbers);
+  if (m.duration < LOOP_MIN || m.duration > most + 1e-9) {
+    const bound = most > LOOP_MAX
+      ? `${most.toFixed(1)} s, which is ${LOOP_PER_STEP} s for each of the model's ${numbers} diagram steps, as that is more than ${LOOP_MAX} s`
+      : `${LOOP_MAX} s (or ${LOOP_PER_STEP} s for each diagram step in the model when that is more; this one has ${numbers}, ${(LOOP_PER_STEP * numbers).toFixed(1)} s)`;
+    notes.push(`LOOP  the whole loop is ${m.duration.toFixed(1)} s. It should be ${LOOP_MIN} s at least and ${most.toFixed(1)} s at most. The bound used: ${bound}. ${m.duration < LOOP_MIN ? 'Lengthen the steps or the show.' : 'Shorten the steps, the crease-and-unfold pairs first, or the show.'}`);
+  }
   const last = m.steps.map((s, k) => (s.phase === 'outro' ? -1 : k)).filter((k) => k >= 0).pop() ?? 0;
   const end = frameAt(m, player, last, 0.999);
   const b = screenBox(m, end);
@@ -131,11 +259,13 @@ export function check(make: () => Folded): Report {
   const across = Math.max(w, h);
   const grow = across < 1.8 || across > 2.4 ? 2.1 / across : 1;
   const off = Math.hypot(cx, cy) > 0.05 || grow !== 1;
-  const fix = [
-    grow !== 1 ? `s: ${(end.pose.s * grow).toFixed(2)}` : '',
-    off ? `tx: ${n2(grow * (end.pose.tx - cx))}, ty: ${n2(grow * (end.pose.ty - cy))}` : '',
-  ].filter(Boolean).join(', ');
-  notes.push(`SIZE  finished, the model is ${w.toFixed(2)} wide and ${h.toFixed(2)} tall on screen, centred at (${cx.toFixed(2)}, ${cy.toFixed(2)}), in a frame 3.2 across. The larger of the two should be 1.8 to 2.4, and the centre near (0, 0).${fix ? ` To get there, the pose it ends in wants { ${fix} } (it has s: ${end.pose.s.toFixed(2)}, tx: ${n2(end.pose.tx)}, ty: ${n2(end.pose.ty)}).` : ''}`);
+  const setter = m.steps.map((s, k) => (k <= last && s.pose && ['s', 'tx', 'ty'].some((key) => key in s.pose!) ? k : -1)).filter((k) => k >= 0).pop();
+  const where = setter === undefined ? 'No step sets s, tx or ty, so they come from new Folder(pose); write them there, or in a step\'s pose.' : `The last step to set any of them is step ${setter} "${m.steps[setter].label}"; write them in its pose, or in a later step's.`;
+  const now = `It ends with s: ${end.pose.s.toFixed(2)}, tx: ${n2(end.pose.tx)}, ty: ${n2(end.pose.ty)} now.`;
+  let fix = '';
+  if (grow !== 1) fix = ` To get there, set s to ${(end.pose.s * grow).toFixed(2)}, tx to ${n2(grow * (end.pose.tx - cx))} and ty to ${n2(grow * (end.pose.ty - cy))} in the pose it ends in. These are the values to write, not amounts to add, and the tx and ty are for that s: a different s needs different ones. ${now} ${where}`;
+  else if (off) fix = ` To get there, set tx to ${n2(end.pose.tx - cx)} and ty to ${n2(end.pose.ty - cy)} in the pose it ends in, and keep s at ${end.pose.s.toFixed(2)}. These are the values to write, not amounts to add. ${now} ${where}`;
+  notes.push(`SIZE  finished, the model is ${w.toFixed(2)} wide and ${h.toFixed(2)} tall on screen, centred at (${cx.toFixed(2)}, ${cy.toFixed(2)}), in a frame 3.2 across. The larger of the two should be 1.8 to 2.4, and the centre near (0, 0).${fix}`);
 
   out.push('');
   if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p));
@@ -211,12 +341,92 @@ export function stack(make: () => Folded, o: { step: string; x: number; y: numbe
   return { ok: true, text: out.join('\n') };
 }
 
-/** Step names and timings, for the renderer, and the steps it was asked to find. */
+/** Whether a sheet point lies in a face (outline included), and whether it lies on the outline. */
+function onFace(poly: P2[], q: P2): { inside: boolean; edge: boolean } {
+  let edge = false, inside = true;
+  const c = ccw(poly);
+  for (let i = 0; i < c.length; i++) {
+    const a = c[i], b = c[(i + 1) % c.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const d = ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / len;   // > 0: inside this side
+    if (d < -1e-6) inside = false;
+    else if (d < 1e-6) {
+      const t = ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (len * len);
+      if (t > -1e-6 && t < 1 + 1e-6) edge = true;
+    }
+  }
+  return { inside, edge: inside && edge };
+}
+
+/** Whether q lies on the segment a to b. */
+function onSegment(a: P2, b: P2, q: P2): boolean {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const t = ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (len * len);
+  return t > -1e-6 && t < 1 + 1e-6 && Math.abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / len < 1e-6;
+}
+
+/** Sheet points to their place in the model at the end of a step: the face, the model position, the screen position, the layer. */
+export function where(make: () => Folded, o: { step: string; points: P2[]; at?: number }): Report {
+  const m = built(make);
+  const player = new Player(m);
+  const k = findStep(m, o.step);
+  const u = o.at ?? 0.999;
+  const fr = frameAt(m, player, k, u);
+  const M = poseMatrix(fr.pose);
+  const D = defaultCamera.distance;
+  const out = [`Step ${k} "${m.steps[k].label}" at ${Math.round(u * 100)}%. Model x, y, z are the model's own space, z with the layer height; screen x, y are the loader's frame, ${-VIEW} to ${VIEW}, y up.`];
+  const place = (f: number, q: P2) => {
+    const L = fr.lift;
+    const p = apply(fr.T[f], q[0], q[1], 0);
+    const mp: Vec3 = [p[0] + L[3 * f], p[1] + L[3 * f + 1], p[2] + L[3 * f + 2]];
+    const w = apply(mul(M, translate(L[3 * f], L[3 * f + 1], L[3 * f + 2])), p[0], p[1], p[2]);
+    const kk = D / (D - w[2]);
+    const T = fr.T[f];
+    const facing = isFlat(T) ? (T[10] > 0 ? 'facing up' : 'facing down') : 'tilted';
+    return { mp, sc: [w[0] * kk, w[1] * kk] as P2, text: `face ${f}: model (${n3(mp[0])}, ${n3(mp[1])}, ${n3(mp[2])}), screen (${n2(w[0] * kk)}, ${n2(w[1] * kk)}), layer ${Math.round(fr.z[f] / LAYER)}, ${facing}` };
+  };
+  for (const q of o.points) {
+    const head = `Sheet ${pt(q)}`;
+    const hits = m.faces.map((poly, f) => ({ f, ...onFace(poly.map((v) => m.verts[v]), q) })).filter((h) => h.inside);
+    if (!hits.length) { out.push(`${head}: off the sheet. No face covers it.`); continue; }
+    // On the sheet's own edge: on an edge of the finished model's faces that only one face has.
+    const rim = m.edges.some((e) => e.faces.length === 1 && hits.some((h) => h.f === e.faces[0]) && onSegment(m.verts[e.a], m.verts[e.b], q));
+    const edge = rim ? 'on the edge of the sheet, ' : '';
+    if (hits.length === 1) {
+      out.push(`${head}: ${edge}on ${place(hits[0].f, q).text}.`);
+      continue;
+    }
+    // On a line between faces: a crease if they lie differently now, else one piece of paper here.
+    const fs = hits.map((h) => h.f);
+    const groups: number[][] = [];
+    // Faces lie as one where they turn the same way, within a fraction of a degree (a step's end is drawn at 99.9%).
+    const same = (f: number, g: number) => { const A = fr.T[f], B = fr.T[g]; return A[0] * B[0] + A[4] * B[4] + A[8] * B[8] > 1 - 1e-4 && A[2] * B[2] + A[6] * B[6] + A[10] * B[10] > 1 - 1e-4; };
+    for (const f of fs) {
+      const g = groups.find((x) => same(x[0], f));
+      if (g) g.push(f); else groups.push([f]);
+    }
+    if (groups.length === 1) {
+      const lines = m.edges.filter((e) => e.faces.length === 2 && fs.includes(e.faces[0]) && fs.includes(e.faces[1]) && onSegment(m.verts[e.a], m.verts[e.b], q));
+      const made = lines.some((e) => e.born <= k);
+      out.push(`${head}: ${edge}on a line between faces ${fs.join(', ')} that lies flat at this step (${made ? 'a crease made earlier and lying open' : 'a line a later step folds or cuts'}), so one piece of paper here: ${place(fs[0], q).text}.`);
+      continue;
+    }
+    const where = groups.map((g) => place(g[0], q));
+    const apart = Math.max(...where.map((w) => Math.hypot(w.mp[0] - where[0].mp[0], w.mp[1] - where[0].mp[1])));
+    out.push(`${head}: ${edge}on a crease${groups.length > 2 ? ', where creases meet' : ''}, between ${groups.map((g) => `face${g.length > 1 ? 's' : ''} ${g.join(', ')}`).join(' and ')}.${apart > 2e-3 ? ` The faces are ${apart.toFixed(3)} apart here: the crease has come open.` : ''}`);
+    for (const w of where) out.push(`  ${w.text}`);
+  }
+  out.push('', 'Layer 0 is the bottom of the stack. "facing up" means the side that began toward +z still faces +z.');
+  return { ok: true, text: out.join('\n') };
+}
+
+/** Step names and timings, for the renderer, the diagram steps left out, and the steps it was asked to find. */
 export function outline(make: () => Folded, o?: { find?: string[] }) {
   const m = built(make);
   return {
     steps: m.steps.map((s, k) => ({ k, label: s.label, diagram: s.diagram, start: m.starts[k], duration: s.duration, phase: s.phase ?? '' })),
     duration: m.duration,
+    leftOut: m.leftOut ?? {},
     found: (o?.find ?? []).map((w) => findStep(m, w)),
   };
 }

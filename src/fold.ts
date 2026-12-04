@@ -99,7 +99,12 @@ export interface Folded {
   faceEdges: number[][];
   /** The sheet starts coloured side down: the side facing the viewer at the start is the back. */
   colourDown?: boolean;
+  /** Diagram steps the model leaves out on purpose, by diagram number, each with the reason. */
+  leftOut?: LeftOut;
 }
+
+/** Diagram steps a model leaves out on purpose: diagram number to the reason, e.g. `{ 2: 'a pinch, only a reference point' }`. */
+export type LeftOut = Record<number, string>;
 
 export interface FaceInfo {
   /** Centroid on the flat sheet. */
@@ -228,8 +233,9 @@ export class Folder {
   /**
    * `colourDown` for models folded the way real ones are from coloured paper: the sheet starts
    * white side up, and the folds bring the colour out.
+   * `leftOut` names the diagram steps the model leaves out on purpose, and why.
    */
-  compile(opts: { colourDown?: boolean } = {}): Folded {
+  compile(opts: { colourDown?: boolean; leftOut?: LeftOut } = {}): Folded {
     const verts: P2[] = [];
     const index = new Map<string, number>();
     const vid = (p: P2) => {
@@ -299,6 +305,7 @@ export class Folder {
     return {
       steps: this.steps, starts, duration: t, content: [c0, c1], pose: this.pose,
       verts, faces, tracks: this.faces.map((f) => f.hist), edges, faceEdges, colourDown: opts.colourDown,
+      ...(opts.leftOut ? { leftOut: opts.leftOut } : {}),
     };
   }
 }

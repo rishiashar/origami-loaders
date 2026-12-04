@@ -1,38 +1,62 @@
 #!/usr/bin/env node
 // The model writer's bench: fetch the diagram, then check, see and inspect a model beside it while you write it.
 //
-//   node scripts/fold.mjs diagram <url> --out <dir>              the diagram's steps, text and pictures, off its page
+//   node scripts/fold.mjs diagram <url> --out <dir>              the diagram's steps, text, pictures and videos, off its page
 //   node scripts/fold.mjs check  <model.ts>                      steps, the fold check, and what it found
 //   node scripts/fold.mjs render <model.ts> [options]            pictures of every step, to look at
 //   node scripts/fold.mjs dump   <model.ts> <step> [--at 0.5]    every face at one moment
-//   node scripts/fold.mjs stack  <model.ts> <step> <x,y>         the layers under one point, top first
-//   node scripts/fold.mjs new    <path/name.ts>                  a starting file
+//   node scripts/fold.mjs stack  <model.ts> <step> <x,y>         the layers under one point of the model, top first
+//   node scripts/fold.mjs where  <model.ts> <step> <x,y> ...     where points of the sheet are in the model
+//   node scripts/fold.mjs new    <path/name.ts> [--diamond] [--white-up]    a starting file
+//   node scripts/fold.mjs measure <picture> row|col <n> [--dark 80]         the dark runs along one row or column
+//   node scripts/fold.mjs zoom   <picture> [--box x,y,w,h] [--scale k] [--out <file>]   an enlarged crop with a pixel ruler
 //
-// The working loop: diagram once, then for each step check, and render --out <dir> --beside <diagram dir>.
+// The working loop: diagram once, then for each step check, and render --out <dir> --beside <diagram dir> --step <N>.
 //
 // <model.ts> exports a function that returns `F.compile()` (default export, or one named build…),
 // and imports the engine from 'origami-loaders', as a model outside this repo would.
-// <step> is a step's index, its whole label, or the start of its label if no other step starts the same way.
+// <step> is a step's number in check's list, its whole label, or the start of its label if no other step starts the
+// same way. Labels repeat ("Turn over"): then give the number.
 // --at is a fraction of the step, 0 to 1 (default 0.999).
 // check also type-checks the model file, because a misspelt option is ignored when the model runs.
+// A model names the diagram steps it leaves out on purpose in F.compile({ leftOut: { 2: 'why' } }): check lists them,
+// and --beside shows them as left out, not missing.
 //
 // render options:
 //   --out <dir>            where the pictures go (default: out/ beside the model)
 //   --beside <dir>         also beside.png: each diagram step's picture, its result and the model's frame, one row
 //                          a step (<dir> is what `diagram` wrote; a long model wraps into beside-1.png, beside-2.png ...)
-//   --step "Label@0.5"     also draw this moment of a step (repeat for more)
+//   --beside <dir> --step <N>    instead, beside-step-NN.png for diagram step N alone, large: its words, each of its
+//                          pictures and its result, and the model at the end of every step that carries N, in order.
+//                          Repeat --step for more. With --beside, --step takes diagram step numbers only.
+//   --step "Label@0.5"     (without --beside) also draw this moment of a step on sheet.png (repeat for more)
 //   --strip "Label"        one step as a row of frames, start to end (--frames 8); repeat for more steps
 //   --big "Label@0.999"    one moment, large; repeat for more
-//                          With --strip or --big only those pictures are drawn. Without them: sheet.png, every
-//                          step's end side by side, and final.png, the finished model large.
+//                          With --strip, --big or --beside --step, only those pictures are drawn. Without them:
+//                          sheet.png, every step's end side by side, and final.png, the finished model large.
+//                          --step, --strip and --big take a step's number in check's list as well as its label.
 //   --look paper|ink|graphite|blueprint    --front "#E4685A"    --size 260    --cols 6
+//
+// where prints, for each sheet point at the end of the step (or --at): the face it is on, its place in the model
+// (x, y, z) and on screen, its layer and which way it faces. On a crease it names the faces on both sides; it also
+// says when the point is on the sheet's edge or off the sheet.
+//
+// measure lays the picture on white, takes each pixel's grey (0 black, 255 white, as Pillow's convert('L')) and
+// prints the runs darker than --dark along row y = n or column x = n. zoom writes <picture>-zoom-x-y-w-h.png beside
+// the picture (or --out): the box enlarged with square pixels, a ruler in the picture's own pixels on every edge.
+//
+// new writes a model for the square, coloured side up; --diamond starts from the diamond with corners (0, ±1) and
+// (±1, 0), and --white-up compiles with { colourDown: true }. Its diagram numbers are 0, which check refuses until
+// each is set from the diagram.
 //
 // diagram fetches the page with curl (through the session's proxy) and writes into <dir>: steps.md (each step's
 // number, text and pictures; the credit and URL at the top), steps.json (the same, for --beside), step-01.png ...
-// (the diagram pictures), photo-01.jpg ... (photos, where the page has them), finished.png and finished-photo.*,
+// (the diagram pictures), photo-01.jpg ... (photos, where the page has them), video-01.mp4 ... (a step's video) with
+// video-01.png (12 frames from it, evenly spaced and numbered; needs ffmpeg), finished.png and finished-photo.*,
 // diagram.png (every step picture on one sheet) and page.html. It reads origami.me's step blocks, or any page whose
-// steps are "Step N" headings; on a page with neither it guesses from "Step N" in the text and says so. <dir> must be outside the repository: the pictures and
-// words are the site's, not ours to commit.
+// steps are "Step N" headings; on a page with neither it guesses from "Step N" in the text and says so. When the site
+// answers with a bot check, it waits 15, 30 and 60 s, trying again after each, before it gives up. <dir> must be
+// outside the repository: the pictures, videos and words are the site's, not ours to commit.
 import { build } from 'esbuild';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
@@ -144,15 +168,19 @@ async function render(file, args) {
   };
   const strips = flags(args, '--strip').map((t) => spec(t));
   const bigs = flags(args, '--big').map((t) => spec(t));
-  const extra = flags(args, '--step').map((t) => spec(t, 0.5));
+  // With --beside, --step names a diagram step to draw as one row; without it, a moment of the model to add to sheet.png.
+  const rows = dir ? flags(args, '--step') : [];
+  for (const t of rows) if (!/^\d+$/.test(t ?? '')) fail(`With --beside, --step takes the number of a step on the diagram, for example --step 8, not "${t}". To draw a moment of the model, use --big "Label@0.5" or --strip.`);
+  const extra = dir ? [] : flags(args, '--step').map((t) => spec(t, 0.5));
   const asked = [...strips, ...bigs, ...extra];
-  if (asked.some((a) => a.label === undefined)) fail('--strip, --big and --step each take a step: its index or the start of its label.');
+  if (asked.some((a) => a.label === undefined)) fail('--strip, --big and --step each take a step: its number in check\'s list, or its label (or the start of it).');
 
   const b = await bench(file);
-  let steps;
+  let steps, leftOut;
   try {
     const o = b.run('outline', { find: asked.map((a) => a.label) });
     steps = o.steps;
+    leftOut = o.leftOut;
     asked.forEach((a, i) => { a.k = o.found[i]; });
   } catch (e) { b.done(); fail(failed(e)); }
   b.done();
@@ -211,7 +239,7 @@ async function render(file, args) {
     writeFileSync(path, (await shoot(720, [m], false))[0]);
     said(path, m.k);
   }
-  if (!strips.length && !bigs.length) {
+  if (!strips.length && !bigs.length && !rows.length) {
     const all = [...steps.map((s) => ({ k: s.k, u: 0.999 })), ...extra];
     const path = join(out, 'sheet.png');
     await sheet(await shoot(size, all, true), size, cols, path);
@@ -220,40 +248,49 @@ async function render(file, args) {
     writeFileSync(join(out, 'final.png'), (await shoot(720, [{ k: last.k, u: 0.999 }], false))[0]);
     console.log(join(out, 'final.png'));
   } else {
-    console.log('Only the pictures asked for were drawn. sheet.png and final.png come from a render with no --strip and no --big.');
+    console.log('Only the pictures asked for were drawn. sheet.png and final.png come from a render with no --strip, --big or --step.');
   }
-  if (dir) await beside(browser, steps, shoot, dir, out);
+  if (dir && rows.length) for (const n of rows) await besideStep(browser, steps, leftOut, shoot, dir, out, Number(n));
+  else if (dir) await beside(browser, steps, leftOut, shoot, dir, out);
   await browser.close();
 }
 
 /** Diagram steps to a picture, a few rows each, so every picture stays readable at about 1600 px wide. */
 const BESIDE_ROWS = 4;
 
+/** Each diagram step with the model steps that carry its number, and the picture of its result (the next step's). */
+function besideRows(d, steps) {
+  const own = steps.filter((s) => s.phase !== 'outro');
+  return d.steps.map((ds, i) => {
+    const mine = own.filter((s) => s.diagram === ds.n);
+    const result = d.steps[i + 1]?.drawings[0] ?? d.finished?.drawings[0];
+    return { ds, mine, at: mine[mine.length - 1], result, resultName: d.steps[i + 1] ? `step ${d.steps[i + 1].n}` : 'finished' };
+  });
+}
+const besideImg = (src, h) => `<img src="${src}" style="width:100%;height:${h}px;object-fit:contain;display:block">`;
+/** A model cell with no model in it: in red when the step is missing, in grey when the model leaves it out on purpose. */
+const besideEmpty = (h, why, quiet) => `<div style="height:${h}px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 16px;box-sizing:border-box;color:${quiet ? '#777' : '#a33'};font-size:22px">${esc(why)}</div>`;
+const besideCell = (cap, body, bg = '#fff') => `<div style="background:${bg}"><div style="padding:6px 8px;font-size:15px;color:#555;height:20px;white-space:nowrap;overflow:hidden">${cap}</div>${body}</div>`;
+
 /**
  * beside.png: one row per diagram step. The diagram's picture of the step (the fold to make), its next picture
  * (the result), and the model at the end of the last step that names that diagram step. Outro steps are left
  * out: the model has faded away by their end.
  */
-async function beside(browser, steps, shoot, dir, out) {
+async function beside(browser, steps, leftOut, shoot, dir, out) {
   const d = JSON.parse(readFileSync(join(dir, 'steps.json'), 'utf8'));
-  const own = steps.filter((s) => s.phase !== 'outro');
-  const rows = d.steps.map((ds, i) => {
-    const mine = own.filter((s) => s.diagram === ds.n);
-    const result = d.steps[i + 1]?.drawings[0] ?? d.finished?.drawings[0];
-    return { ds, mine, at: mine[mine.length - 1], result, resultName: d.steps[i + 1] ? `step ${d.steps[i + 1].n}` : 'finished' };
-  });
+  const rows = besideRows(d, steps);
   const px = 400;
   const shots = await shoot(px, rows.filter((r) => r.at).map((r) => ({ k: r.at.k, u: 0.999 })), false);
   rows.filter((r) => r.at).forEach((r, i) => { r.shot = shots[i]; });
 
-  const img = (src) => `<img src="${src}" style="width:100%;height:${px}px;object-fit:contain;display:block">`;
-  const empty = (why) => `<div style="height:${px}px;display:flex;align-items:center;justify-content:center;color:#a33;font-size:22px">${why}</div>`;
-  const cell = (cap, body, bg = '#fff') => `<div style="background:${bg}"><div style="padding:6px 8px;font-size:15px;color:#555;height:20px;white-space:nowrap;overflow:hidden">${cap}</div>${body}</div>`;
+  const img = (src) => besideImg(src, px);
+  const model = (r) => r.shot ? img(`data:image/png;base64,${r.shot.toString('base64')}`) : leftOut[r.ds.n] ? besideEmpty(px, `left out: ${leftOut[r.ds.n]}`, true) : besideEmpty(px, 'not in the model');
   const row = (r) => `<div style="display:grid;grid-template-columns:250px repeat(3,${px}px);gap:4px">
     <div style="background:#fff;padding:10px;font-size:14px;line-height:1.35;overflow:hidden;max-height:${px + 32}px"><div style="font:bold 26px system-ui,sans-serif">Step ${r.ds.n}</div>${esc(cut(r.ds.text.join(' '), 420))}</div>
-    ${cell(`Step ${r.ds.n}: the fold`, r.ds.drawings.length ? `<div style="display:flex">${r.ds.drawings.map((f) => `<div style="flex:1">${img(dataUri(join(dir, f)))}</div>`).join('')}</div>` : empty('no picture'))}
-    ${cell(`Its result (${r.resultName})`, r.result ? img(dataUri(join(dir, r.result))) : empty('no picture'))}
-    ${cell(r.at ? esc(`Model ${r.mine.map((s) => s.k).join(', ')}: ${r.at.label}`) : 'The model', r.shot ? img(`data:image/png;base64,${r.shot.toString('base64')}`) : empty('not in the model'), '#f4f2ec')}
+    ${besideCell(`Step ${r.ds.n}: the fold`, r.ds.drawings.length ? `<div style="display:flex">${r.ds.drawings.map((f) => `<div style="flex:1">${img(dataUri(join(dir, f)))}</div>`).join('')}</div>` : besideEmpty(px, 'no picture'))}
+    ${besideCell(`Its result (${r.resultName})`, r.result ? img(dataUri(join(dir, r.result))) : besideEmpty(px, 'no picture'))}
+    ${besideCell(r.at ? esc(`Model ${r.mine.map((s) => s.k).join(', ')}: ${r.at.label}`) : 'The model', model(r), '#f4f2ec')}
   </div>`;
   const head = `<div style="display:grid;grid-template-columns:250px repeat(3,${px}px);gap:4px;font:bold 16px system-ui,sans-serif;padding:4px 0">
     <div>${esc(cut(d.title, 70))}</div><div>The diagram: the fold to make</div><div>The diagram: its result</div><div>The model, at the end of its step</div></div>`;
@@ -267,15 +304,50 @@ async function beside(browser, steps, shoot, dir, out) {
     await page.evaluate(() => Promise.all([...document.images].map((im) => im.decode().catch(() => {}))));
     const path = join(out, pages.length > 1 ? `beside-${i + 1}.png` : 'beside.png');
     await page.screenshot({ path, fullPage: true });
-    console.log(path);
+    console.log(`${path}    diagram steps ${part.map((r) => r.ds.n).join(', ')}`);
   }
   await page.close();
 
+  const own = steps.filter((s) => s.phase !== 'outro');
   const known = new Set(d.steps.map((s) => s.n));
   const stray = own.filter((s) => s.phase !== 'intro' && !known.has(s.diagram));
   if (stray.length) console.log(`Model steps whose diagram number is not a step on the page: ${stray.map((s) => `${s.k} "${s.label}" (#${s.diagram})`).join(', ')}`);
-  const missing = rows.filter((r) => !r.at).map((r) => r.ds.n);
+  const missing = rows.filter((r) => !r.at && !leftOut[r.ds.n]).map((r) => r.ds.n);
   if (missing.length) console.log(`Diagram steps not in the model: ${missing.join(', ')}`);
+  const left = rows.filter((r) => !r.at && leftOut[r.ds.n]).map((r) => `${r.ds.n} (${leftOut[r.ds.n]})`);
+  if (left.length) console.log(`Diagram steps left out on purpose: ${left.join(', ')}`);
+  console.log('To see one diagram step large: --beside <dir> --step <its number>.');
+}
+
+/**
+ * beside-step-NN.png: one diagram step, large enough to read alone. Its words across the top; then each of its
+ * pictures and its result, one to a cell; then the model at the end of every step that carries its number, in order.
+ */
+async function besideStep(browser, steps, leftOut, shoot, dir, out, n) {
+  const d = JSON.parse(readFileSync(join(dir, 'steps.json'), 'utf8'));
+  const r = besideRows(d, steps).find((x) => x.ds.n === n);
+  if (!r) fail(`Diagram step ${n} is not on the page. Its steps are ${d.steps.map((s) => s.n).join(', ')}.`);
+  const px = 460;
+  const shots = r.mine.length ? await shoot(px, r.mine.map((s) => ({ k: s.k, u: 0.999 })), false) : [];
+  const img = (src) => besideImg(src, px);
+  const pics = r.ds.drawings.map((f, i) => besideCell(`Step ${n}: the fold${r.ds.drawings.length > 1 ? ` (picture ${i + 1} of ${r.ds.drawings.length})` : ''}`, img(dataUri(join(dir, f)))));
+  if (!pics.length) pics.push(besideCell(`Step ${n}: the fold`, besideEmpty(px, 'no picture')));
+  pics.push(besideCell(`Its result (${r.resultName})`, r.result ? img(dataUri(join(dir, r.result))) : besideEmpty(px, 'no picture')));
+  const models = r.mine.map((s, i) => besideCell(esc(`Model ${s.k}: ${s.label}`), img(`data:image/png;base64,${shots[i].toString('base64')}`), '#f4f2ec'));
+  if (!models.length) models.push(besideCell('The model', leftOut[n] ? besideEmpty(px, `left out: ${leftOut[n]}`, true) : besideEmpty(px, 'not in the model'), '#f4f2ec'));
+  const line = (cells) => `<div style="display:grid;grid-template-columns:repeat(3,${px}px);gap:6px">${cells.join('')}</div>`;
+  const label = (t) => `<div style="font:bold 16px system-ui,sans-serif;padding:6px 0 0">${t}</div>`;
+  const page = await browser.newPage({ viewport: { width: 3 * px + 12 + 16, height: 100 } });
+  await page.setContent(`<body style="margin:0;padding:8px;background:#bbb;font:15px system-ui,sans-serif;color:#222;display:flex;flex-direction:column;gap:6px">
+    <div style="background:#fff;padding:10px 12px;line-height:1.4"><div style="font:bold 28px system-ui,sans-serif">Step ${n} <span style="font:14px system-ui,sans-serif;color:#666">${esc(cut(d.title, 90))}</span></div>${esc(r.ds.text.join(' '))}</div>
+    ${label('The diagram: the fold to make, and its result')}${line(pics)}
+    ${label(r.mine.length > 1 ? `The model at the end of each of its ${r.mine.length} steps for diagram step ${n}, in order` : 'The model, at the end of its step')}${line(models)}
+  </body>`);
+  await page.evaluate(() => Promise.all([...document.images].map((im) => im.decode().catch(() => {}))));
+  const path = join(out, `beside-step-${String(n).padStart(2, '0')}.png`);
+  await page.screenshot({ path, fullPage: true });
+  await page.close();
+  console.log(`${path}    diagram step ${n}: ${r.mine.length ? `model step${r.mine.length > 1 ? 's' : ''} ${r.mine.map((s) => s.k).join(', ')}` : leftOut[n] ? `left out (${leftOut[n]})` : 'not in the model'}`);
 }
 
 // ---- diagram: a diagram's steps off its page ----
@@ -283,10 +355,13 @@ async function beside(browser, steps, shoot, dir, out) {
 /** Some sites answer a script with a bot check, so curl says it is a browser. */
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
-/** Download one URL to a file with curl, which goes through the session's proxy. Resolves to an error message, or '' when it worked. */
-function curl(url, file) {
+/**
+ * Download one URL to a file with curl, which goes through the session's proxy. Resolves to an error message, or ''
+ * when it worked. `asBrowser: false` sends curl's own name: WordPress's API refuses a browser's name without a browser.
+ */
+function curl(url, file, { asBrowser = true } = {}) {
   return new Promise((done) => {
-    const p = spawn('curl', ['-sSfL', '--retry', '3', '-A', UA, '-o', file, '-w', '%{http_code}', url]);
+    const p = spawn('curl', ['-sSfL', '--retry', '3', ...(asBrowser ? ['-A', UA] : []), '-o', file, '-w', '%{http_code}', url]);
     let out = '', err = '';
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });
@@ -338,6 +413,23 @@ function pictures(html, base) {
 const isDrawing = (p) => !p.video && /diagram/i.test(p.url + ' ' + p.alt);
 
 /**
+ * Every video in a piece of a page, in order: a <video> or its <source> with a file, or a VideoPress player
+ * (an <iframe> from videopress.com/embed/<id>, whose file is looked up later).
+ */
+function videos(html, base) {
+  const out = [];
+  for (const [tag] of html.matchAll(/<(?:video|source|iframe)\b[^>]*>/gi)) {
+    const src = attr(tag, 'src') ?? attr(tag, 'data-src') ?? attr(tag, 'data-lazy-src');
+    if (!src) continue;
+    const press = src.match(/(?:videopress\.com|video\.wordpress\.com)\/embed\/(\w+)/i);
+    const url = press ? null : /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src) ? new URL(src.replace(/&amp;/g, '&'), base).href : null;
+    if (press && !out.some((v) => v.guid === press[1])) out.push({ guid: press[1], embed: new URL(src.replace(/&amp;/g, '&'), base).href });
+    else if (url && !out.some((v) => v.url === url)) out.push({ url });
+  }
+  return out;
+}
+
+/**
  * origami.me: each step is a block (a group with the class is-style-group-step, or on older pages a column with
  * the class step-container) holding a "Step N" heading, a video or photo, the diagram and paragraphs of text.
  * The block headed "... Complete" holds the finished model. Null when the page has no such blocks.
@@ -352,7 +444,7 @@ function origamiMe(html, base) {
     const head = plain(b.match(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/i)?.[1] ?? '');
     const text = [...b.matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => plain(m[2])).filter(Boolean);
     const pics = pictures(b, base);
-    const part = { name: head, text, drawings: pics.filter(isDrawing).map((p) => p.url), photos: pics.filter((p) => !isDrawing(p)).map((p) => p.url) };
+    const part = { name: head, text, drawings: pics.filter(isDrawing).map((p) => p.url), photos: pics.filter((p) => !isDrawing(p)).map((p) => p.url), videos: videos(b, base) };
     const n = head.match(/^step\s*(\d+)/i);
     if (n) steps.push({ n: Number(n[1]), ...part });
     else if (steps.length && pics.length) others.push(part);
@@ -380,7 +472,7 @@ function byHeadings(html, base) {
     const piece = body.slice(h.end, heads[i + 1]?.at ?? h.end + 20000);
     const text = [...piece.matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => plain(m[2])).filter(Boolean);
     const pics = pictures(piece, base);
-    const part = { name: h.name, text, drawings: pics.filter(isDrawing).map((p) => p.url), photos: pics.filter((p) => !isDrawing(p)).map((p) => p.url) };
+    const part = { name: h.name, text, drawings: pics.filter(isDrawing).map((p) => p.url), photos: pics.filter((p) => !isDrawing(p)).map((p) => p.url), videos: videos(piece, base) };
     if (isEnd) finished = part;
     // A page can list its steps twice (a summary first): keep the run 1, 2, 3 ... that comes with pictures.
     else if (Number(n[1]) === 1 && steps.length && !steps.some((s) => s.drawings.length + s.photos.length)) steps.splice(0, steps.length, { n: 1, ...part });
@@ -424,7 +516,7 @@ function guessSteps(html, base) {
     const lo = after ? m.end : i ? run[i - 1].end : 0, hi = after ? run[i + 1]?.at ?? body.length : m.at;
     const urls = [...new Set(imgs.filter((p) => p.at >= lo && p.at < hi).map((p) => p.url))];
     const text = plain(body.slice(m.end, run[i + 1]?.at ?? m.end + 2000).replace(/<[^>]*$/, '')).replace(/^[\s:.)-]+/, '').replace(new RegExp(`^${m.n}\\b[\\s:.)-]*`), '').slice(0, 600);
-    return { n: m.n, name: `Step ${m.n}`, text: [text], drawings: urls.slice(0, 1), photos: [] , extra: urls.slice(1) };
+    return { n: m.n, name: `Step ${m.n}`, text: [text], drawings: urls.slice(0, 1), photos: [], videos: [], extra: urls.slice(1) };
   });
   let best = null;
   for (const run of runs) for (const after of [true, false]) {
@@ -458,6 +550,49 @@ function chromiumOrFail() {
   try { return createRequire(import.meta.url)('playwright').chromium; } catch { fail('This needs Playwright (npm i -D playwright, or set NODE_PATH to a global install).'); }
 }
 
+/** Seconds to wait before each new try when a site answers with a bot check. */
+const BOT_WAITS = [15, 30, 60];
+
+/** Whether ffmpeg runs here: it makes the sheet of frames from a step's video. */
+const hasFfmpeg = () => spawnSync('ffmpeg', ['-version']).status === 0;
+
+/** The length of a video in seconds, from ffmpeg's own report. NaN if it cannot be read. */
+function videoSeconds(file) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', file], { encoding: 'utf8' });
+  const m = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(r.stderr ?? '');
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
+}
+
+/** Twelve frames from a video, evenly spaced, as PNG buffers with their times. Empty if ffmpeg could not read it. */
+function videoFrames(file, n = 12) {
+  const secs = videoSeconds(file);
+  if (!(secs > 0)) return [];
+  const dir = mkdtempSync(join(tmpdir(), 'fold-frames-'));
+  try {
+    const frames = [];
+    for (let i = 0; i < n; i++) {
+      const t = (secs * (i + 0.5)) / n;
+      const png = join(dir, `f${i}.png`);
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', t.toFixed(3), '-i', file, '-frames:v', '1', '-vf', 'scale=480:-2', png]);
+      if (r.status === 0 && existsSync(png)) frames.push({ t, png: readFileSync(png) });
+    }
+    return frames;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** A VideoPress player's video file, from WordPress's public video API. Resolves to { url } or { error }. */
+async function videoPressFile(guid, dir) {
+  const file = join(dir, `videopress-${guid}.json`);
+  const err = await curl(`https://public-api.wordpress.com/rest/v1.1/videos/${guid}`, file, { asBrowser: false });
+  if (err) return { error: err };
+  try {
+    const j = JSON.parse(readFileSync(file, 'utf8'));
+    const base = j.file_url_base?.https ?? `https://videos.files.wordpress.com/${guid}/`;
+    const name = j.files?.hd?.mp4 ?? j.files?.dvd?.mp4 ?? j.files?.std?.mp4;
+    return name ? { url: base + name } : j.original ? { url: j.original } : { error: 'the API names no mp4 file' };
+  } catch (e) { return { error: `the API's answer is not JSON (${e.message})` }; } finally { rmSync(file, { force: true }); }
+}
+
 async function diagram(url, args) {
   if (!url || !/^https?:\/\//.test(url)) fail('Which page? Give its URL, for example: node scripts/fold.mjs diagram https://origami.me/cat-face/ --out /tmp/fold-work/cat-face/diagram');
   const slug = new URL(url).pathname.split('/').filter(Boolean).pop()?.replace(/\.\w+$/, '') || 'page';
@@ -466,11 +601,21 @@ async function diagram(url, args) {
   mkdirSync(out, { recursive: true });
 
   const pageFile = join(out, 'page.html');
-  const err = await curl(url, pageFile);
-  if (err) fail(`Could not download ${url} (${err}). If the session's network blocks the host, have it allowed (CLAUDE.md); do not read a copy elsewhere.`);
-  const html = readFileSync(pageFile, 'utf8');
-  const title = plain(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '') || url;
-  if (/bot verification|captcha|just a moment/i.test(title)) fail(`The site answered with a bot check ("${title}"), not the page. Wait a minute and run the command again.`);
+  let html, title;
+  // A burst of requests gets a bot check instead of the page. It passes after a short wait, so wait and try again.
+  for (let attempt = 0; ; attempt++) {
+    const err = await curl(url, pageFile);
+    if (err) fail(`Could not download ${url} (${err}). If the session's network blocks the host, have it allowed (CLAUDE.md); do not read a copy elsewhere.`);
+    html = readFileSync(pageFile, 'utf8');
+    title = plain(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '') || url;
+    if (!/bot verification|captcha|just a moment/i.test(title)) break;
+    if (attempt === BOT_WAITS.length) {
+      console.log(`Tried ${attempt + 1} times over ${BOT_WAITS.reduce((a, b) => a + b, 0)} s.`);
+      fail(`The site answered with a bot check ("${title}"), not the page. Wait a minute and run the command again.`);
+    }
+    console.log(`The site answered with a bot check ("${title}"), not the page. Waiting ${BOT_WAITS[attempt]} s, then trying again (${attempt + 1} of ${BOT_WAITS.length}).`);
+    await new Promise((done) => setTimeout(done, BOT_WAITS[attempt] * 1000));
+  }
 
   const found = origamiMe(html, url) ?? byHeadings(html, url) ?? guessSteps(html, url);
   if (!found) fail(`Found no steps on ${url}: no step blocks, no "Step N" headings and no "Step N" in its text. The page is at ${pageFile}; read it by hand (diagrams.md, "Reading a page the command cannot").`);
@@ -490,7 +635,28 @@ async function diagram(url, args) {
     finished.drawings = finished.drawings.slice(0, 1).map((u) => want(u, `finished${extname(new URL(u).pathname).toLowerCase()}`));
     finished.photos = finished.photos.slice(0, 1).map((u) => want(u, `finished-photo${extname(new URL(u).pathname).toLowerCase()}`));
   }
-  for (const f of readdirSync(out)) if (/^(step-|photo-|finished|beside)/.test(f)) rmSync(join(out, f));
+  // Videos: each belongs to the step whose block or heading it is under. A player is looked up for its file first.
+  // Any other video on the page is kept too, as video-other-N.mp4.
+  const owned = [...steps, finished].filter(Boolean).flatMap((p) => p.videos ?? []);
+  const key = (v) => v.url ?? v.guid;
+  const others = videos(html.replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, ' '), url).filter((v) => !owned.some((o) => key(o) === key(v)));
+  const videoParts = [...steps.map((s) => ({ part: s, base: `video-${pad(s.n)}` })), ...(finished ? [{ part: finished, base: 'video-finished' }] : []), { part: { videos: others }, base: 'video-other-' }];
+  for (const { part, base } of videoParts) {
+    const list = [];
+    for (const [i, v] of (part.videos ?? []).entries()) {
+      let src = v.url;
+      if (!src) {
+        const r = await videoPressFile(v.guid, out);
+        if (r.error) { failed.push(`the video in ${v.embed}: its file could not be looked up (${r.error})`); continue; }
+        src = r.url;
+      }
+      const name = base.endsWith('-') ? `${base}${i + 1}` : `${base}${i ? String.fromCharCode(97 + i) : ''}`;
+      list.push({ file: want(src, `${name}${extname(new URL(src).pathname).toLowerCase() || '.mp4'}`), frames: null, url: src });
+    }
+    part.videos = list;
+  }
+  const otherVideos = videoParts[videoParts.length - 1].part.videos;
+  for (const f of readdirSync(out)) if (/^(step-|photo-|finished|beside|video-)/.test(f)) rmSync(join(out, f));
   const queue = [...jobs];
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let j; (j = queue.shift());) {
@@ -499,7 +665,8 @@ async function diagram(url, args) {
     }
   }));
   const ok = (name) => !jobs.find((j) => j.name === name)?.failed;
-  for (const part of [...steps, finished].filter(Boolean)) { part.drawings = part.drawings.filter(ok); part.photos = part.photos.filter(ok); }
+  for (const part of [...steps, finished].filter(Boolean)) { part.drawings = part.drawings.filter(ok); part.photos = part.photos.filter(ok); part.videos = part.videos.filter((v) => ok(v.file)); }
+  const allVideos = [...[...steps, finished].filter(Boolean).flatMap((p) => p.videos), ...otherVideos.filter((v) => ok(v.file))];
 
   // Diagram pictures become PNG (some sites draw in JPEG or GIF), and all of them go on one sheet.
   const chromium = chromiumOrFail();
@@ -522,54 +689,181 @@ async function diagram(url, args) {
   await page.setContent(`<body style="margin:0;padding:8px;background:#ccc;font:bold 22px system-ui,sans-serif;display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${tiles.map((t) => `<figure style="margin:0;background:#fff;padding:6px"><figcaption style="padding:2px 4px">${esc(t.cap)}</figcaption><img src="${dataUri(join(out, t.d))}" style="width:100%;aspect-ratio:1;object-fit:contain"></figure>`).join('')}</body>`);
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
   await page.screenshot({ path: join(out, 'diagram.png'), fullPage: true });
+
+  // Each video as one sheet of numbered frames, evenly spaced through it, beside its mp4.
+  const ffmpeg = allVideos.length && hasFfmpeg();
+  if (ffmpeg) {
+    for (const v of allVideos) {
+      const frames = videoFrames(join(out, v.file));
+      if (!frames.length) { failed.push(`${v.file}: ffmpeg could not read frames from it`); continue; }
+      await page.setViewportSize({ width: 1600, height: 200 });
+      await page.setContent(`<body style="margin:0;padding:8px;background:#ccc;font:bold 20px system-ui,sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${frames.map((f, i) => `<figure style="margin:0;background:#fff;padding:4px"><figcaption style="padding:2px 4px">${i + 1} <span style="font-weight:normal;color:#555">at ${f.t.toFixed(1)} s</span></figcaption><img src="data:image/png;base64,${f.png.toString('base64')}" style="width:100%;display:block"></figure>`).join('')}</body>`);
+      await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
+      v.frames = v.file.replace(/\.\w+$/, '.png');
+      await page.screenshot({ path: join(out, v.frames), fullPage: true });
+    }
+  }
   await browser.close();
+  for (const v of allVideos) delete v.url;
 
   const who = credit(html);
-  const record = { url, title, credit: who, how, guessed, steps, finished };
+  const record = { url, title, credit: who, how, guessed, steps, finished, ...(otherVideos.length ? { otherVideos } : {}) };
+  const videoNote = (vs) => (vs?.length ? `. Video: ${vs.map((v) => `${v.file} (${v.frames ? `frames: ${v.frames}` : 'no sheet of frames'})`).join(', ')}` : '');
   writeFileSync(join(out, 'steps.json'), JSON.stringify(record, null, 2));
   const md = [`# ${title}`, '', `URL: ${url}`, `Credit: ${who}`, `Read with: ${how}`, '',
-    ...steps.flatMap((s) => [`## Step ${s.n}`, '', `Diagram: ${s.drawings.join(', ') || 'none'}${s.photos.length ? `. Photo: ${s.photos.join(', ')}` : ''}`, '', ...s.text.flatMap((t) => [t, ''])]),
-    ...(finished ? ['## Finished', '', `Diagram: ${finished.drawings.join(', ') || 'none'}${finished.photos.length ? `. Photo: ${finished.photos.join(', ')}` : ''}`, '', ...finished.text.flatMap((t) => [t, ''])] : []),
+    ...steps.flatMap((s) => [`## Step ${s.n}`, '', `Diagram: ${s.drawings.join(', ') || 'none'}${s.photos.length ? `. Photo: ${s.photos.join(', ')}` : ''}${videoNote(s.videos)}`, '', ...s.text.flatMap((t) => [t, ''])]),
+    ...(finished ? ['## Finished', '', `Diagram: ${finished.drawings.join(', ') || 'none'}${finished.photos.length ? `. Photo: ${finished.photos.join(', ')}` : ''}${videoNote(finished.videos)}`, '', ...finished.text.flatMap((t) => [t, ''])] : []),
+    ...(otherVideos.length ? ['## Videos not under any step', '', ...otherVideos.map((v) => `- ${v.file} (${v.frames ? `frames: ${v.frames}` : 'no sheet of frames'})`), ''] : []),
     ...(failed.length ? ['## Downloads that failed', '', ...failed.map((f) => `- ${f}`), ''] : [])];
   writeFileSync(join(out, 'steps.md'), md.join('\n'));
 
   console.log(`${title}\n${url}\nCredit: ${who}\n`);
   if (guessed) console.log(`GUESSED. The page has no step blocks and no "Step N" headings, so the steps were ${how}. Check every step's text and picture against the page: a picture can belong to the step before or after.\n`);
-  for (const s of steps) console.log(`  ${`Step ${s.n}`.padEnd(8)} ${(s.drawings.join(' ') || 'NO DIAGRAM').padEnd(22)} ${(s.photos.join(' ') || '').padEnd(16)} ${cut(s.text.join(' '), 90)}`);
+  for (const s of steps) console.log(`  ${`Step ${s.n}`.padEnd(8)} ${(s.drawings.join(' ') || 'NO DIAGRAM').padEnd(22)} ${([...s.photos, ...s.videos.map((v) => v.file)].join(' ') || '').padEnd(16)} ${cut(s.text.join(' '), 90)}`);
   if (finished) console.log(`  ${'Finished'.padEnd(8)} ${(finished.drawings.join(' ') || 'NO DIAGRAM').padEnd(22)} ${(finished.photos.join(' ') || '').padEnd(16)}`);
   else console.log('  No picture of the finished model found on the page.');
   const gaps = steps.filter((s, i) => s.n !== i + 1).map((s) => s.n);
   if (gaps.length) console.log(`\nThe step numbers do not run 1, 2, 3 ... (${steps.map((s) => s.n).join(', ')}). Look at the page.`);
   if (next) console.log(`\nThe page links to a next page (${new URL(next[1] ?? next[2], url).href}). Its steps are not here: run the command on it too, with another --out.`);
+  if (allVideos.length) {
+    console.log(`\nVideos: ${[...steps.flatMap((s) => s.videos.map((v) => `step ${s.n}: ${v.file}`)), ...(finished?.videos ?? []).map((v) => `finished: ${v.file}`), ...otherVideos.map((v) => `not under any step: ${v.file}`)].join(', ')}.`);
+    console.log(ffmpeg ? 'Each has a sheet of 12 numbered frames, evenly spaced through it, with the same name and .png.' : 'ffmpeg is not installed, so there are no sheets of frames: the mp4 files are kept. Install ffmpeg and run the command again for them.');
+  }
   if (failed.length) console.log(`\n${failed.length} download${failed.length > 1 ? 's' : ''} failed:\n${failed.map((f) => '  ' + f).join('\n')}`);
-  console.log(`\nWrote ${out}: steps.md, steps.json, diagram.png (every step on one sheet), ${steps.reduce((a, s) => a + s.drawings.length, 0)} step pictures, ${steps.reduce((a, s) => a + s.photos.length, 0)} photos, page.html.`);
+  console.log(`\nWrote ${out}: steps.md, steps.json, diagram.png (every step on one sheet), ${steps.reduce((a, s) => a + s.drawings.length, 0)} step pictures, ${steps.reduce((a, s) => a + s.photos.length, 0)} photos, ${allVideos.length} video${allVideos.length === 1 ? '' : 's'}, page.html.`);
   console.log(`Next: open diagram.png and steps.md, then: node scripts/fold.mjs render <model.ts> --out <dir> --beside ${out}`);
   if (failed.length || steps.some((s) => !s.drawings.length)) process.exitCode = 1;
 }
 
-const TEMPLATE = (name) => `import { Folder, type P2 } from 'origami-loaders';
+/** The starter file. Its diagram numbers are 0, which check refuses, so each one is set from the diagram. */
+const TEMPLATE = (name, o) => `import { Folder, type P2 } from 'origami-loaders';
 
 /**
  * ${name}: say what it is, where the folding sequence comes from, and what it does when finished.
  *
- * Sheet coordinates: the square [-1, 1] by [-1, 1]. Say here which corner or edge becomes what.
+ * Sheet coordinates: ${o.diamond ? 'the diamond with corners (0, ±1) and (±1, 0)' : 'the square [-1, 1] by [-1, 1]'}${o.whiteUp ? ', white side up at the start' : ''}. Say here which corner or edge becomes what.
  */
-export function build${name}() {
-  // The starting pose: tilted back a little, lifted and invisible, so the intro can bring it in.
-  const F = new Folder({ rx: -20, ty: 0.6, tz: 0.4, o: 0 });
+${o.diamond ? `const DIAMOND: P2[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
-  F.step({ diagram: 1, label: 'Start with a square', duration: 0.7, phase: 'intro', ease: 'out', pose: { ty: 0, tz: 0, o: 1 } });
+` : ''}export function build${name}() {
+  // The starting pose: tilted back a little, lifted and invisible, so the intro can bring it in.
+  const F = new Folder({ rx: -20, ty: 0.6, tz: 0.4, o: 0 }${o.diamond ? ', DIAMOND' : ''});
+
+  // Every diagram: 0 below is to be set to the number of the diagram's step that the step folds, and check
+  // refuses a 0. The diagram's step 1 may be a picture of the bare sheet or already the first fold.
+  F.step({ diagram: 0, label: 'Start with a ${o.diamond ? 'diamond' : 'square'}', duration: 0.7, phase: 'intro', ease: 'out', pose: { ty: 0, tz: 0, o: 1 } });
 
   // A fold: two points on the line, a point on the side that moves, and toward you (1) or away (-1).
-  F.step({ diagram: 2, label: 'Fold in half', duration: 0.8 }, (s) => {
+  F.step({ diagram: 0, label: 'Fold in half', duration: 0.8 }, (s) => {
     s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 });
   });
 
-  F.step({ diagram: 2, label: 'Finished', duration: 1.2 });
-  F.step({ diagram: 2, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });
-  return F.compile();
+  F.step({ diagram: 0, label: 'Finished', duration: 1.2 });
+  F.step({ diagram: 0, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });
+  return F.compile(${o.whiteUp ? '{ colourDown: true }' : ''});
 }
 `;
+
+// ---- measure and zoom: reading a diagram picture by its pixels ----
+
+/** A picture on disk, drawn onto a canvas over white in a browser page; `job` runs in the page with the canvas's context. */
+async function withPicture(file, job, arg) {
+  if (!file || !existsSync(file)) fail(`No picture at ${file ? resolve(file) : '(none given)'}.`);
+  const chromium = chromiumOrFail();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<body style="margin:0"><img id=i src="${dataUri(resolve(file))}"></body>`);
+    return await page.evaluate(job, arg);
+  } finally { await browser.close(); }
+}
+
+/** Grey of every pixel along one row or column, as Pillow's convert('L') gives it, after laying the picture on white. */
+async function measure(file, args) {
+  const axis = args[0], at = Number(args[1]);
+  if (!['row', 'col'].includes(axis) || !Number.isInteger(at)) fail('Usage: node scripts/fold.mjs measure <picture> row|col <n> [--dark 80]   row 250 scans across at y = 250; col 156 scans down at x = 156.');
+  const dark = Number(flag(args, '--dark', 80));
+  const r = await withPicture(file, async ([axis, at]) => {
+    const i = document.getElementById('i');
+    await i.decode();
+    const [w, h] = [i.naturalWidth, i.naturalHeight];
+    if (at < 0 || at >= (axis === 'row' ? h : w)) return { w, h, grey: null };
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.drawImage(i, 0, 0);
+    const d = axis === 'row' ? g.getImageData(0, at, w, 1).data : g.getImageData(at, 0, 1, h).data;
+    const grey = [];
+    for (let p = 0; p < d.length; p += 4) grey.push((d[p] * 299 + d[p + 1] * 587 + d[p + 2] * 114) / 1000);
+    return { w, h, grey };
+  }, [axis, at]);
+  if (!r.grey) fail(`${basename(file)} is ${r.w} x ${r.h} pixels: ${axis} ${at} is outside it (${axis === 'row' ? `rows 0 to ${r.h - 1}` : `columns 0 to ${r.w - 1}`}).`);
+  const runs = [];
+  r.grey.forEach((v, i) => {
+    if (v >= dark) return;
+    const last = runs[runs.length - 1];
+    if (last && last[1] === i - 1) last[1] = i; else runs.push([i, i]);
+  });
+  const along = axis === 'row' ? `across row y = ${at}, x from 0 to ${r.w - 1}` : `down column x = ${at}, y from 0 to ${r.h - 1}`;
+  console.log(`${basename(file)}, ${r.w} x ${r.h} pixels. Dark runs (grey below ${dark}, 0 is black, 255 white) ${along}:`);
+  if (!runs.length) console.log('  none');
+  for (const [a, b] of runs) console.log(`  ${String(a).padStart(5)} to ${String(b).padEnd(5)} ${b > a ? `middle ${(a + b) / 2}` : ''}`);
+  console.log(`\nA line is the middle of its run. Lines that meet at a point make a wide run: take its end, not its middle.`);
+}
+
+/** Pick a step for ruler ticks: the smallest of 1, 2, 5, 10, 20, 50 ... pixels that spans at least `min` screen pixels. */
+const nice = (min, scale) => { for (let p = 1; ; p *= 10) for (const m of [1, 2, 5]) if (p * m * scale >= min) return p * m; };
+
+/** An enlarged crop of a picture, pixels kept square, with a ruler in the picture's own pixels on every edge. */
+async function zoom(file, args) {
+  const box = flag(args, '--box');
+  const b = box ? box.split(',').map(Number) : null;
+  if (box && (b.length !== 4 || b.some((v) => !Number.isInteger(v)) || b[2] < 1 || b[3] < 1)) fail(`--box is x,y,w,h in whole pixels of the picture, for example --box 120,200,80,60, not "${box}".`);
+  const size = await withPicture(file, async () => { const i = document.getElementById('i'); await i.decode(); return [i.naturalWidth, i.naturalHeight]; });
+  const [x, y, w, h] = b ?? [0, 0, ...size];
+  if (x < 0 || y < 0 || x + w > size[0] || y + h > size[1]) fail(`--box ${x},${y},${w},${h} runs outside ${basename(file)}, which is ${size[0]} x ${size[1]} pixels.`);
+  const scale = Number(flag(args, '--scale', Math.max(1, Math.min(40, Math.floor(1200 / Math.max(w, h))))));
+  if (!(scale >= 1 && scale <= 40)) fail('--scale is how many screen pixels one picture pixel becomes, 1 to 40.');
+  const out = resolve(flag(args, '--out', join(dirname(resolve(file)), `${basename(file, extname(file))}-zoom-${x}-${y}-${w}-${h}.png`)));
+  const minor = nice(8, scale), major = nice(70, scale);
+  const png = await withPicture(file, async ([x, y, w, h, scale, minor, major]) => {
+    const i = document.getElementById('i');
+    await i.decode();
+    const M = 44;   // room for the ruler on each side
+    const c = document.createElement('canvas');
+    c.width = w * scale + 2 * M; c.height = h * scale + 2 * M;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(i, x, y, w, h, M, M, w * scale, h * scale);
+    g.strokeStyle = '#000'; g.lineWidth = 1;
+    g.strokeRect(M - 0.5, M - 0.5, w * scale + 1, h * scale + 1);
+    g.font = '12px sans-serif'; g.fillStyle = '#000';
+    // Ticks at picture pixels; a tick marks the left or top edge of its pixel. Faint lines across at the labelled ones.
+    const ticks = (from, n, along) => {
+      for (let v = Math.ceil(from / minor) * minor; v <= from + n; v += minor) {
+        const s = M + (v - from) * scale + 0.5, big = v % major === 0, len = big ? 12 : 6;
+        g.beginPath();
+        if (along === 'x') { g.moveTo(s, M - len); g.lineTo(s, M); g.moveTo(s, M + h * scale); g.lineTo(s, M + h * scale + len); }
+        else { g.moveTo(M - len, s); g.lineTo(M, s); g.moveTo(M + w * scale, s); g.lineTo(M + w * scale + len, s); }
+        g.stroke();
+        if (!big) continue;
+        g.save(); g.strokeStyle = 'rgba(220, 0, 0, 0.35)'; g.beginPath();
+        if (along === 'x') { g.moveTo(s, M); g.lineTo(s, M + h * scale); } else { g.moveTo(M, s); g.lineTo(M + w * scale, s); }
+        g.stroke(); g.restore();
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (along === 'x') { g.fillText(String(v), s, M - 22); g.fillText(String(v), s, M + h * scale + 22); }
+        else { g.fillText(String(v), M - 24, s); g.fillText(String(v), M + w * scale + 24, s); }
+      }
+    };
+    ticks(x, w, 'x');
+    ticks(y, h, 'y');
+    return c.toDataURL('image/png').split(',')[1];
+  }, [x, y, w, h, scale, minor, major]);
+  writeFileSync(out, Buffer.from(png, 'base64'));
+  console.log(`${out}\n${basename(file)} pixels ${x} to ${x + w - 1} across and ${y} to ${y + h - 1} down, each drawn ${scale} x ${scale}. The ruler counts the picture's own pixels: a small tick every ${minor}, a number and a faint red line every ${major}. A tick marks the left or top edge of its pixel.`);
+}
 
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === 'check') {
@@ -586,18 +880,25 @@ else if (cmd === 'dump') {
   const xy = (args[2] ?? '').split(',').map(Number);
   if (!args[1] || xy.length !== 2 || xy.some(Number.isNaN)) fail('Usage: node scripts/fold.mjs stack model.ts <step> <x,y>   for example: stack model.ts "Fold in half" 0.2,-0.5');
   await text('stack', modelPath(args[0]), { step: args[1], x: xy[0], y: xy[1], at: at(args) });
+} else if (cmd === 'where') {
+  const rest = args.slice(2).filter((a, i, all) => a !== '--at' && all[i - 1] !== '--at');
+  const points = rest.map((a) => a.split(',').map(Number));
+  if (!args[1] || !points.length || points.some((p) => p.length !== 2 || p.some(Number.isNaN))) fail('Usage: node scripts/fold.mjs where model.ts <step> <x,y> [<x,y> ...]   sheet points, for example: where model.ts "Fold in half" 0.5,0.5 -1,0');
+  await text('where', modelPath(args[0]), { step: args[1], points, at: at(args) });
 } else if (cmd === 'render') await render(modelPath(args[0]), args.slice(1));
+else if (cmd === 'measure') await measure(args[0], args.slice(1));
+else if (cmd === 'zoom') await zoom(args[0], args.slice(1));
 else if (cmd === 'diagram') await diagram(args[0], args.slice(1));
 else if (cmd === 'new') {
-  if (!args[0]) fail('Where? For example: node scripts/fold.mjs new evals/cup/model.ts');
+  if (!args[0] || args[0].startsWith('--')) fail('Where? For example: node scripts/fold.mjs new evals/cup/model.ts --diamond --white-up');
   const p = resolve(args[0]);
   if (existsSync(p)) fail(`${p} already exists.`);
   const base = basename(dirname(p)) === '.' || basename(p) !== 'model.ts' ? basename(p).replace(/\.[jt]s$/, '') : basename(dirname(p));
   const name = base.replace(/(^|[-_ ])(\w)/g, (_, __, c) => c.toUpperCase());
   mkdirSync(dirname(p), { recursive: true });
-  writeFileSync(p, TEMPLATE(name));
-  console.log(`${p}\nNext: node scripts/fold.mjs check ${args[0]}`);
+  writeFileSync(p, TEMPLATE(name, { diamond: args.includes('--diamond'), whiteUp: args.includes('--white-up') }));
+  console.log(`${p}\nIts diagram numbers are 0: set each from the diagram (check refuses a 0). Next: node scripts/fold.mjs check ${args[0]}`);
 } else {
-  console.log('Usage: node scripts/fold.mjs diagram <url> | check|render|dump|stack|new <model.ts> …   (see the top of scripts/fold.mjs)');
+  console.log('Usage: node scripts/fold.mjs diagram <url> | check|render|dump|stack|where|new <model.ts> … | measure|zoom <picture> …   (see the top of scripts/fold.mjs)');
   process.exitCode = cmd ? 1 : 0;
 }
