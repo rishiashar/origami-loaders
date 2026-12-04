@@ -1,0 +1,34 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 8,
+  "stepsMatching": 7,
+  "stepsHonestlyStopped": 1,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "close",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "4",
+      "what": "Horns slightly short: the tips reach about 0.72 of the half-width, against about 0.77 in the drawing",
+      "cause": "author",
+      "why": "The horn angle was measured off the drawing, which the text leaves to the folder"
+    },
+    {
+      "step": "7",
+      "what": "A thin coloured line shows along the bottom edge of the brim in the final picture (the folded edge of the tucked corner); the photo's brim edge is white",
+      "cause": "engine",
+      "why": "The folded edge of the inner corner is drawn at the brim's edge"
+    },
+    {
+      "step": "7",
+      "what": "For a moment mid-tuck, the corner tip shows above the crest",
+      "cause": "engine",
+      "why": "The tilted view projects the upright corner above the paper; this is the documented tuck behaviour"
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [],
+  "score": 9,
+  "ownerWouldAccept": true,
+  "verdict": "Steps 1 to 7 are each folded with a real fold or tuck, in the diagram's order, on the layers the text names. Each matches the next diagram picture in outline, colour and proportion, and stack confirms the tucked corner ends inside the pocket. Step 8, which only opens the model into 3D, is left out honestly as rule 8 allows, and final.png matches the photo apart from that. The verdict is in /home/user/origami-loaders/evals/round2/samurai-helmet/JUDGE.md."
+}

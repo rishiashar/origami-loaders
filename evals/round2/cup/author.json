@@ -1,0 +1,71 @@
+{
+  "file": "/home/user/origami-loaders/evals/round2/cup/cup.ts",
+  "finished": true,
+  "stepsInDiagram": 7,
+  "stepsFolded": 7,
+  "checkPasses": true,
+  "checkRuns": 9,
+  "renderRuns": 8,
+  "stoppedAt": "",
+  "engineLimits": [
+    "Step 7 (open the cup and press the bottom flat) opens the paper into 3D. The engine folds flat paper only, so the model stops at the flat cup. Rule 8 allows this for a last step that only opens the model. The diagram's own picture for step 7 is the flat cup, and the model matches it.",
+    "Step 2 (a pinch) is not shown as a motion. The engine cannot crease only part of a line, because s.fold and s.split cut along the whole infinite line. folds.md says to treat a pinch as a reference point and leave the step out. The pinch point is computed exactly (PINCH)."
+  ],
+  "friction": [
+    {
+      "where": "reference",
+      "file": "skills/fold/snippets/fold-to-point.ts, reference/folds.md",
+      "what": "The snippet folds.md points to for 'a fold given by what lands where' is the traditional cup itself, steps 1 to 6 nearly complete. Once I opened it as the skill told me to, the hard part (the creaseOnto construction and the exact landing points) was already done. As a held-out eval of the skill, the cup is contaminated. It also merges diagram steps 5 and 6 into one step and numbers the steps differently from origami.me, which could mislead someone who copies its diagram numbers.",
+      "cost": "No time lost. It saved time, but it weakens this run as evidence that the skill works.",
+      "wouldHelp": "Use a non-cup example for fold-to-point.ts, or leave the cup out of the held-out set. Make snippets that stand in for a real model follow that model's diagram numbering."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs new",
+      "what": "The starter file from `new` gives its first fold `diagram: 2` and the intro `diagram: 1`. On a diagram where step 1 is the first fold (as here), the numbers are wrong from the start and have to be noticed and fixed by hand. The starter also uses the square sheet with plain compile(), when the default case in the skill (a diamond, white side up) needs both changed.",
+      "cost": "About 1 minute",
+      "wouldHelp": "Have `new` take optional --diamond and --white-up flags, or leave diagram numbers as a TODO marker."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs render --beside",
+      "what": "There is no way to tell --beside that a diagram step was left out on purpose (the pinch, the 3D opening). It shows 'not in the model' in red for those steps and lists them as missing on every render. That looks the same as a step I forgot.",
+      "cost": "Small, but it adds noise to every look",
+      "wouldHelp": "A way to mark a step as skipped, for example F.skip({ diagram: 2, reason: 'pinch' }) or a meta field, so --beside and check show it as 'left out: pinch' instead of 'not in the model'."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs render --beside",
+      "what": "beside-N.png puts four rows in one tall image. To look at the one new step I had to crop it myself with PIL each time. There is no option to draw just the row for one step.",
+      "cost": "About 2 minutes over the session",
+      "wouldHelp": "`render --beside <dir> --only <diagram step>` that writes a single row."
+    },
+    {
+      "where": "skill",
+      "file": "skills/fold/SKILL.md Phase 5",
+      "what": "The loop rule says 8 to 25 s. A short model like this one lands just under that (7.9 s), and I had to pad the show to reach 8. check gives no warning about loop length, so I only noticed by doing the sum myself.",
+      "cost": "About 1 minute",
+      "wouldHelp": "Have check add a LOOP note when the loop is outside 8 to 25 s, as it does for SIZE."
+    },
+    {
+      "where": "skill",
+      "file": "skills/fold/SKILL.md Phase 5",
+      "what": "It is not clear what diagram number the show and outro steps should get. If the show is given the number of the left-out last step (7 here), --beside shows the show as the model for that step. I chose the last folded step's number (6), following fox.ts, but this is not written down anywhere.",
+      "cost": "About 1 minute",
+      "wouldHelp": "One line in Phase 5: show and outro steps take the diagram number of the last step that was folded."
+    },
+    {
+      "where": "diagram",
+      "what": "Diagram step 6 and step 7 draw the white V's point a little above the place where the two corner flaps cross. The geometry, and the photo, put it exactly at the crossing. I followed the geometry and said so in the header.",
+      "cost": "A minute of checking",
+      "wouldHelp": "Nothing needed. diagrams.md already says the drawings are not always to scale."
+    },
+    {
+      "where": "other",
+      "what": "Reference files I opened: lessons.md, walkthrough.md, diagrams.md, engine.md (in full), folds.md (the intro, plain folds, tuck, where, mountain-in-half, flick, wings, cannot-do), bench.md (intro, the working loop, reading check, dump/stack, diagram, render, what check does not see), view.md (the loop, the show, durations, frame), examples/fox.ts, snippets/fold-to-point.ts, snippets/bench-start.ts. I never needed the bench.md playbook (no problems came up), any compound-fold section, or any other example.",
+      "wouldHelp": "Nothing to change. This is the record asked for. check: 9 runs, render: 8 runs (one with 5 strips), stack: 1 run at two points, dump: 0 runs."
+    }
+  ],
+  "report": "FINAL PROOF REPORT: traditional origami cup\n\nDiagram: https://origami.me/cup/ (\"How to Make an Easy Origami Cup\"). Credit on the page: \"Traditional design. Diagrams: Kelly Tan. Tutorial: Origami.me.\" The model is traditional because the page credits it as a traditional design, and the cup is one of the classic models diagrams.md lists.\n\nModel file: /home/user/origami-loaders/evals/round2/cup/cup.ts (exports buildCup, imports from 'origami-loaders')\n\nSTEP TABLE\n| # | Diagram words | Fold named | Engine call | Model step |\n| 1 | white side up, diamond; bottom corner up to top corner | valley, whole sheet | s.fold(LEFT, RIGHT, side [0,-1], toward 1); compile({colourDown:true}) | 1 \"Fold in half to a triangle\" |\n| 2 | top layer's left edge to bottom edge, pinch at the right edge only | pinch = a reference point, not a motion | none: PINCH = intersect(right edge, bisector of the 45° left corner) = (√2−1, 2−√2) exactly | LEFT OUT (reference point only) |\n| 3 | left corner to the pinch | point onto point, both layers | s.fold(...creaseOnto(LEFT, PINCH), side LEFT, toward 1) | 2 \"Fold the left corner to the pinch\" |\n| 4 | right corner up to meet the left corner | point onto point, both layers, lands over the left flap | s.fold(...creaseOnto(RIGHT, LEFT_CORNER), side RIGHT, toward 1), LEFT_CORNER = (−(√2−1), 2−√2) | 3 \"Fold the right corner to the left corner\" |\n| 5 | top flap's corner down along the cup's top edge | valley, front layer only | s.fold(rim y = 2−√2, where sheet y<0, side TOP, toward 1) | 4 \"Fold the front flap down\" |\n| 6 | mountain fold the top triangle to the back along the top edge | mountain, back layer only | s.fold(same rim, where sheet y>0, side TOP, toward -1) | 5 \"Fold the back flap behind\" |\n| 7 | open the cup, press the bottom | opens into 3D | the engine cannot (rule 8); a flat model may leave this step out | LEFT OUT (3D) |\nShow: \"Lift the cup\", a path: rises 0.12, tilts up to about 7° and settles (2.6 s). Intro and outro as usual. Loop 8.3 s.\nNo measured constants. Every line is exact.\n\nLAST CHECK OUTPUT (exit 0)\n8 steps, 8 faces in the finished model, 8.3 s a loop, built in 5 ms, coloured side down\n  0  #1   Start with a square                    0.70 s  the view changes  [intro]\n  1  #1   Fold in half to a triangle             0.80 s  4 of 8 faces move\n  2  #3   Fold the left corner to the pinch      0.90 s  2 of 8 faces move\n  3  #4   Fold the right corner to the left corn 0.90 s  2 of 8 faces move\n  4  #5   Fold the front flap down               0.80 s  1 of 8 faces move\n  5  #6   Fold the back flap behind              0.80 s  1 of 8 faces move\n  6  #6   Lift the cup                           2.60 s  moves along a path\n  7  #6   Away                                   0.80 s  the view changes  [outro]\nThe fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on.\n  SIZE  finished, the model is 1.96 wide and 1.37 tall on screen, centred at (0.00, -0.00), in a frame 3.2 across.\nThere is no FRAME note and no TILT note.\n\nEACH STEP COMPARED (beside.png, each model frame against the diagram's result picture)\n- Step 1: the coloured triangle, apex up, matches the step 2 picture. MATCH.\n- Step 2: not modelled (pinch). Its point is used exactly in step 3.\n- Step 3: the left corner lies on the right edge, the flap's top edge is level, and the outline matches the step 4 picture. MATCH.\n- Step 4: a pentagon with a level rim and the two corner flaps crossing in an X, right flap in front. Matches the step 5 picture. The diagram draws both X lines in full. On the model, the upper half of the left flap's edge is hidden under the right flap, which is what real paper does. MATCH.\n- Step 5: the white front flap folds down to a V, its point at the crossing of the flaps, and the back flap above the rim shows white. Matches the step 6 picture. MATCH.\n- Step 6: the back flap goes behind, leaving a trapezoid cup with a white V and patterned sides. Matches the step 7 picture and the finished photo (front view). MATCH. stack at (0,0.4) confirms the order front to back: V flap, right corner flap (2 layers), left corner flap (2 layers), body front, body back, back flap.\n- Step 7: not modelled (3D). The diagram's \"finished\" picture shows the cup open with a curved rim and bottom. The model stays flat. This is the one difference from the finished picture, and it is reported, not hidden.\n- Small difference: the diagram draws the V's point a little above the place where the corner flaps cross. The exact geometry, and the photo, put it at the crossing. The model follows the geometry.\n\nSTRIPS LOOKED AT (8 frames each, every frame)\n- strip-2 \"Fold the left corner to the pinch\": both layers lift together and land on the pinch, with no gap. OK.\n- strip-3 \"Fold the right corner to the left corner\": passes over the left flap and lands in front. OK.\n- strip-4 \"Fold the front flap down\": the white side comes out as it turns. OK.\n- strip-5 \"Fold the back flap behind\": goes behind as the view scales up, nothing in front of the V moves. OK.\n- strip-6 \"Lift the cup\": a whole-model path, stays in frame. OK.\n(Step 1 moves one part and was not stripped.)\n\nENGINE COULD NOT DO: step 7 (opening into 3D). Left out under rule 8 and stated in the header. Step 2 (pinch) is left out as a reference point, following folds.md.\n\nPICTURES\n/tmp/fold-work/round2-cup/out/sheet.png\n/tmp/fold-work/round2-cup/out/final.png\n/tmp/fold-work/round2-cup/out/beside-1.png\n/tmp/fold-work/round2-cup/out/beside-2.png\n/tmp/fold-work/round2-cup/out/strip-2.png … strip-6.png\nDiagram: /tmp/fold-work/round2-cup/diagram/diagram.png, photos /tmp/fold-work/round2-cup/photos.png\nNotes / step table: /tmp/fold-work/round2-cup/notes.md",
+  "summary": "The traditional cup from origami.me is folded in /home/user/origami-loaders/evals/round2/cup/cup.ts, following the diagram's order. Steps 1, 3, 4, 5 and 6 are each one exact plain fold. Step 2, a pinch, is computed as a reference point rather than shown, as folds.md says to do. Step 7, which opens the cup into 3D, is left out under rule 8. Both are stated in the header. check passes with exit 0, no FRAME or TILT note, SIZE 1.96 wide and centred, loop 8.3 s. Every step's render matched the diagram's next picture, and the strips were clean. Main friction: the skill's own fold-to-point.ts snippet is already this cup, which contaminates the held-out eval. Smaller bench gaps: no way to mark a step as left out on purpose for --beside, no single-row beside output, no warning on loop length, and the `new` starter's diagram numbers are off by one."
+}

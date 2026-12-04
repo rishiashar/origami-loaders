@@ -1,0 +1,28 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 8,
+  "stepsMatching": 8,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "yes",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "7, 8(2)",
+      "what": "The lapels and the strip ends below the hem meet on the centre line. The diagram shows a small gap with colour between them.",
+      "cause": "engine",
+      "why": "The engine does not model paper thickness. The model's header says so."
+    },
+    {
+      "step": "8",
+      "what": "The squash keeps the layers together, on the flat-foldable path. In the video, hands spread the layers apart a little. The end state is correct.",
+      "cause": "author",
+      "why": "The author chose the exact flat-foldable motion and named the choice in the header."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [],
+  "score": 9,
+  "ownerWouldAccept": true,
+  "verdict": "All 8 diagram steps are folded in order, each with a real motion. Step 8's squash is built from geometry, the way fold-squash.ts and frog.ts build one, and its strip stays joined in every frame. Each step's end matches the diagram's result picture, and the finished model matches the photo in outline and colours. The only differences come from paper thickness (the lapels meet on the centre line), and the model's header names them. Verdict written to /home/user/origami-loaders/evals/round2/kimono/JUDGE.md."
+}

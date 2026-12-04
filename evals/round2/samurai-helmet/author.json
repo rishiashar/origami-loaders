@@ -1,0 +1,62 @@
+{
+  "file": "/home/user/origami-loaders/evals/round2/samurai-helmet/samurai-helmet.ts",
+  "finished": false,
+  "stepsInDiagram": 8,
+  "stepsFolded": 7,
+  "checkPasses": true,
+  "checkRuns": 10,
+  "renderRuns": 11,
+  "stoppedAt": "Diagram step 8 (\"Open the helmet from the bottom and push the left and right corners toward each other to give it shape\") is not in the model. It only opens the flat model into 3D, which the engine cannot do. SKILL.md rule 8 allows leaving it out, and the header says so. Steps 1 to 7 are all folded and each one matches its diagram picture.",
+  "engineLimits": [
+    "Diagram step 8 opens the pocket into a 3D helmet. The engine only hinges flat faces and cannot open a pocket or curve paper, so the model ends flat at step 7."
+  ],
+  "friction": [
+    {
+      "where": "skill",
+      "what": "SKILL.md Phase 3 item 4 says a part() function 'tells two parts apart only once the paper is cut along the line between them', but that warning is about IDLE. My first step 4 filter named the horn piece by its sheet centre before the horn line had cut it. With an uncut face that filter can wrongly match or miss the whole flap. I spotted it while reading the code back, before running it, so it cost about 2 minutes.",
+      "wouldHelp": "Put one line in folds.md 'Folding one flap': a `where` should name the paper on both sides of this step's own line (the whole flap) and let `side` pick the moving piece. Never name the moving piece itself by a region the line has not cut yet.",
+      "cost": "~2 min",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "reference",
+      "what": "engine.md `tuck` says to name in `under` only the paper in front of the flap. For a corner tucked between the two halves of the first fold, the paper in front is the front layer plus every flap folded over it. It wasn't clear whether `under` needed all of them or only the pocket's own front layer (as in the cat face). I used `!isBack` (everything except the back layer) and confirmed the result with `stack`.",
+      "wouldHelp": "Add a sentence to the tuck section: `under` may name every layer in front of the flap, not only the pocket wall, and here is how to check it with `stack`.",
+      "cost": "~3 min",
+      "file": "skills/fold/reference/engine.md"
+    },
+    {
+      "where": "bench",
+      "what": "The SIZE note says 'the pose it ends in wants { tx: 0.00, ty: 0.42 } (it has ... ty: 0.90)'. It doesn't say whether that ty is the new absolute value or an amount to add, and it gives the ty for the current s only. I wanted to scale up at the same time, so I had to work out the ty for the new s myself.",
+      "wouldHelp": "Print 'set ty to 0.42' and also the tx/ty that go with a suggested s that brings the model to about 2.1 across.",
+      "cost": "~3 min",
+      "file": "scripts/fold.mjs check"
+    },
+    {
+      "where": "skill",
+      "what": "SKILL.md tells you to save measure.py at /tmp/fold-work/measure.py, which is a shared folder, while the task says to use only my own folder. It's a small conflict, and I saved it in my own folder.",
+      "wouldHelp": "Have diagrams.md say '<your scratch dir>/measure.py', or ship the script as a bench command (`fold.mjs measure <png> row|col N`).",
+      "cost": "~1 min",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 4's text says the horn lines 'start at the center of the model', but the drawing starts them at the bottom tip of the up-folded flaps, (0,-0.5), which is the centre of the diamond. Step 7's 'tuck it inside' doesn't say which layers the corner goes between. The dotted end of the arrow shows it goes behind the white band, and real paper puts it between the two halves of the step 1 fold.",
+      "wouldHelp": "Nothing in the tools. The drawing and the photo settled it.",
+      "cost": "~3 min"
+    },
+    {
+      "where": "bench",
+      "what": "In the strip of step 2, the pose change (s 1 to 1.8) runs during the fold, so the flap in the 57% frame swings close to the frame's right edge. It's hard to tell the fold's motion from the zoom. The check gave no FRAME note, so it is legal.",
+      "wouldHelp": "view.md could say whether to zoom in the step before a fold or during it.",
+      "cost": "~1 min"
+    },
+    {
+      "where": "other",
+      "what": "Reference files I opened: lessons.md, walkthrough.md (with snippets/walkthrough-cat-face.ts), diagrams.md, engine.md, and the Tuck, Folding one flap, carry, flick and 'cannot be done' sections of folds.md. I never needed bench.md or view.md (only grepped it for the path show), or examples/*.ts other than a grep of boat.ts and view-show.ts for `path`. The cat-face walkthrough was almost a template: steps 1 and 2 are identical.",
+      "wouldHelp": "Nothing. This is for the record."
+    }
+  ],
+  "report": "I folded the traditional samurai helmet (kabuto) from origami.me through diagram step 7. Step 8, opening it into 3D, is left out because the engine can't do it. The check passes and every step I folded matches its diagram picture.\n\nDiagram: https://origami.me/samurai-helmet/\nCredit on the page: \"Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me.\" The page itself calls it traditional, which meets the Phase 1 gate.\n\nModel file: /home/user/origami-loaders/evals/round2/samurai-helmet/samurai-helmet.ts (exports `buildSamuraiHelmet`, imports from 'origami-loaders').\n\nStep table (diagram number, its words, the fold, the engine call):\n1. Top corner down to the bottom corner. A valley fold of the whole sheet along y=0. Call: `fold`, toward 1.\n2. Left and right corners down to the bottom corner. Two valleys along y=±x from (0,0), carrying both layers. Call: two `fold` calls, at [0,.7] and [.3,1].\n3. Bottom corners of the two top flaps up to the top corner. Two valleys along y=-0.5, on the step 2 flaps only (both layers of each). Call: `fold` with `where` = leftFlap / rightFlap, two hands.\n4. Top corners of the flaps out as horns, lines starting at the centre. Two valleys from (0,-0.5), sloping out by HORN=0.46 (measured), on the up-folded flaps only. Call: `fold` with `where` = that flap; `side` picks the corner.\n5. Bottom corner up, top layer only, tip below the top corner. A valley along y=BRIM=-0.6265 (measured); the tip lands at -0.25. Call: `fold`, `where` = isFront.\n6. Bottom edge of the same layer up along the line between the corners. A valley along y=-0.5, front layer only; the lower part of the white triangle goes up with the strip. Call: `fold`, `where` = isFront.\n7. The remaining bottom corner up along the same line and tucked inside. Call: `tuck` along y=-0.5, `where` = isBack, `under` = everything that is not the back layer.\n8. Open the helmet into shape. The engine can't do this (rule 8), so it is left out and the model ends flat.\n\nAfter the folds comes the show: \"Bow\", a 2.2 s path step that dips rx twice. Then the outro, \"Away\".\n\nMeasurements (both steps say there is no exact reference):\n- HORN = 0.46: on the step 4 drawing, the left dashed line is at x=184, 202 and 225 on rows 110, 150 and 200, so it moves 23 px across for every 50 px down. That is 24.7 degrees from the centre line.\n- BRIM: on the step 5 drawing, the dashed line is on row 308. The corners are on row 248 and the bottom corner on row 485, so the line is 60/237 = 0.253 of the lower half down from the corners.\n\nLast check (exit 0):\n```\n10 steps, 18 faces, 10.1 s a loop, coloured side down\n0 #1 Start with a square [intro]\n1 #1 Fold the top corner down\n2 #2 Fold the side corners to the bottom\n3 #3 Fold the flap corners up to the top\n4 #4 Fold the corners out for horns\n5 #5 Fold the bottom corner up, top layer\n6 #6 Fold the bottom edge up to the corners\n7 #7 Fold the last corner up and tuck it in\n8 #7 Bow (path)\n9 #7 Away [outro]\nThe fold check passes ...\nSIZE finished, the model is 2.28 wide and 1.03 tall on screen, centred at (0.00, -0.02)\n```\nThere is no FRAME note.\n\nEach step compared with the diagram's next picture (beside-1.png, beside-2.png):\n1. Matches: a coloured triangle.\n2. Matches: a coloured diamond with a centre line.\n3. Matches: the upper half split by the centre crease.\n4. Matches: the horns stick out and their top edges are nearly level, as drawn.\n5. Matches: a white triangle with its tip at -0.25, coloured slivers at the lower sides, and the white back layer below.\n6. Matches: a white band above the corners' line, the white crest peak above it, and coloured slivers under the horns.\n7. Matches step 8's picture: the bottom corner is gone and the outline is the flat helmet.\n\nfinal.png against the finished photo: the shape, horns, crest and band all correspond, with two differences. The model is flat (the photo shows it opened into 3D), and the brim edge is straight instead of bent at the centre. Both come from leaving out step 8.\n\n`stack` after step 7, at (0,-0.3): the tucked corner (sheet (0,-0.667)) is at layer 1. It sits between the back layer (layer 0) and the front layer (layer 2 and up), which means it is inside the pocket as intended.\n\nStrips I looked at, every frame:\n- Step 2: the two hands are staggered. The pose zooms in at the same time.\n- Step 3: the two flaps rise in turn.\n- Step 4: the horns turn out one after the other, with no tear.\n- Step 7 (8 frames): the corner rises toward the viewer. It shows above the crest at 57 to 71% because of the 3D tilt, then lands hidden behind the front layer.\n- Bow: the helmet tips and recovers twice.\n\nDepartures from the diagram: only step 8 (the 3D opening), and the show and outro, which are not in the diagram.\n\nPictures are in /tmp/fold-work/round2-samurai-helmet/out/:\n- sheet.png, final.png\n- beside-1.png, beside-2.png\n- strip-2.png, strip-3.png, strip-4.png, strip-7.png, strip-8.png\n\nThe diagram download is in /tmp/fold-work/round2-samurai-helmet/diagram/, and my step table is in /tmp/fold-work/round2-samurai-helmet/notes.md.",
+  "summary": "I folded the traditional samurai helmet from origami.me through diagram step 7, one step at a time, and each step matches its diagram picture. The check passes with no problems and the finished size is in range (2.28 wide). Step 8 opens the helmet into 3D, which the engine cannot do, so it is left out and the header says so. The two lengths the diagram leaves to the folder (the horn angle and the brim height) were measured off the drawings. The last corner goes in with s.tuck, and stack confirms it ends between the front and back layers. The finished model bows twice before leaving."
+}

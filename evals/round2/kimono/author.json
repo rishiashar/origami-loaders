@@ -1,0 +1,69 @@
+{
+  "file": "/home/user/origami-loaders/evals/round2/kimono/kimono.ts",
+  "finished": true,
+  "stepsInDiagram": 8,
+  "stepsFolded": 8,
+  "checkPasses": true,
+  "stoppedAt": "",
+  "engineLimits": [
+    "No general squash or degree-4-vertex call. Step 8's squash had to be worked out by hand: a closed form from where two 45-degree cones meet, then a sampled and unwrapped angle table fed to s.rot, built the way fold-squash.ts does it. The engine could do the motion exactly once it was worked out.",
+    "Paper thickness is not modelled. The diagram's small gap between the two lapels, with colour showing between them, cannot appear, so the lapels meet on the centre line."
+  ],
+  "friction": [
+    {
+      "where": "bench",
+      "what": "`fold.mjs diagram` did not download the page's step-8 video. The page embeds a VideoPress mp4 (videos.files.wordpress.com/.../origami-kimono-paper-fold-step-8_mp4_hd.mp4), and photo-08.jpg is only its poster frame. Step 8 ('open up the top layers and squash') cannot be read from the line drawing alone: which layers move, and where the sleeve corners come from, is ambiguous. Only the video settled it. I had to grep page.html, curl the mp4 and make my own ffmpeg contact sheets.",
+      "cost": "about 10 minutes, plus a good deal of guessing before I found the video",
+      "wouldHelp": "Have `diagram` fetch every video on the page and write a contact sheet of frames (for example `step-08-video.png`) next to the photos. Also print a line in steps.md saying a video exists for that step.",
+      "file": "scripts/fold.mjs diagram"
+    },
+    {
+      "where": "bench",
+      "what": "`render --beside` writes whole pages of 4 diagram rows (1478x1808). To look at one step's row I had to write a PIL crop script (look.sh). Also, when a diagram step is two engine steps (fold + unfold, fold + turn over), the model column shows only the last of them. So the fold frame itself (for example step 5's strip folded down, before the turn) never appears beside the diagram; I had to check it in sheet.png.",
+      "cost": "about 5 minutes, and an extra sheet.png look on every compound row",
+      "wouldHelp": "`render --beside --row N` to write one row as its own picture. In the model column, show every engine step that carries that diagram number, side by side.",
+      "file": "scripts/fold.mjs render --beside"
+    },
+    {
+      "where": "reference",
+      "what": "folds.md's Squash section and fold-squash.ts explain the frog's squash geometry only. My squash was a different case: four creases meet at one vertex, the body rises about the shoulder line, and two triangle pieces (above and below that line) open out about two other creases and share an edge. Working out which paper is in each part and how they relate took first-principles analysis. The general method in lessons.md (one driven angle, solve the others) was right but abstract.",
+      "cost": "about 30 to 40 minutes of geometry",
+      "wouldHelp": "A short general recipe in folds.md for any squash: find the vertex where the creases meet, list each moving panel and its crease, and note that the edge two panels share must lie on a cone about each panel's crease, so the answer is where the cones meet, with the formula. Better still, an engine helper for a degree-4 vertex: given the driven panel's angle, return the two dependent angles."
+    },
+    {
+      "where": "engine",
+      "what": "Scripted angles that come from geometry need a sampled table and unwrapping (the snippet's loop with `while (g - prev > 180)`). I copied that boilerplate from fold-squash.ts.",
+      "cost": "a few minutes",
+      "wouldHelp": "A helper such as `tabulate(fn, n, ease)` that samples, unwraps and interpolates an angle function, exported next to `track`."
+    },
+    {
+      "where": "diagram",
+      "what": "Step 7 ('fold the top edges down to the center line') does not say whether one layer or the whole stack folds. The drawing cannot tell either. Only the colours in photo 7 decide it (patterned flap with a pink band means every layer folds). Step 1's 'fold in half and unfold' has a double-headed arrow with no direction. The step 3 and 5 drawings show a white outline above the strip (the back layer peeking out), which at first looked like an extra strip.",
+      "cost": "about 10 minutes of colour reasoning",
+      "wouldHelp": "The skill's advice to work it out from the colours is right and was enough. An example in folds.md of 'top layer or whole stack, decided by the photo colours' would make it quicker."
+    },
+    {
+      "where": "bench",
+      "what": "In `check`'s step list, 'N of M faces move' counts against the finished model's faces (for example 'Fold in half vertically 22 of 44 faces move' for the first fold of a single sheet), and the numbers change whenever later steps are added. Confusing at first glance.",
+      "cost": "a minute",
+      "wouldHelp": "Count against the faces that exist at that step, or say 'of the finished model's M'.",
+      "file": "scripts/fold.mjs check"
+    },
+    {
+      "where": "skill",
+      "what": "Phase 3 says to read the example nearest yours before Phase 3. The nearest was frog.ts (squash), but SKILL.md also points to snippets/fold-squash.ts, the same squash taken out of frog.ts. I read only the snippet, and it was enough. Not a real problem, but the two pointers overlap.",
+      "cost": "none",
+      "wouldHelp": "Say that for a squash the snippet alone is enough."
+    },
+    {
+      "where": "bench",
+      "what": "The TEAR message was excellent: it named the crease in sheet coordinates and the two faces. It led me straight to a sign error in my own part() function (the flap test was y > |x| + TOP instead of y > TOP − |x|). I'm including it as a data point: this is the message format that worked.",
+      "cost": "2 minutes",
+      "wouldHelp": "Nothing to change."
+    }
+  ],
+  "report": "DIAGRAM: https://origami.me/kimono/ . Credit on the page: \"Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me.\" The model is traditional by the page's own credit. I also used the page's step-8 video (https://videos.files.wordpress.com/3McQN4Dw/origami-kimono-paper-fold-step-8_mp4_hd.mp4), with frames in /tmp/fold-work/round2-kimono/video/.\n\nSTEP TABLE (S = 0.14, the strip width as a part of the half sheet. Measured: step 3 drawing 27/195 = 0.138, step 6 24/175 = 0.137, the white tip in step 8 40/295 = 0.136.)\n| Diagram | Words | Fold named | Call |\n| 1 | Fold in half vertically and unfold | crease x=0 | fold, then hinge back (2 engine steps) |\n| 2 | Fold in half horizontally (bottom up, photo 2) | valley, whole sheet | fold y=0, side [0,-1], toward 1 |\n| 3 | Fold a small strip and unfold | crease, front layer only (photo 3 shows the strip's white side) | fold y=1-S where front, then hinge back |\n| 4 | Fold the bottom corners, side edges to the step-3 crease | two valleys, both layers, two hands | fold (-1,1-S)-(-S,0) and mirror, at [0,.7]/[.3,1] |\n| 5 | Fold the strip down, turn over | valley, front strip only; then turn over | fold y=1-S where front; pose ry 180 |\n| 6 | Fold a small strip level with the other | valley, back strip only (viewer at -z) | fold y=1-S where back, toward -1 |\n| 7 | Fold the top edges to the centre line, turn over | two valleys, every layer (photo 7 colours prove it) | fold (0,1-S)-(∓.5,.5-S), toward -1; ry 360 |\n| 8 | Open up the top layers and squash | squash (from the video): the lower body (both layers below y=MID=.5-S) turns up toward the viewer. On each side, what is left of the step-4 corner triangle (the part below MID and the part above it) opens out about its own crease into the shoulder corner | split at y=MID; s.rot about the shoulder line, -180 eased; each side's two pieces on scripted s.rot angles solved in closed form (where the two 45° cones meet), the lower piece carried by the rising body |\n| 8(2) | turn over → finished | view | ry 540, s 2.1, ty -0.67 |\nThen the show (a 'Sway' path: a small rz rock that settles) and the outro.\n\nLAST CHECK OUTPUT:\n17 steps, 32 faces in the finished model, 14.8 s a loop, coloured side down. The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on. SIZE: finished, the model is 2.00 wide and 1.88 tall on screen, centred at (-0.00, -0.03). No FRAME note.\n\nEACH STEP COMPARED (beside-1.png, beside-2.png, sheet.png):\n1: white square with a vertical crease. Matches.\n2: coloured rectangle, half height. Matches the step 3 picture.\n3: crease line on the front layer only, below the top. Matches the step 4 picture. Mid-step (sheet frame 4): a white band (the back layer showing above, plus the folded strip), as in photo 3.\n4: V with a flat bottom 2S wide and the vertical centre band between the triangles. Matches the step 5 picture.\n5: the strip folded down shows white (as photo 5's pink band). After the turn: a coloured V, the back strip coloured, the front strip's ends peeking out at the sides. Matches the step 6 picture.\n6: white band across the top over a coloured V. Matches the step 7 picture.\n7: before the turn, coloured flaps with white vertical bands (photo 7). After the turn: a diamond, white tip at the top, the central panel, white strip ends below the hem. Matches the step 8 picture.\n8: shoulder rectangle with the diagonal lines, white triangle above, white strips below between the lower V sides. Matches step 8(2).\nFinal (after the turn): white lapels from the apex to below the hem, square-topped sleeves with the diagonal fold lines, lower edges tapering in. Matches finished.png and finished-photo.jpg in outline and colours. Differences: (a) the diagram shows a hair of gap between the lapels with colour between them and the strip ends slightly apart; here they meet on the centre line (paper thickness). (b) The diagram's proportions are drawn face-on; the model keeps the package's backward rx tilt, so it reads slightly shorter.\n\nSTRIPS LOOKED AT, every frame:\n- \"Fold the bottom corners up\" (two hands): the corners rise and land; no gap.\n- \"Fold the top edges to the centre\" (two hands): each flap turns over with its white strip, ending as in photo 7.\n- \"Open the top layers and squash\" (--frames 10, plus --big at 0.45): the body lifts toward the viewer while the side triangles open outward and flatten into the shoulder corners, as in the video. No gap or tear, and the check is clean at every moment.\n- \"Turn over to finish\" and \"Sway\": clean.\n\nSTEPS THE ENGINE COULD NOT DO: none. Step 8's squash is exact, but I worked out its geometry myself (squash() in the file): no general squash helper exists. Departures from the diagram, all named in the header: the lapel gap that comes from paper thickness, and step 8 drawn as its flat-foldable motion (the layers are not spread apart as hands do in the video).\n\nPICTURES: /tmp/fold-work/round2-kimono/out/sheet.png, final.png, beside-1.png, beside-2.png, strip-6.png, strip-10.png, strip-12.png, strip-13.png, strip-14.png, big-12-45.png. Diagram: /tmp/fold-work/round2-kimono/diagram/diagram.png. Video frames: /tmp/fold-work/round2-kimono/video/{tile,a,b,c}.png.\n\nREFERENCE FILES: opened SKILL.md, reference/lessons.md, reference/walkthrough.md, reference/engine.md, and reference/folds.md (the outline and the Squash and Tuck sections), plus the snippets fold-squash.ts, fold-crease.ts, fold-turn-over.ts and engine-angleabout.ts. Never opened: reference/diagrams.md, reference/bench.md, reference/view.md, any examples/*.ts. The SIZE hint made view.md unnecessary, and the one TEAR was clear without bench.md.\n\nRUNS: check about 13 times (including the ones inside my look.sh helper). Render about 18 times: 10 full or beside renders, 5 strips, 1 big, plus re-renders.",
+  "summary": "I folded the whole kimono, all 8 diagram steps plus the final turn-over, and the fold check passes. Step 8's squash is exact, worked out in closed form. The finished model matches the diagram's finished picture and photo except for the hair of gap between the lapels, which comes from paper thickness. The model is evals/round2/kimono/kimono.ts and the scratch files are in /tmp/fold-work/round2-kimono/. The biggest friction: the diagram command missed the step-8 video, and that video was the only way to understand the squash.",
+  "checkRuns": 13,
+  "renderRuns": 18
+}

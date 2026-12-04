@@ -1,0 +1,34 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 7,
+  "stepsMatching": 5,
+  "stepsHonestlyStopped": 2,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "close",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "4",
+      "what": "The diagram draws both lines of the X in full. In the model, the upper half of the left flap's edge is hidden under the right flap.",
+      "cause": "diagram",
+      "why": "Opaque paper hides that edge, so the model is right and the line drawing is not. It is not a real defect."
+    },
+    {
+      "step": "6",
+      "what": "The optional tip to tuck the back flap inside the cup is not modelled. The mountain fold behind is.",
+      "cause": "author",
+      "why": "The tip is optional; the step's own instruction is folded."
+    },
+    {
+      "step": "7",
+      "what": "The model does not open the cup into 3D. It ends on the flat cup.",
+      "cause": "engine",
+      "why": "The engine folds flat paper only. Rule 8 allows a flat model to leave out a last step that only opens it, and the header says so."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [],
+  "score": 9,
+  "ownerWouldAccept": true,
+  "verdict": "Each of steps 1, 3, 4, 5 and 6 is one real s.fold with an exact crease, folded in the diagram's order. Every end frame matches the diagram's next picture, and every strip is clean, with no swings, no separate clocks and no paper passing through paper. The step 2 pinch is computed as a point and left out, as folds.md says to do. Step 7, which only opens the cup into 3D, is left out under rule 8 and stated in the header. Verdict written to /home/user/origami-loaders/evals/round2/cup/JUDGE.md."
+}
