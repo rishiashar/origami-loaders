@@ -1,0 +1,72 @@
+{
+  "file": "/home/user/origami-loaders/evals/round2/fortune-teller/fortune-teller.ts",
+  "finished": false,
+  "stepsInDiagram": 11,
+  "stepsFolded": 10,
+  "checkPasses": true,
+  "checkRuns": 14,
+  "renderRuns": 16,
+  "stoppedAt": "Step 11 (lift the top flaps and slide the fingers under them, so the model opens into its 3D four-pointed shape). The engine cannot open a model into 3D (rule 8), so I left the step out on purpose. Steps 1 to 10 are folded and each one matches its picture. Step 5 (write the fortunes) has no fold and is left out; steps 7 and 8 appear only as their turn-overs.",
+  "engineLimits": [
+    "Diagram step 11: opening the flat, folded-in-half fortune teller into its 3D form (the four pockets open over the fingers and the paper collapses along the step 9 creases). No inflate, no 3D-opening collapse, and 'every step ends flat'. Left out; the model ends flat, folded in half, as drawn at the start of step 11.",
+    "The model's real show (opening and closing the fortune teller one way, then the other) depends on that same 3D form, so it can't be done. The show is a pose path rock instead."
+  ],
+  "friction": [
+    {
+      "where": "bench",
+      "what": "In `render --beside`, the step I had just added often sat in the lower rows of beside-1.png or beside-2.png (four diagram rows per image). At the size Read shows it, the model frame for that row was small, so I cropped rows with PIL to see them properly. There is no option to render just one diagram step's row.",
+      "cost": "about 5 minutes, two crop scripts",
+      "wouldHelp": "A `--beside --step N` (or `--only N`) option that writes the single row for diagram step N at full size. Or print which beside-N.png and which row each diagram step landed in.",
+      "file": "scripts/fold.mjs render --beside"
+    },
+    {
+      "where": "bench",
+      "what": "`render --strip \"Fold in half diagonally\"` failed: two steps had that label (the diagram's step 1 and my step 9 crease). The error message was clear, but I had to rename labels to get a strip.",
+      "cost": "1 minute",
+      "wouldHelp": "The error already lists the indices; also say that `--strip 10` (an index) works, or accept 'label#2'. It was not obvious from SKILL.md's command list that an index is accepted.",
+      "file": "scripts/fold.mjs render --strip"
+    },
+    {
+      "where": "bench",
+      "what": "check's per-step 'N of M faces move' uses the finished model's face count (M = 32 on every line at the end, 'faces move 16 of 32' even for step 1, where only one triangle moved). This made it look as if every step moved half the paper.",
+      "cost": "a minute of doubt",
+      "wouldHelp": "Report the faces that exist at that step, or say 'final faces' in the wording.",
+      "file": "scripts/fold.mjs check"
+    },
+    {
+      "where": "skill",
+      "what": "SKILL.md doesn't say what to do with diagram steps that fold nothing but are still steps: 'write fortunes', 'write numbers then turn over', 'decorate then turn over'. I left step 5 out and kept 7 and 8 as turn-overs only. Two turn-overs in a row (ry 360 then ry 540) are faithful but add 1.6 s of the model flipping back and forth.",
+      "cost": "a few minutes deciding",
+      "wouldHelp": "One line in Phase 2's verb tree: 'A step that only writes or draws on the paper: leave it out, keep any turn-over it ends with, and say so in the header.' Also whether a pair of turn-overs with nothing folded between them may be merged or must be kept.",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "skill",
+      "what": "Rule 8 and Phase 5 say a flat model whose last step only opens it out into 3D may leave that step out. They give no guidance for the show when the model's real show (a fortune teller opening and closing) is exactly that 3D step. I used a pose-path rock, which is honest but generic.",
+      "cost": "small",
+      "wouldHelp": "Say that when the model's own action is 3D, a path rock or nod of the flat model is the expected show, and that the header should say so.",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 9's text says 'fold in half, both diagonally and vertically'. The drawing marks three folds: two diagonal and the vertical middle line, with both diagonals drawn as long dashes extending past the paper. Whether the diagonals are valleys or mountains seen from the numbers side wasn't clear from the line art. Photo 9 (pictures outside) settled it: valleys. The order of the three creases isn't given; I used thick arrow, thin arrow, then top arrow. On real paper the traditional fortune teller usually mountains the diagonals relative to the middle lines; this page draws them all as valleys from the numbers side, and I followed the page.",
+      "cost": "about 5 minutes with the photos",
+      "wouldHelp": "Nothing in the skill; the photo rule in Phase 2 worked."
+    },
+    {
+      "where": "reference",
+      "what": "folds.md's blintz entry and its snippet fold two corners per step (two engine steps for one diagram step). It doesn't say whether four folds in one step are allowed. engine.md says that two folds in one step both act on the paper as it lies at the start of the step, which implies four non-overlapping corners are fine. They were, but I had to reason it out.",
+      "cost": "a couple of minutes",
+      "wouldHelp": "A note in the blintz entry: four corners can go in one step with four staggered `at` windows, because their lines meet only at the edge midpoints.",
+      "file": "skills/fold/reference/folds.md"
+    },
+    {
+      "where": "other",
+      "what": "Reference files opened: lessons.md, walkthrough.md, diagrams.md, folds.md (intro, plain folds through blintz, and 'What cannot be done yet'), engine.md (first ~200 lines), view.md (path lines only, by grep), and the snippets fold-blintz.ts, fold-crease.ts and view-show.ts. Examples read: envelope.ts, plane.ts. Never needed: bench.md (no problem was ever reported), the rest of engine.md, and the compound-fold and base sections of folds.md.",
+      "cost": "-",
+      "wouldHelp": "-"
+    }
+  ],
+  "report": "DIAGRAM: https://origami.me/fortune-teller/. The credit on the page reads \"Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me.\" The model is traditional on the page's own credit. Fetched with `fold.mjs diagram` to /tmp/fold-work/round2-fortune-teller/diagram (11 step drawings, 11 photos, diagram.png). Nothing was GUESSED and no step had NO DIAGRAM.\n\nSTEP TABLE (diagram step | words | fold | engine call)\n1 | fold in half diagonally, unfold | crease | fold (-1,1)-(1,-1), side (1,1), toward 1; then hinge back toward -1 (engine steps 1-2)\n2 | other diagonal, unfold | crease | fold (-1,-1)-(1,1), side (-1,1), toward 1; hinge back (steps 3-4)\n3 | four corners to centre | blintz, 4 valleys | 4 x fold through the edge midpoints, toward 1, staggered at windows, pose s 1.15 (step 5)\n4 | turn over | view | pose ry 180; from here a valley is toward -1 (step 6)\n5 | write fortunes | no fold | LEFT OUT\n6 | four corners to centre again | blintz of the diamond, every layer | fold y=±0.5, x=±0.5, toward -1, staggered at, pose s 1.8 (step 7)\n7 | write numbers, turn over | view | ry 360 (step 8)\n8 | decorate, turn over | view | ry 540 (step 9)\n9 | crease in half on both diagonals and vertically | 3 creases, valleys from the numbers side | fold+hinge about model y=-x (side (-0.5,-0.5)), y=x (side (-0.5,0.5)), x=0 (side (-0.3,0)), toward -1 then back (steps 10-15)\n10 | fold in half horizontally | valley, bottom half up | fold y=0, side (0,-0.3), toward -1, pose s 2.2 ty -0.48 (step 16)\n11 | lift the flaps, fingers in -> 3D | inflate/open | ENGINE CANNOT (rule 8), LEFT OUT. A show instead: 'Ready to play', a pose-path rock (step 17), then the outro (step 18)\nEvery line is exact (corners to the centre, folds in half); nothing is measured.\n\nLAST CHECK OUTPUT: 19 steps, 32 faces in the finished model, 14.9 s a loop, coloured side down. \"The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on.\" SIZE: finished, the model is 2.20 wide and 1.00 tall on screen, centred at (-0.00, 0.01). No FRAME note. Exit 0.\n\nCOMPARISON, STEP BY STEP (beside-1/2/3.png):\n- Step 1 -> picture 2: one diagonal crease on a white square. Match.\n- Step 2 -> picture 3: both diagonals creased. Match.\n- Step 3 -> picture 4: a diamond of four flaps meeting on the horizontal and vertical lines. Match: the outline matches and the colour is out, as on paper.\n- Step 4 -> picture 5: a diamond with four squares on the back. Match.\n- Step 6 -> picture 7: a square with eight triangles (diagonals and middle lines). Match.\n- Step 7 -> picture 8: four squares with diagonal crease marks. Match. The model also shows the middle-line edges; the paper does too.\n- Step 8 -> picture 9: back to the triangles side. Match.\n- Step 9: each of the three creases folds the part the arrow names, as seen on screen (bottom-right to top-left, top-right to bottom-left, right half onto the left), and unfolds flat. Picture 10 shows the square with all creases. Match.\n- Step 10 -> picture 11: a rectangle of two squares, with diagonals in a V meeting at the bottom middle, the step 3 flaps (the pictures side) facing out. Match.\n- Finished photo: NOT matched. The photo is the 3D opened fortune teller; the model ends flat (step 11 is not done).\n- Colour difference: the page draws both sides pale yellow, and the model is the engine's colour on both visible sides. This is the same as real paper with colour on the outside, and only a palette difference.\n- No pictures, numbers or fortunes are drawn on the paper (steps 5, 7 and 8 are writing).\n\nSTRIPS LOOKED AT (every frame): strip-5 (step 3, four corners: each corner rises and lands on the centre in turn, no overlap); strip-7 (step 6, four corners of the stack: clean); strip-10, strip-12, strip-14 (the three step 9 creases: the right part moves); strip-16 (step 10, fold in half: the bottom half comes toward the viewer and lands on the top); strip-17 (the show: rocks ±4° twice and returns to rest).\n\nSTEPS THE ENGINE COULD NOT DO: diagram step 11 (opening into 3D over the fingers), and therefore the real show (the fortune teller opening and closing). Both are said in the header comment.\n\nDEPARTURES FROM THE DIAGRAM: step 5 left out (writing only); steps 7 and 8 are turn-overs only, with no writing; step 11 left out (3D); the show is a pose rock, not a working of the pockets.\n\nPICTURES: /tmp/fold-work/round2-fortune-teller/out/sheet.png, final.png, beside-1.png, beside-2.png, beside-3.png, strip-5.png, strip-7.png, strip-10.png, strip-12.png, strip-14.png, strip-16.png, strip-17.png. Notes and step table: /tmp/fold-work/round2-fortune-teller/notes.md.",
+  "summary": "I folded the traditional fortune teller from https://origami.me/fortune-teller/ in /home/user/origami-loaders/evals/round2/fortune-teller/fortune-teller.ts (imports from 'origami-loaders', exports buildFortuneTeller). Diagram steps 1 to 10 are folded and match the pictures; step 5 folds nothing and is left out. Step 11 is also left out under rule 8, because the engine cannot open the model into 3D. The model ends flat, folded in half, then rocks as its show. Check passes with exit 0, SIZE 2.20 x 1.00, no FRAME. git status shows the model file as modified, so a version of it was already tracked. No other repository files were touched."
+}

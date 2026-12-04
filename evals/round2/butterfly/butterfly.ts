@@ -1,11 +1,39 @@
 import { Folder, eases, turn, sub, dot, angleAbout, track, type StepBuilder, type Face, type Filter, type P2 } from 'origami-loaders';
 
 /**
- * Butterfly: the traditional origami butterfly.
+ * Butterfly: the traditional origami butterfly, folded from a square on a waterbomb-like double
+ * collapse (top and bottom), then narrowed, folded in half and pleated so the two wings spread.
+ * Finished, it bobs and tips its wings toward and away from you (the whole model, on a path).
  *
- * Sequence: https://origami.me/butterfly/ ("Traditional design. Diagrams: Nick Robinson."), 15 steps.
+ * Sequence: https://origami.me/butterfly/ — the page credits it "Traditional design. Diagrams: Nick
+ * Robinson." 15 steps; every step but 15 is here, in its order.
  *
- * Sheet coordinates: the square [-1, 1] by [-1, 1], white side up at the start (colourDown).
+ * Sheet: the square [-1, 1]², white side up at the start (compile with colourDown), seen from +z.
+ * Steps 2 and 5 turn it over and back; step 14 turns it over again, so the finished model is seen from
+ * -z. The top quarter (y > 0.5) and its corner triangles become the upper wings' front; the bottom
+ * quarter (y < -0.5) and its corners become the lower wings; the side quarters (|x| > 0.5) fold in
+ * as the body's front layers. After step 12 the sheet's left half (x < 0) is the front half; step 13
+ * folds it back out on the line L, and the model is then mirror-symmetric about L, which the final view
+ * stands upright.
+ *
+ * Departures and what the engine could not do:
+ * - Step 7 is folded as one collapse from the flat sheet (sides in first, then the top down, the top
+ *   corners carried out and squashed). The photo makes a full cupboard fold first and then folds the top
+ *   down; done that way rigidly the corners cannot get out from under the top (see step 8), so the model
+ *   folds the corners out while the sides come in, as the diagram's picture 7 (2) draws it.
+ * - Step 8 is NOT exact. With the side flaps already folded in, the bottom corners lie on the front of
+ *   the bottom strip, and no rigid motion lets the strip come up without passing through them: of the
+ *   two ways the vertex can move, one takes the strip through the corner flap, the other the corner into
+ *   the body. Real paper bends ("the bottom corners will shift outward"). The model follows the first
+ *   way, so for about the first third of the step the bottom strip is drawn through the corner flaps,
+ *   and the check reports ORDER there. The end of the step is exact.
+ * - Step 13's line has "no exact reference": measured off the diagram (L below).
+ * - Step 15 ("fold the top flap to the right", then spread the wings and fold the butterfly slightly in
+ *   half) is left out. Seen from behind after step 14, the layer nearest you at the body is the back
+ *   half, whose edge is the spine; I could not find a single flat fold of it that the drawing describes
+ *   (one that moves a narrow flap to the right over the spine) without tearing the spine or the L crease,
+ *   so the step is not faked. The spreading and lifting into 3D is also left out. The finished outline
+ *   already matches the diagram's finished picture.
  */
 /**
  * The parts of one end of the sheet in the windmill-like collapse of steps 7 and 8. e = 1 for the top
@@ -89,6 +117,13 @@ function collapseBottom(s: StepBuilder) {
   }
   s.layer((f) => part(f.sheet, e, 1) === 'T', (f) => part(f.sheet, e, 1) === 'B' || part(f.sheet, e, -1) === 'B');
 }
+
+/**
+ * Step 13's crease L, measured off diagram 13 (the half model, spine at x = 0, top edge at y = 0,
+ * 390 px to the unit): it meets the top edge at x = 0.136 and the roof's lower edge (y = -0.48) at
+ * x = 0.038, so it reaches the spine at y = -0.67, below the body's top half.
+ */
+const L: [P2, P2] = [[0.136, 0], [0.038, -0.48]];
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
@@ -186,7 +221,7 @@ export function buildButterfly() {
   });
 
   // Step 10: a mountain fold on y = 0. Everything above it goes behind; every layer, they are one sheet.
-  F.step({ diagram: 10, label: 'Fold the top behind', duration: 0.9 }, (s) => {
+  F.step({ diagram: 10, label: 'Fold the top behind', duration: 0.9, pose: { s: 1.45, ty: 0.4 } }, (s) => {
     s.fold([-1, 0], [1, 0], { side: [0, 0.3], toward: -1 });
   });
 
@@ -202,7 +237,25 @@ export function buildButterfly() {
     }
   });
 
-  F.step({ diagram: 15, label: 'Finished', duration: 1.2 });
-  F.step({ diagram: 15, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });
+  // Step 12: fold in half, the left half over onto the right (toward the viewer). The left half of the
+  // sheet (sheet x < 0) is now in front.
+  F.step({ diagram: 12, label: 'Fold in half', duration: 1.0, pose: { s: 1.5, tx: -0.55, ty: 0.45 } }, (s) => {
+    s.fold([0, -1], [0, 1], { side: [-0.5, -0.3], toward: 1 });
+  });
+
+  // Step 13: the front flap (the left half of the sheet) folds back to the left on L, a line from the
+  // top edge near the fold to the spine low down. "No exact reference": measured off diagram 13.
+  F.step({ diagram: 13, label: 'Fold the top flap to the left', duration: 1.1, pose: { tx: 0 } }, (s) => {
+    s.fold(L[0], L[1], { where: (f) => f.sheet[0] < 0, side: [0.6, -0.2], toward: 1 });
+  });
+
+  // Step 14: turn over. The model is now seen from -z. The butterfly is mirror-symmetric about L, which
+  // leans 11.5° off the vertical, so the view turns to stand L upright.
+  F.step({ diagram: 14, label: 'Turn over', duration: 0.9, ease: 'inOut', pose: { ry: 540, rz: 11.5, s: 1.27, tx: 0.17, ty: 0.52 }, arc: { tz: 0.3 } });
+
+  // The show: the butterfly bobs and its wings dip, as a whole (the wing creases are buried under the
+  // body's layers, so the whole model moves on a path).
+  F.step({ diagram: 14, label: 'Flutter', duration: 1.6, ease: 'linear', path: (u) => ({ ty: 0.08 * Math.sin(2 * Math.PI * u), rx: 14 * Math.sin(2 * Math.PI * u) }) });
+  F.step({ diagram: 14, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });
   return F.compile({ colourDown: true });
 }

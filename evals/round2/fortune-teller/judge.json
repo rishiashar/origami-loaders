@@ -1,0 +1,42 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 11,
+  "stepsMatching": 10,
+  "stepsHonestlyStopped": 1,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "not reached",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "1",
+      "what": "The arrow sends the bottom-left corner to the top-right, but the model folds the top-right corner down onto the bottom-left. The crease and the result are the same.",
+      "cause": "author",
+      "why": "The author read the fold-and-unfold arrowheads the wrong way round, or chose the side point by habit."
+    },
+    {
+      "step": "2",
+      "what": "The arrow sends the bottom-right corner to the top-left, but the model folds the top-left corner down onto the bottom-right. The crease and the result are the same.",
+      "cause": "author",
+      "why": "The same reversed reading of the arrow as in step 1."
+    },
+    {
+      "step": "5, 7, 8",
+      "what": "No writing or pictures are drawn, so the render can't show that the pictures end up outside after step 10. The code direction is right.",
+      "cause": "engine",
+      "why": "The engine has no way to draw marks on the paper, and every visible face is the same colour."
+    },
+    {
+      "step": "11",
+      "what": "The model ends flat and is never opened into the 3D fortune teller. Its show is a pose rock.",
+      "cause": "engine",
+      "why": "Rule 8: the engine cannot open a model into 3D. The stop is honest and stated."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [
+    "Steps 1 and 2 are called a match to the pictures, but in both the corner that moves is the opposite of the one the arrow names."
+  ],
+  "score": 8.5,
+  "ownerWouldAccept": true,
+  "verdict": "Every foldable step of the diagram is folded in order with real motions: s.fold for each fold, and the documented hinge for each unfold. The step results match the diagram's pictures and photos 9 and 10, and the strips show no collisions or passing through paper. The 3D opening in step 11 is honestly left out under rule 8. The only fold discrepancy is that the corner moves the other way in the step 1 and 2 creases, and the crease is the same either way."
+}

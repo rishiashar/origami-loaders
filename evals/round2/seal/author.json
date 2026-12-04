@@ -1,0 +1,82 @@
+{
+  "file": "/home/user/origami-loaders/evals/round2/seal/seal.ts",
+  "finished": false,
+  "stepsInDiagram": 21,
+  "stepsFolded": 20,
+  "checkPasses": true,
+  "checkRuns": 45,
+  "renderRuns": 17,
+  "stoppedAt": "Step 21 is left out on purpose. It stands both flippers out at 90° so the seal can stand, which opens the model into 3D. Rule 8 allows leaving out a final opening step. Steps 1 to 20 are all in the model and the check passes. Two of them differ from the drawn proportions (the tail crease angle and where the snout crease sits); see the report.",
+  "engineLimits": [
+    "insideReverse spreads the point's layers about a soft line through where the crease meets the spine, square to the crease. For the snout (step 20), with the crease square to the head's open edge as 'align the bottom edges' asks, that soft line runs parallel to the open edge. The spread wedge then reaches back to the head's own reverse-fold crease, and that crease tears by about 0.002 to 0.003 (the neck would have to flex with the head). Passing the neck's layers as well makes the infinite crease line cut the neck, and the call throws 'outside reverse fold'. I had to move the snout crease nearer the tip (0.3 of the open edge instead of the drawn 0.45) to get a passing check.",
+    "insideReverse without local:true moved faces I had not passed in. In the tail reverse fold (step 16) it moved the neck's tip faces, which are far from the tail, giving TEAR on the neck tip, even after I filtered the faces list to exclude the neck. Only local:true fixed it. So the 'faces' argument does not limit what the non-local spread moves, and engine.md does not say this.",
+    "Step 21 (flippers out at 90° to stand) is 3D, so it is not modelled. Rule 8 covers this."
+  ],
+  "friction": [
+    {
+      "where": "skill",
+      "what": "Phase 2's verb tree has no entry for this model's fish-base move: 'bring the top left flap downward and fold the left edge to the centreline' (steps 6-7). Here the ear is made from a flap that was already folded up (step 4), and part of it has to unfold. It is not the whale's rabbit-ear collapse, nor a squash or a petal fold. I spent about 25 minutes of hand geometry working out that the ear's lower part opens step 4's crease back out, that it is a 1-DOF spherical 4-bar at V, and that step 8 is just an unfold of the bottom half behind.",
+      "wouldHelp": "A folds.md entry for the 'fish base by folding sequence' (kite, fold in half, then each side edge in with the flap swinging down, then unfold the back), or a general recipe: 'a degree-4 vertex where three parts move: drive one, track one with track(), find the third with angleAbout'. My earMotion() could be the snippet.",
+      "cost": "~25 min",
+      "file": "skills/fold/SKILL.md, reference/folds.md"
+    },
+    {
+      "where": "engine",
+      "what": "My first try at step 6 used free angles with s.pin, as the petal-fold advice suggests. The solver took a wrong branch from the flat start, which is a singular configuration, and the check reported THROUGH (the ear went through the body). Rewriting it as an exact track()+angleAbout() mechanism fixed it, but the tracked angles ended about 1° short of flat. The next fold then skipped the slightly tilted ear and tore a crease two steps later, at 'Fold in half'. I had to snap the last frame to a multiple of 90° by hand.",
+      "wouldHelp": "Have rot() with a function snap a final angle within ~1° of a multiple of 90 (as the free-angle solver already does with 0.06°), or have the check say TILT at the step that leaves the face tilted. Here the symptom was a TEAR two steps later; dump showed 'open 1°', but only after I looked.",
+      "cost": "~15 min",
+      "file": "src/fold.ts"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 9's picture is a plain rhombus with no ears showing, and steps 11 onward show the flippers on the outside, but the arrow for 'fold in half from left to right' is a valley. Folding the front view with a valley would put the ears inside. The diagram turns the model over between steps 8 and 9 without saying so. Step 8's 'bring the top corner down' is also ambiguous about whether the back corner swings behind or in front.",
+      "wouldHelp": "diagrams.md could say: when a result picture shows no detail that the previous picture's front had (flaps, slits), suspect an unmarked turn-over, and check it against where the flaps are in the later pictures.",
+      "cost": "~10 min",
+      "file": "reference/diagrams.md"
+    },
+    {
+      "where": "diagram",
+      "what": "The tail crease is drawn at about 20° off the spine, but the fold's own destination arrow (about 55°) and the finished picture show a much steeper tail. I used 28° and wrote it up as a departure. The snout crease is drawn 11.6° off square to the head's open edge, while the text says 'align the bottom edges', which means square.",
+      "wouldHelp": "The skill already says 'the picture wins'. A line saying which picture to trust when the drawn crease and the drawn destination disagree would save a choice.",
+      "cost": "~5 min",
+      "file": ""
+    },
+    {
+      "where": "engine",
+      "what": "The snout reverse fold (step 20) could not use the drawn proportions. Every crease position from the drawn one down to 0.35 of the edge tore the head's crease by 0.002 to 0.003. I also tried passing neck layers (it threw 'outside reverse fold' because the infinite crease line cut the neck) and local true/false. In total about 12 tilt/position combinations, scanned with a temporary env var. The setting that passes has the snout tip poking slightly above the head's top edge.",
+      "wouldHelp": "Let insideReverse take a soft-line direction, or a cap on how far the spread wedge reaches, so that a small reverse fold near another reverse-folded crease does not spread back to it. Or let `faces` bound the crease cut while a separate list bounds the spread.",
+      "cost": "~20 min",
+      "file": "src/fold.ts insideReverse"
+    },
+    {
+      "where": "bench",
+      "what": "The bench has no way to try a few values of a constant in one go. I added a temporary process.env read in the model file to scan snout tilt and position, then took it out. The bench also has no command that prints where a given sheet point lies in the model at a step, which I needed for measuring (head tip, neck spine). I found it with dump and grep on face coordinates.",
+      "wouldHelp": "`fold.mjs where <model> <step> <x,y>` (a sheet point to its model position), and maybe `check --set NAME=value` overrides for exported constants.",
+      "cost": "~10 min",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "reference",
+      "what": "engine.md says insideReverse's `faces` is 'every layer the crease runs through', but the crease is cut along the whole infinite line through those faces. For a small point (the snout) inside a larger flap (the neck), passing the neck faces makes the line cut and move neck paper on the far side, and the call then throws 'outside reverse fold'. That error message points at the wrong cause.",
+      "wouldHelp": "Say that the line is infinite for insideReverse too, and make the throw name the face whose centroid flipped the crease direction.",
+      "cost": "~5 min",
+      "file": "reference/engine.md"
+    },
+    {
+      "where": "bench",
+      "what": "The loop-length limit is 8 to 25 s. A 21-step diagram with four crease-and-unfold pairs, three turn-overs and a rotate came to 27.5 s before any show. I had to trim durations and keep only one show step to reach 24.9 s.",
+      "wouldHelp": "Let crease-and-unfold pairs be shorter, or allow a longer loop for 20+ step models.",
+      "cost": "~3 min",
+      "file": "skills/fold/SKILL.md Phase 5"
+    },
+    {
+      "where": "skill",
+      "what": "Which files I used. Opened: SKILL.md, reference/lessons.md, reference/walkthrough.md, reference/engine.md (in full), the start of reference/folds.md (the output was truncated and I did not page through the rest), examples/whale.ts, snippets/fold-crease.ts, snippets/engine-insidereverse.ts, snippets/fold-petal.ts (header), and the parts of crane.ts that use withVertex and pin. Never needed: reference/view.md, reference/bench.md and reference/diagrams.md; the check's own messages and the SIZE suggestion were enough.",
+      "wouldHelp": "",
+      "cost": "",
+      "file": ""
+    }
+  ],
+  "report": "Traditional seal: 20 of 21 steps folded, final check passes, step 21 left out.\n\nSource: https://origami.me/seal/. The page's credit reads \"Traditional design. Diagrams: Nick Robinson. Tutorial: Origami.me.\" The model file is /home/user/origami-loaders/evals/round2/seal/seal.ts. It imports from 'origami-loaders' and exports buildSeal.\n\nStep table (diagram step: what the diagram says → the fold I named → the engine call):\n\n| Step | Diagram says | Fold | Engine call |\n| --- | --- | --- | --- |\n| 1 | Fold and unfold both diagonals | Two creases | fold + hinge back, twice |\n| 2 | Bottom edges to the centre line | Two valley folds | fold B→P(±), two hands |\n| 3 | Turn over | Change of view | pose ry 180 |\n| 4 | Bottom corner up to the top corner | Valley along the horizontal diagonal | fold, toward −1 |\n| 5 | Turn over | Change of view | pose ry 360 |\n| 6 | Bring the top-left flap down; left edge to the centre | Compound fold: kite flap turns about T→V, ear's upper half turns about V→P riding the kite, ear's lower front part turns about V→O (reopening step 4's crease) | rot joints driven exactly by earMotion() (track + angleAbout), final angles snapped flat |\n| 7 | Same on the right | Same as step 6 | same as step 6 |\n| 8 | Bring the top corner down along the existing crease | The bottom half (folded up behind) unfolds down behind | fold with where |\n| 9 | Fold in half left to right | Turn-over (not drawn) + valley on x = 0 | pose ry 540, then fold |\n| 10 | Rotate 90° counter-clockwise | Change of view | pose rz −90 |\n| 11 | Neck: crease and unfold | Crease | fold + hinge |\n| 12 | Inside reverse fold | Inside reverse | insideReverse (spine x = 0, front = sheet x < 0) |\n| 13 | Fold the top flap to the left | Valley on the front flipper only | fold, where = ear and not neck |\n| 14 | Repeat behind | Fold on the back flipper | fold, toward +1 |\n| 15 | Tail: crease and unfold | Crease | fold + hinge |\n| 16 | Inside reverse fold | Inside reverse | insideReverse, local |\n| 17 | Head: crease and unfold | Crease | fold + hinge |\n| 18 | Inside reverse fold | Inside reverse | insideReverse, local |\n| 19 | Snout: crease and unfold | Crease | fold + hinge |\n| 20 | Inside reverse fold | Inside reverse | insideReverse, local |\n| 21 | Flippers out at 90° so it stands | 3D | left out (rule 8, final opening step) |\n\nLast check output: \"31 steps, 58 faces in the finished model, 24.9 s a loop, coloured side down. The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on.\" SIZE: 2.11 wide by 1.52 tall, centred at (−0.01, −0.03). No FRAME note.\n\nEach step compared with the diagram (beside-1 to beside-6):\n- **Steps 1–5:** match (kite, pentagon, white triangle with coloured trapezoids).\n- **Steps 6 and 7:** match. The left side becomes the triangle T, V, (0, −0.41) with the inner line V→(0, 0.17), and then the kite shape of step 8's picture.\n- **Step 8:** the result is the rhombus. The model's front still shows the ears, where diagram 9 shows a plain back; this is resolved by the turn-over at step 9.\n- **Steps 9 and 10:** match. The neck end is on the left and the flipper edges show.\n- **Steps 11 and 12:** match. The big render of step 12 looks very like diagram 13: the neck up and slightly right, the flipper triangle in front.\n- **Steps 13 and 14:** match. The flipper hangs down-left below the belly.\n- **Steps 15 and 16:** the tail is up, as in step 21's picture.\n- **Steps 17 and 18:** match. The head points left and slightly up.\n- **Steps 19 and 20:** the snout is blunt. A small sliver of the tip shows above the head's top edge; the diagram has a cleaner blunt snout.\n- **Finished (final.png beside finished-photo.png):** same silhouette (head and neck, flipper forward and down, body, raised tail). The differences are the snout sliver and the flippers lying flat rather than standing out, since step 21 is left out.\n\nStrips looked at, every frame: steps 6, 7 and 8, the neck, tail, head and snout reverse folds, and the Nod show. None passes through paper or opens a gap.\n\nDepartures from the diagram (all also in the header comment):\n1. **Unmarked turn-over before step 9.** Diagram 9 shows the plain back, and the flippers are outside in steps 11 onward, so I added a turn-over the diagram does not draw.\n2. **Steeper tail.** The tail crease is 28° off the spine, not the drawn 20°, to match the fold's own arrow and the finished picture.\n3. **Snout crease nearer the tip.** It crosses the head's open edge at 0.3 instead of the drawn 0.45 (with the drawn 11.6° tilt kept). Anything further from the tip tears the head's reverse-fold crease in the engine's spread.\n4. **Last frame of steps 6 and 7 snapped flat.** The ear's tracked angles end about 1° short of flat, so I snap them to the exact flat angle on the last frame.\n5. **Step 21 left out.** It stands the flippers out into 3D.\n\nThe neck crease runs through the flippers' upper corners, as the measured diagram crease does.\n\nPictures are in /tmp/fold-work/round2-seal/out/:\n- sheet.png, final.png, beside-1.png to beside-6.png\n- strip-9.png, strip-10.png, strip-11.png, strip-17.png, strip-22.png, strip-25.png, strip-28.png, strip-29.png\n- big-9.png, big-17.png, big-19.png, big-22.png, big-25.png, big-28.png\n\nThe downloaded diagram is in /tmp/fold-work/round2-seal/diagram/.",
+  "summary": "I folded the traditional seal from https://origami.me/seal/ through diagram step 20. The check passes with no problems, the finished model is 2.11 wide and centred, and the loop is 24.9 s. It ends with a small nod.\n\nStep 21 is left out: it stands the flippers out at 90° so the seal can stand, which is 3D.\n\nThe compound fish-base moves (steps 6 and 7) are worked out exactly in code rather than with the engine's solver. The four inside reverse folds (neck, tail, head, snout) use insideReverse.\n\nWhat differs from the diagram:\n- **Unmarked turn-over:** the diagram turns the model over between steps 8 and 9 without saying so; the model does it as its own step.\n- **Tail:** its crease is steeper than drawn, to match the finished picture.\n- **Snout:** its crease sits nearer the tip than drawn, because the engine's reverse fold tears the head's crease otherwise. A sliver of the snout tip shows above the head.\n- **Steps 6 and 7:** the last frame is snapped about 1° to flat.\n\nThe model is at /home/user/origami-loaders/evals/round2/seal/seal.ts. Renders are in /tmp/fold-work/round2-seal/out/."
+}

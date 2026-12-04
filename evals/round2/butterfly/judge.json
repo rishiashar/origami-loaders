@@ -1,0 +1,40 @@
+{
+  "checkPasses": false,
+  "stepsInDiagram": 15,
+  "stepsMatching": 13,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 2,
+  "finalMatchesPhoto": "close",
+  "fakedFolds": [
+    "Step 8 (bottom collapse): the side flap A is held fixed, so the vertex becomes a locked linkage with one degree of freedom. The strip is then drawn through the corner flaps for about the first third of the step (check: ORDER at 25%), and the frames are asymmetric and broken mid-step. The end state is correct."
+  ],
+  "defects": [
+    {
+      "step": "8",
+      "what": "Mid-step, the bottom strip passes through the corner flaps (the check fails with ORDER). The frames are asymmetric at 14%, points stick out below the model at 43%, and a dark sheet shows through the body at 57%.",
+      "cause": "author",
+      "why": "The side flap A was held fixed, which leaves the vertex one degree of freedom. On paper the flap lifts a little so the corners can come out, as the model's own step 7 allowed. This collapse is not in rule 8's list of things the engine cannot do."
+    },
+    {
+      "step": "15",
+      "what": "The plain fold 'fold the top flap to the right' is left out, so the finished model has no raised body ridge at the centre.",
+      "cause": "author",
+      "why": "It is a plain fold of one flap, which the engine can do. The author could not find which layers to select and called it impossible, without proof. Only the 3D spread may be left out under rule 8."
+    },
+    {
+      "step": "7",
+      "what": "Folded as one overlapping collapse, not 'sides in, then top down'.",
+      "cause": "author",
+      "why": "The author chose to drive the top corners rigidly in one motion. The end state matches picture 8."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [
+    "Step 8 'has no rigid motion': this is only shown with the side flap A locked, which is a restriction the author chose.",
+    "Step 15 'cannot be folded flat without tearing': not shown, and it is a plain fold of one flap.",
+    "It calls the step 8 problem 'the first third is not exact'. The strip shows the motion broken and asymmetric through the middle of the step."
+  ],
+  "score": 6,
+  "ownerWouldAccept": false,
+  "verdict": "Steps 1-7 and 9-14 fold correctly with plain or real compound motions, and every step ends as the diagram's next picture shows. The finished outline is close to the photo. Two problems remain. In step 8 paper passes through paper and the check fails, and the case that the engine cannot do it rests on a side flap the author held fixed. The plain flap fold of step 15 is missing, so the owner would reject the model."
+}

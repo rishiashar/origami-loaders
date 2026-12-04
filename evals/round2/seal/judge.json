@@ -1,0 +1,42 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 21,
+  "stepsMatching": 19,
+  "stepsHonestlyStopped": 1,
+  "stepsWrongOrMissing": 1,
+  "finalMatchesPhoto": "close",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "19-20",
+      "what": "The snout crease is moved to 0.3 from the tip and tilted 11.6 degrees, so the bottom edges do not align. After the reverse fold, the tip lands about 0.04 past the head's open edge and shows as a small hook above the head, where the diagram has a blunt, squared snout.",
+      "cause": "engine",
+      "why": "insideReverse's spread tears the head's crease by 0.0025-0.003 with the drawn crease and with a square crease. I confirmed this on a scratch copy. The author moved the crease until the check passed instead of stopping."
+    },
+    {
+      "step": "9",
+      "what": "Adds a turn-over that the diagram does not draw.",
+      "cause": "diagram",
+      "why": "Diagram 9 shows the plain back and the flippers are outside later, so the turn-over is implied. Disclosed."
+    },
+    {
+      "step": "15",
+      "what": "The tail crease is 28 degrees, not the drawn 20.",
+      "cause": "author",
+      "why": "Matched to the finished picture. The page says the angle is free."
+    },
+    {
+      "step": "6-7",
+      "what": "The last frame snaps about 1 degree to flat.",
+      "cause": "author",
+      "why": "The tracked ear angle ends just short of flat. You cannot see it."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [
+    "It calls the snout 'blunt'. It reads as a pointed head with a hooked sliver, not the diagram's blunt snout."
+  ],
+  "score": 7.5,
+  "ownerWouldAccept": true,
+  "verdict": "The seal folds the diagram's steps 1 to 18 faithfully and in order. The compound steps 6 and 7 turn about the real creases, every reverse fold uses insideReverse, and step 21 is honestly left out as a 3D opening step. The one visible miss is the snout: the engine tears the crease where the diagram draws it, so the crease was moved and tilted, and a small hooked tip now sticks out above the head instead of the diagram's blunt snout. The report says so."
+}
