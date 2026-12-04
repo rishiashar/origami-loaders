@@ -82,22 +82,19 @@ export function buildPetal() {
   // The front flap: sheet top quarter (topQ) on the right of the base, right quarter (rightQ) on the
   // left; the outer layer is TR. Folding toward you is toward: 1 (seen from +z).
   let kR: Face[] = [], kL: Face[] = [], top: Face[] = [];
-  // Each half of the flap is two layers thick, so neither fold gets an `at` (see fold-carry.ts).
   F.step({ diagram: 5, label: 'Fold the edges to the centre', duration: 0.95 }, (s) => {
-    kR = s.fold(B0, XR, { where: sheet(topQ), side: VR, toward: 1 });
-    kL = s.fold(B0, XL, { where: sheet(rightQ), side: VL, toward: 1 });
+    kR = s.fold(B0, XR, { where: sheet(topQ), side: VR, toward: 1, at: [0, 0.72] });
+    kL = s.fold(B0, XL, { where: sheet(rightQ), side: VL, toward: 1, at: [0.28, 1] });
   });
   F.step({ diagram: 6, label: 'Fold the top triangle down', duration: 0.65 }, (s) => {
     // Every layer meets at the closed point, so this folds through all of them.
     top = s.fold(XL, XR, { side: c, toward: 1 });
   });
-  // The top lies over the edges, so it unfolds first. Thick parts again: a step each, no `at`.
-  F.step({ diagram: 6, label: 'Unfold the top', duration: 0.5, ease: 'inOut' }, (s) => {
-    s.attach(top, s.hinge(XL, XR, c, -1, 180, { ease: 'inOut' }));
-  });
-  F.step({ diagram: 6, label: 'Unfold the edges', duration: 0.5, ease: 'inOut' }, (s) => {
-    s.attach(kR, s.hinge(B0, XR, VR, -1, 180, { ease: 'inOut' }));
-    s.attach(kL, s.hinge(B0, XL, VL, -1, 180, { ease: 'inOut' }));
+  // The top lies over the edges, so it starts to unfold first.
+  F.step({ diagram: 6, label: 'Unfold the last three folds', duration: 0.8, ease: 'inOut' }, (s) => {
+    s.attach(top, s.hinge(XL, XR, c, -1, 180, { at: [0, 0.6], ease: 'inOut' }));
+    s.attach(kR, s.hinge(B0, XR, VR, -1, 180, { at: [0.3, 1], ease: 'inOut' }));
+    s.attach(kL, s.hinge(B0, XL, VL, -1, 180, { at: [0.3, 1], ease: 'inOut' }));
   });
   F.step({ diagram: 7, label: 'Petal fold: lift the bottom point', duration: 1.3, ease: 'inOut', pose: { s: 1.2, ty: -0.33 } }, (s) => {
     const below = (t: (p: P2) => boolean, m: (p: P2) => boolean) => s.select((f) => t(f.sheet) && f.model[1] < yw && m(f.model));

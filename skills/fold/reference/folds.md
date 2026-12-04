@@ -246,8 +246,7 @@ Snippet: `fold-cupboard.ts` (white side up, so `colourDown`). Finished: frog.ts 
 a cupboard over two layers.
 
 **Mistake:** on a stack, the line also cuts every layer behind. That is right when the diagram folds the
-whole thickness; then drop the two `at` values (see "Two matching folds in one step" below). When it
-folds only the top layer, add a `where`.
+whole thickness. When it folds only the top layer, add a `where`.
 
 ### Blintz (four corners to the centre)
 
@@ -350,19 +349,13 @@ s.fold([0.5, -1], [0.5, 1], { side: [1, 0], toward: 1, at: [0.3, 1] });
 ```
 
 Snippets: `fold-cupboard.ts`, `fold-kite.ts`, `bench-two-hands.ts`. Both lines are given where the paper
-lies at the start of the step. The timing depends on how thick each flap is, and on whether the two
-overlap when they land:
+lies at the start of the step. It is the same for a flap of one layer and a flap of several
+(`fold-carry.ts`). The hand with the later window lands on top, as if the two folds were two steps.
+When the diagram draws the two as two steps, write two steps (`fold-to-point.ts`).
 
-| The two flaps | Write | Why |
-| --- | --- | --- |
-| One layer each | `at: [0, 0.7]` and `at: [0.3, 1]` | Two hands. If the flaps overlap, the first is down before the second passes over it. |
-| Two or more layers each, landing side by side | no `at` on either (`fold-carry.ts`) | A thick flap's layers trade places over the whole step. A fold on part of the step turns the flap with its layers still in the old order, and the flap shows its inside. |
-| Two or more layers each, overlapping when they land | one fold per step, no `at` (`fold-to-point.ts`) | Together on the whole step they pass through each other. Staggered, each shows its inside. |
-
-**Mistakes:** two flaps that overlap, both on the whole step: they pass through each other on the way
-down and the check reports ORDER. And a thick flap with an `at`: the check passes it. Render the step
-with `--strip` and look between 30% and 60%: a flap that shows the wrong side of the paper there, and
-the right side once it lands, has this fault. It is a limit of the engine, not of your fold.
+**Mistake:** two flaps that overlap when they land, both on the whole step: they pass through each
+other on the way down and the check reports ORDER. Stagger them so the first is down before the second
+passes over it (`bench-two-hands.ts`).
 
 ### A fold that must carry the layers joined behind it
 
@@ -372,13 +365,12 @@ diagram draws one fold; real paper folds both layers, because they are one sheet
 
 ```ts
 const leftQ = (p: P2) => p[0] < -Math.abs(p[1]);   // the whole left quarter of the sheet: both layers
-s.fold(...earLine(-1), { where: (f) => leftQ(f.sheet), side: BOTTOM, toward: -1 });
-s.fold(...earLine(1), { where: (f) => rightQ(f.sheet), side: BOTTOM, toward: -1 });
+s.fold(...earLine(-1), { where: (f) => leftQ(f.sheet), side: BOTTOM, toward: -1, at: [0, 0.7] });
+s.fold(...earLine(1), { where: (f) => rightQ(f.sheet), side: BOTTOM, toward: -1, at: [0.3, 1] });
 ```
 
 Snippet: `fold-carry.ts` (the fox's ears). The two ear lines cross in the middle, so each needs a `where`
-to stay on its side, and that `where` must take both layers of the ear. Each ear is two layers and the
-ears land apart, so neither fold has an `at` (the table above).
+to stay on its side, and that `where` must take both layers of the ear.
 
 **Mistake:** a `where` that takes only the front layer (`leftQ(f.sheet) && f.sheet[1] < 0`). The check
 reports TEAR on the crease between the two layers, and names the two sheet points it joins. Add the
@@ -518,8 +510,7 @@ s.pin(withVertex(SR, [0, 1]), withVertex(IR, [0, 1]), [0, 1]);
 ```
 
 Snippet: `fold-petal.ts` (it starts with the preliminary base unchanged). Each `'free'` here has no
-index, so each is its own angle. The three precreases fold parts two or more layers thick, so none has
-an `at`, and the top unfolds in a step of its own before the edges. Finished: crane.ts, front and back.
+index, so each is its own angle. Finished: crane.ts, front and back.
 
 **Mistake:** the solver finds an answer, not always the one paper takes. Render the step with
 `--strip "Petal"` and look: the sides should come in smoothly and meet on the centre line.

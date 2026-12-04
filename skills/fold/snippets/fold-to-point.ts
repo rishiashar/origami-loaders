@@ -36,8 +36,8 @@ export function buildToPoint() {
     s.fold(LEFT, RIGHT, { side: [0, -1], toward: 1 });
   });
 
-  // Each corner is two layers and the line crosses nothing else, so no `where`. The two flaps overlap
-  // when they land and each is two layers thick, so each gets its own step (see fold-carry.ts).
+  // Each corner is two layers and the line crosses nothing else, so no `where`. The diagram draws the
+  // two corners as two steps, and the second lands on the first.
   F.step({ diagram: 3, label: 'Fold the left corner across', duration: 0.8, pose: { s: 1.5, tx: -0.4, ty: -0.55 } }, (s) => {
     s.fold(...creaseOnto(LEFT, LEFT_LANDS), { side: LEFT, toward: 1 });
   });
