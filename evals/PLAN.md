@@ -173,7 +173,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   judge score 8.6, five of five accepted. Round 1: 59 of 63, 3 stopped, 1 wrong, 1 faked, mean 7.7, six of seven.
   Next: `evals/REPORT.md` now, with the four still running marked; then the fixes round 2 asked for (list in
   the report); then step 5's research if the window allows.
-- 20:50 UTC. Round 2 is complete, all nine judged and each checked and looked at by me beside its photo. Run A's
+- 20:40 UTC. Round 2 is complete, all nine judged and each checked and looked at by me beside its photo. Run A's
   parrot: 12 of 12, judge 8.5, matches the photo; its beak's reverse fold opens the whole body (e64c3df). Run C
   (2a47c89): fortune teller 10 of 11, judge 8.5, ends flat (the last step opens it in the hand); seal 19 of 21,
   judge 7.5, snout crease moved because `insideReverse` tears the head's crease where the diagram draws it;
@@ -189,3 +189,5 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   verify. To resume after a stop: `Workflow({scriptPath, resumeFromRunId, args})` with the run id below and the
   same args. Uncommitted work of a stopped run is in the working tree; if the tree is dirty when a turn ends,
   commit it as "Work in progress" and push, and leave `args.base` as it was.
+- 20:42 UTC. Step 11 started: run `wf_fbdba87f-d11`, script `fold-fixes-round2.js`, args
+  `{"base": "86c14b38aeed157eadf32adf8e995d0c40a16356"}`.
