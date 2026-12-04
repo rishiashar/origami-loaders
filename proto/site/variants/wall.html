@@ -1,0 +1,56 @@
+<!-- Wall: the examples are the site. Axis: content first, dense. -->
+<style>
+  html[data-variant="wall"] { --column: 1040px; }
+  @media (min-width: 1700px) { html[data-variant="wall"] { --column: 1570px; } }
+
+  .v-wall { max-width: calc(var(--column) + 48px); margin: 0 auto; padding: 0 24px; }
+  .w-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 40px; padding: 64px 0 56px; }
+  .w-hero h1 {
+    font-size: clamp(2.5rem, 6.6vw, 4.75rem); line-height: 1.02; letter-spacing: -0.038em; font-weight: 600;
+    max-width: 11ch; text-wrap: balance;
+  }
+  .w-sub { margin-top: 22px; max-width: 44ch; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+  .w-install { margin-top: 28px; max-width: 320px; }
+  .w-crane { display: block; width: clamp(200px, 27vw, 360px); aspect-ratio: 1; height: auto; --ol-bg: var(--bg); }
+  .w-lead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 0 0 18px; font-size: 15px; color: var(--muted); }
+  .w-lead b { color: var(--text); font-weight: 600; }
+  @media (max-width: 720px) {
+    .w-hero { grid-template-columns: 1fr; gap: 8px; padding: 20px 0 36px; }
+    .w-crane { width: 168px; margin-inline-start: -14px; order: -1; }
+    .w-lead span { display: none; }
+  }
+
+  /* The carousel becomes a wall: every example at once, each one live. */
+  html[data-variant="wall"] main { max-width: calc(var(--column) + 48px); }
+  html[data-variant="wall"] main > section:nth-of-type(2) { margin-top: 0; }
+  html[data-variant="wall"] main > section:nth-of-type(2) > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-variant="wall"] .carousel { width: auto; left: auto; translate: none; }
+  html[data-variant="wall"] .examples {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 20px;
+    padding: 1px; overflow: visible; scroll-snap-type: none;
+  }
+  html[data-variant="wall"] .examples > .card { width: 100%; max-width: 560px; justify-self: center; }
+  html[data-variant="wall"] .carousel-nav { display: none; }
+</style>
+<div class="v v-wall">
+  <header class="p-bar">
+    <a class="p-mark" href="#">origami-loaders</a>
+    <nav aria-label="Links"><a href="https://github.com/rishiashar/origami-loaders">GitHub</a><a href="https://www.npmjs.com/package/origami-loaders">npm</a></nav>
+    <div class="theme" role="group" aria-label="Colour theme">
+      <button class="toggle" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button class="toggle" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+  <div class="w-hero">
+    <div>
+      <h1>Loaders that fold themselves.</h1>
+      <p class="w-sub">Ten origami models in one web component. Each folds a sheet of paper, crease by crease, while your page does its work.</p>
+      <div class="code w-install">
+        <pre>npm i origami-loaders</pre>
+        <button class="toggle copy" type="button" aria-live="polite" data-copy="snippet-install">Copy</button>
+      </div>
+    </div>
+    <origami-loader class="w-crane" data-hero model="crane" look="paper" style="--ol-front: #E4685A" aria-label="A paper crane folding itself"></origami-loader>
+  </div>
+  <p class="w-lead"><b>Eight places a loader earns its keep.</b> <span>Each one is live. Press its button.</span></p>
+</div>

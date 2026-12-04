@@ -1,0 +1,57 @@
+/* Prototype: shared ground for the new directions. Everything is scoped by html[data-variant],
+   so "now" is the real page, untouched. */
+@font-face { font-family: "Instrument Serif"; src: url("assets/InstrumentSerif-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/InstrumentSerif-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+
+.v, .proto-h { display: none; }
+html[data-variant="wall"] .v-wall,
+html[data-variant="sheet"] .v-sheet,
+html[data-variant="guide"] .v-guide { display: block; }
+html:not([data-variant="now"]) .proto-h { display: block; }
+
+/* The new directions read at 16px; the old page's 14px stays for small labels. */
+html:not([data-variant="now"]) { --size-body: 16px; --size-small: 14px; --leading: 1.6; --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif; }
+
+/* The old header goes; the page reorders: examples, make your own, then the notes. */
+html:not([data-variant="now"]) main > .top { display: none; }
+html:not([data-variant="now"]) main {
+  display: flex; flex-direction: column;
+  padding: 0 24px calc(160px + env(safe-area-inset-bottom));
+}
+html:not([data-variant="now"]) main > section:nth-of-type(2) { order: 1; }  /* Examples */
+html:not([data-variant="now"]) main > #stage { order: 2; margin-top: var(--space-section); }
+html:not([data-variant="now"]) main > section:nth-of-type(1) { order: 3; }  /* Install */
+html:not([data-variant="now"]) main > section:nth-of-type(3) { order: 4; }  /* Usage */
+html:not([data-variant="now"]) main > section:nth-of-type(4) { order: 5; }  /* Details */
+html:not([data-variant="now"]) main > section:nth-of-type(5) { order: 6; }  /* More */
+
+html:not([data-variant="now"]) main h2 {
+  font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600;
+  margin-bottom: 28px;
+}
+
+/* Make it yours: the model on the left, its controls on the right. */
+@media (min-width: 900px) {
+  html:not([data-variant="now"]) #stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: start; }
+  html:not([data-variant="now"]) #stage > .proto-h { grid-column: 1 / -1; }
+  html:not([data-variant="now"]) #stage > .desk { grid-column: 1; grid-row: 2; }
+  html:not([data-variant="now"]) #stage > .readout { grid-column: 1; grid-row: 3; }
+  html:not([data-variant="now"]) #stage > .scrub { grid-column: 1; grid-row: 4; }
+  html:not([data-variant="now"]) #stage > #progress-help { grid-column: 1; grid-row: 5; }
+  html:not([data-variant="now"]) #stage > .maker { grid-column: 2; grid-row: 2 / span 5; }
+  html:not([data-variant="now"]) #stage > .maker > h3:first-child { margin-top: 0; }
+
+  /* The notes: heading in the margin, text beside it. */
+  html:not([data-variant="now"]) main > section:not(:nth-of-type(2)) { display: grid; grid-template-columns: 220px minmax(0, 640px); column-gap: 56px; }
+  html:not([data-variant="now"]) main > section:not(:nth-of-type(2)) > * { grid-column: 2; }
+  html:not([data-variant="now"]) main > section:not(:nth-of-type(2)) > h2 { grid-column: 1; grid-row: 1 / span 12; margin: 0; }
+}
+
+/* A plain bar the new directions share: name, links, theme. */
+.p-bar { display: flex; align-items: center; gap: 22px; min-height: 64px; font-size: 15px; }
+.p-mark { margin-inline-end: auto; font-weight: 600; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
+.p-bar nav { display: flex; gap: 22px; }
+.p-bar nav a { color: inherit; opacity: 0.66; text-decoration: none; padding: 12px 0; transition: opacity 150ms ease-out; }
+.p-bar .theme { padding: 0; }
+@media (hover: hover) and (pointer: fine) { .p-bar nav a:hover { opacity: 1; } }
+@media (max-width: 520px) { .p-bar { gap: 16px; } .p-bar nav { gap: 16px; } }
