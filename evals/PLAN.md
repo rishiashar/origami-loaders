@@ -20,7 +20,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [ ] 4. Reference files for the skill, each written from the source and then checked against it:
       `skills/fold/reference/engine.md`, `folds.md`, `view.md`, `bench.md`, `diagrams.md`
 - [ ] 5. Research: what would make this the tool for the job (`docs/research/*.md`, then `docs/ROADMAP.md`)
-- [ ] 6. `skills/fold/SKILL.md`: three drafts from different angles, judged, then one written from the best
+- [x] 6. `skills/fold/SKILL.md`: three drafts from different angles, then one written from the best of each
 - [ ] 7. Round 1: fresh Opus agents each write one unseen traditional model into `evals/round1/<name>/`
       with a report of where they got stuck; an independent judge compares each with its diagram
 - [ ] 8. Read round 1. Fix the skill. Add to the engine what agents kept needing.
@@ -54,3 +54,18 @@ Rules for whoever continues this (a later turn of the same session, or after a r
     outside reverse fold, which the engine cannot do: the right answer is to say so).
   - Held back for round 2: `goldfish`, `fish`, `christmas-tree`, `cup`, `fortune-teller`, `bird` (the flapping
     bird), `kimono`, `parrot`, `wallet`, and the long ones `lily`, `turtle`, `seal`.
+- A usage limit stopped every agent at about 05:25 UTC and reset at 09:10. What was on disk was kept and
+  committed (180a47e): `bench.md`, `diagrams.md`, `engine.md` and `docs/research/software.md` are written.
+  None of them has had its sceptic's pass yet. Lost to the limit: `folds.md`, `view.md`, the three judges of
+  the drafts, and the research on maths, the corpus and agents, with the critic and the roadmap.
+- To spend the next window on what matters most, the order is now: finish `folds.md` and `view.md`
+  (run `wf_74b06d09-1d8`, same script, args `{"keys":["folds","view"],"verify":["folds"]}`), then round 1,
+  then fixes and round 2, then the report. The rest of the research waits until after round 1.
+- `SKILL.md` is written (by the planner, from the three drafts: the phases and gates of the process draft,
+  the map of mistakes the check cannot see from the failure draft, and the worked example moved out to
+  `reference/walkthrough.md`). The drafts folder is deleted.
+- The worked example is the cat face, so `cat-face` leaves round 1 (it is no longer unseen) and
+  `christmas-tree` takes its place. `butterfly` moves to round 2 to keep round 1 inside one usage window.
+  Round 1 is: `christmas-tree`, `cicada`, `samurai-helmet`, `pigeon`, `duck`, `pinwheel`, `penguin`.
+  One early result already: the agent that wrote the worked example folded the cat face correctly from the
+  diagram with only `lessons.md` and the bench, and its render matches the diagram step for step.
