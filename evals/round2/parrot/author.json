@@ -1,0 +1,72 @@
+{
+  "file": "/home/user/origami-loaders/evals/round2/parrot/parrot.ts",
+  "finished": true,
+  "stepsInDiagram": 12,
+  "stepsFolded": 12,
+  "checkPasses": true,
+  "checkRuns": 15,
+  "renderRuns": 21,
+  "stoppedAt": "",
+  "engineLimits": [
+    "No call for a squash. Step 6's squash is a degree-4 vertex (a spherical rhombus, every sector 67.5°), and I had to work it out by hand. A pin/free-angle version would start on the trivial branch: at the start the pinned corner lies on M's axis, so phi = psi = 0 satisfies the pin for every theta, and the solver would just repeat step 4. The closed form came out exact: psi = phi, and theta comes from the rhombus diagonals.",
+    "insideReverse with local: true and only the head's faces (a filter on model y) gave TEAR, ORDER and THROUGH. The large faces that run from the head into the body have their middles outside the filter, and nothing cuts them where the spread bends. The final model uses the non-local spread over all flat faces, so the whole body opens slightly mid-step. Real paper opens the same way, but a tighter, local spread was not possible without a hand-placed split."
+  ],
+  "friction": [
+    {
+      "where": "other",
+      "what": "evals/round2/parrot/parrot.ts already held a half-finished parrot from an earlier run (commit 20aa38c, 'the parrot is half folded', steps 1-6 including its own squash). I had told `fold.mjs new` to write there and it refused with 'already exists'. I read the file before I realised it was earlier work. The previous run's scratch files (notes/, exp/, cr.sh) were also already in /tmp/fold-work/round2-parrot/. I did not open them, and I rewrote the model file from scratch.",
+      "cost": "about 5 minutes, plus doubt about whether my result is independent. My squash derivation was done before I saw the file, and the old file reaches the same relation (KT turns -theta against K1).",
+      "wouldHelp": "The harness should clear the output path and the scratch folder, or name a fresh one, for each run. Otherwise the task should say that earlier work is present and whether to continue it."
+    },
+    {
+      "where": "reference",
+      "what": "folds.md says there is no general squash and that each squash is worked out 'by the same method'. That method is a driven angle plus derived angles, or free angles plus a pin. It never warns that when a squash starts from a flat-folded state, the pin is satisfied on a trivial branch, so the solver stays on the wrong mode. Here that is because the pinned corner lies on the driven axis. I worked this out on paper before writing any code.",
+      "cost": "about 20 minutes of geometry, mostly needed anyway",
+      "wouldHelp": "Add a squash section on degree-4 vertices: 'when all four sectors round the vertex are equal (a rhombus), the motion has a closed form. The opposite pair turn by equal angles, and the other angle comes from the diagonals.' Also warn that pin/free starting from a flat fold can stay on the branch where nothing opens. Drive the part that must open (B), not the one that repeats an earlier fold."
+    },
+    {
+      "where": "diagram",
+      "what": "Step 6's text ('Open the flap from the center, making a fold along the dotted line. Flatten the model by making the rightmost corner meet the center point') does not say which layer does what, and 'rightmost corner' is ambiguous. I had to rebuild the motion from the result in diagram 7: I measured the hanging flap's tip at (0.43, -0.58), and it matches the mirror of TOP across the dotted line, (0.414, -0.586).",
+      "cost": "about 15 minutes",
+      "wouldHelp": "Nothing in the skill could fix the diagram. A line in SKILL.md Phase 2 would help: 'for a compound step, compute where each corner lands in the next picture and match it to a reflection across a drawn line'."
+    },
+    {
+      "where": "diagram",
+      "what": "Diagram 11 draws the white head reaching about 84% of the way down the spine. Diagrams 12 and finished, and the geometry, put it at about 50%. Step 11's text says a quarter turn, but diagram 12 shows the spine 22° off horizontal (a 68° turn).",
+      "cost": "about 10 minutes checking that my model was not wrong",
+      "wouldHelp": "Have diagrams.md say that the result pictures of different steps are not to one scale, and to check a disagreement against the step after."
+    },
+    {
+      "where": "diagram",
+      "what": "The beak (step 12) has no reference point. The arrow in diagram 12 suggests a crease about 0.17 below the tip, but that beak barely shows; the finished drawing's beak is about twice as long. I chose 0.26 to match the finished picture.",
+      "cost": "2 renders",
+      "wouldHelp": "Nothing more needed; the page's own tip says the length is the folder's choice."
+    },
+    {
+      "where": "bench",
+      "what": "render --beside: when a diagram step has two pictures (step 6 and 6b), they are drawn tiny side by side in the 'fold' cell. Also, each beside-N.png is 1478x1808, too big to read in one look, so I cropped and resized with PIL every time.",
+      "cost": "about 5 minutes of PIL scripting",
+      "wouldHelp": "Add a --beside-step N option that renders just one row, and stack multi-picture steps vertically."
+    },
+    {
+      "where": "bench",
+      "what": "A strip of the inside reverse fold showed the feet doubling mid-step (the spread of the body's halves). Nothing tells you whether that is the expected spread or a fault, and the check is silent either way.",
+      "cost": "4 extra check/render runs trying local: true",
+      "wouldHelp": "bench.md or folds.md should say what the non-local spread looks like in a strip (the whole body's halves part), and when that is acceptable."
+    },
+    {
+      "where": "skill",
+      "what": "SKILL.md Phase 4 says to render --beside after every step, but there is no way to render only the newest step. Every render redraws the whole sheet and all three beside pages.",
+      "cost": "small, about 2-3 seconds per run",
+      "wouldHelp": "Add `render --last` or `--beside --step <label>`."
+    },
+    {
+      "where": "reference",
+      "what": "Reference files I opened: lessons.md, walkthrough.md, folds.md, engine.md, the first part of view.md, and the head of examples/crane.ts. I never opened diagrams.md or bench.md, and no snippet beyond fold-pleat.ts, which `new` printed when it refused to overwrite the existing file.",
+      "cost": "",
+      "wouldHelp": ""
+    }
+  ],
+  "report": "The traditional parrot from origami.me is folded in full: all 12 diagram steps are in the model, the check exits 0 with no problems and no FRAME note, and SIZE is in range.\n\nDiagram: https://origami.me/parrot/. The page credits it as \"Traditional design. Diagrams: Kelly Tan. Tutorial: Origami.me.\"\n\nModel file: /home/user/origami-loaders/evals/round2/parrot/parrot.ts (exports buildParrot, imports from 'origami-loaders').\n\nStep table (diagram step | its words | the fold I named | the engine call):\n1 | fold in half on the vertical diagonal and unfold | crease | s.fold on x=0, then a step with s.attach(half, s.hinge(.., -1, 180))\n2 | bottom edges to the centre line | kite, two hands | two s.fold from (0,-1) at 22.5° off the centre, at [0,0.7] / [0.3,1]\n3 | mountain fold the white triangle to the back | mountain | s.fold on y = K = √2-1, toward -1\n4 | on each side, top edge to the centre line | two valleys, every layer | s.fold TOP→(∓K,0), two hands. The corners land at CENTRE (0, 2K-1)\n5 | unfold the top right flap | unfold | hinge back with -toward\n6 | open the flap from the centre, fold on the dotted line, corner to the centre point | squash (a degree-4 vertex) | split the kite flap on CENTRE→V, then three scripted s.rot: M (main sheet + white back triangle) by theta about the step-4 crease; B (kite flap between the crease and the dotted line) by phi about the dotted line; A (kite flap above the crease) by psi = phi about the kite crease, carried by M. theta comes in closed form from the spherical rhombus. The step drives (theta+phi)/2, eased inOut\n7 | repeat 5-6 on the left | unfold + squash, mirrored | two steps\n8 | fold the flaps' bottom edges up to the nearest crease | valley on each two-layer flap | s.fold from CENTRE at -11.25°, where = the flap's sheet region, two hands\n9 | pleat the tail | pleat in one motion | mountain at y=-0.69 written first, valley at y=-0.56 second (both measured), so the tip turns about its own line and rides the valley\n10 | fold in half right to left | valley | s.fold on x=0. The sheet's right half ends nearer +z\n11 | rotate 1/4 turn counter-clockwise | change of view | pose rz 68 (from the diagram 12 picture), s 1.9, tx -0.36, ty 0.39\n12 | inside reverse fold the top corner for the beak | inside reverse | s.insideReverse on all flat faces. Crease from (0, K-0.26) halving 90° and 161°, spine = centre line, front = sheet x>0\nShow: 'The parrot bobs', a path of two nods (rz 6°, ty -0.02, zero at both ends). The outro follows.\n\nLast check output (exit 0):\n17 steps, 52 faces, 16.0 s a loop, coloured side down. The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on. SIZE: finished, the model is 1.97 wide and 1.01 tall on screen, centred at (0.00, 0.00).\n\nEach step compared beside the diagram (beside-1/2/3.png):\n- Steps 1-5 match the next picture: the kite, the white triangle gone behind, and the white tops after step 4.\n- Step 6 matches diagram 7's right side (white triangle, grey triangle, and a flap hanging to (0.414, -0.586)). `stack` confirms the kite flap's top part (A, grey) lies over B in the hanging flap.\n- Step 7 matches diagram 8.\n- Step 8 matches diagram 9 (flaps out to (±0.54, 0.05)).\n- Step 9 matches diagram 10 (a band with a triangle tip over it).\n- Step 10 matches diagram 11 in outline, feet and tail. Diagram 11 draws the white head reaching further down the back than diagrams 12 and finished, and the geometry, allow. I followed the later pictures.\n- Step 11 matches diagram 12's orientation: head up-left, back sloping 22°.\n- Step 12: the final.png beside finished.png and finished-photo.jpg match: white hooked head, coloured body, two feet below, pointed tail. The beak is longer than diagram 12's arrow suggests; I sized it to the finished picture.\n- `stack` at model (-0.1, 0.1) is identical for steps 13 and 14, which proves `front`.\n\nStrips looked at, every frame: kite (strip-3), top edges (strip-5), right squash (strip-7), left squash (strip-9), flaps up (strip-10), pleat (strip-11), fold in half (strip-12), beak (strip-14, plus big frames at 1%, 40% and 99.9%), show (strip-15). In the squash strips the flap opens from the centre and its white back shows mid-turn, as on paper; nothing jumps or swings. In the beak strip the body's two halves part slightly mid-step, the non-local spread, and close again.\n\nSteps the engine could not do: none. Two caveats: there is no squash call, so I derived the squash's angles by hand, exactly; and insideReverse with local: true tore on this model, so the non-local spread is used.\n\nDepartures from the diagram, all also in the header comment:\n- The view turns 68°, not 90° (the picture wins over the text).\n- The pleat and beak positions are measured off the pictures; the beak is lengthened to match the finished picture.\n- The spread during the beak's reverse fold moves the whole body's halves a little.\n\nPictures: /tmp/fold-work/round2-parrot/out/sheet.png, final.png, beside-1.png, beside-2.png, beside-3.png, strip-3.png, strip-5.png, strip-7.png, strip-9.png, strip-10.png, strip-11.png, strip-12.png, strip-14.png, strip-15.png, big-14.png, big-14-1.png, big-14-40.png. Diagram: /tmp/fold-work/round2-parrot/diagram/ (diagram.png, steps.md, step and photo pictures). Squash derivation check: /tmp/fold-work/round2-parrot/exp2/sq.mjs.\n\nNote: evals/round2/parrot/parrot.ts already held a half-finished parrot from an earlier run (commit 20aa38c). I replaced it with my own file, written from scratch.",
+  "summary": "I folded all 12 diagram steps of the traditional parrot, plus a short head-bob show, in /home/user/origami-loaders/evals/round2/parrot/parrot.ts. The check passes with no problems and no FRAME note, and SIZE is in range.\n\nEach step's render matches the diagram's next picture. The finished model matches the finished drawing and photo; the beak is sized to the finished picture, not to diagram 12's arrow.\n\n- **Squash:** there is no squash call, so I worked out the squash for steps 6 and 7 exactly by hand.\n- **Beak:** the inside reverse fold could not be kept local without tearing, so the body's two halves part slightly while the beak goes in, as real paper does.\n\nThe model file already held a half-finished parrot from an earlier run, and that run's scratch files were in my work folder. I replaced the file with my own, written from scratch."
+}

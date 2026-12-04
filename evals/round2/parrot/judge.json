@@ -1,0 +1,37 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 12,
+  "stepsMatching": 12,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "yes",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "12",
+      "what": "During the inside reverse fold, the non-local spread swings a large part of the front body half outward, including the front foot, and the two feet visibly part before closing again. Real paper opens only at the head.",
+      "cause": "engine",
+      "why": "insideReverse with local: true tore on this model, because the large faces running from the head into the body are not cut where the spread bends."
+    },
+    {
+      "step": "12",
+      "what": "A thin coloured sliver shows at the lower edge of the finished beak. In the drawing and the photo the beak is all white.",
+      "cause": "author",
+      "why": "The beak crease and length were measured by eye and not tuned so that no reverse-side layer shows."
+    },
+    {
+      "step": "11",
+      "what": "The view turns 68° instead of the quarter turn the text says (disclosed).",
+      "cause": "author",
+      "why": "The author chose to match the back slope in diagram 12 and the finished picture over the text."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [
+    "'Real paper opens the same way' about the beak's spread: on the model the whole front body half and a foot hinge out, which is more than paper does.",
+    "It says diagram 11 draws the white head reaching further down the back than the model does. Measured, both reach about half the spine, so there is no such departure."
+  ],
+  "score": 8.5,
+  "ownerWouldAccept": true,
+  "verdict": "All 12 diagram steps are folded in order with real motions. The squash is solved exactly with the sanctioned three-joint method, and its strip shows the flap opening and turning over with no swing. Every end state matches the diagram's next picture, and the finished model matches the drawing and photo. The weak spots are all in step 12: the inside reverse fold's non-local spread opens the front of the body and parts the feet mid-step, and a small coloured sliver shows on the finished beak. The verdict is in /home/user/origami-loaders/evals/round2/parrot/JUDGE.md."
+}
