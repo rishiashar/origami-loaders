@@ -57,7 +57,8 @@
     "demo": "npm run build && node -e \"console.log(process.cwd()+'/demo/dist/index.html')\"",
     "capture": "node scripts/capture.mjs",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
-    "skill": "node scripts/sync-skill.mjs"
+    "skill": "node scripts/sync-skill.mjs",
+    "fold": "node scripts/fold.mjs"
   },
   "engines": {
     "node": ">=18"
