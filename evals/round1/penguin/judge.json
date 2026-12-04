@@ -1,0 +1,34 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 7,
+  "stepsMatching": 6,
+  "stepsHonestlyStopped": 1,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "no",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "7",
+      "what": "No head: the outside reverse fold is not folded, so the finished shape reads as a two-tone wedge, not a penguin.",
+      "cause": "engine",
+      "why": "The engine has no exact motion for an outside reverse fold from a straight point (SKILL rule 8). The model stops there honestly and says so."
+    },
+    {
+      "step": "6",
+      "what": "The rear half lies exactly behind the front, so the thin sliver of rear edge that diagram picture 7 draws on the right is not visible.",
+      "cause": "author",
+      "why": "The fold is exact on x = 0. The diagram's small offset was not reproduced."
+    },
+    {
+      "step": "report",
+      "what": "REPORT.md was not written to evals/round1/penguin/. Its text exists only in the author's summary.",
+      "cause": "bench",
+      "why": "The author says the harness refused the Write for subagents."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [],
+  "score": 6,
+  "ownerWouldAccept": true,
+  "verdict": "Diagram steps 1 to 6 are folded faithfully. Every move is an s.fold or an attached hinge, the lines are measured off the pictures, each step's result matches the next diagram picture, and the strips are clean. Step 7, the head, is an outside reverse fold, and the model stops there and says so instead of faking it. That is correct behaviour, but the finished model does not read as a penguin. The verdict is in /home/user/origami-loaders/evals/round1/penguin/JUDGE.md."
+}

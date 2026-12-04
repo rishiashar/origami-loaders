@@ -1,0 +1,82 @@
+{
+  "file": "/home/user/origami-loaders/evals/round1/penguin/penguin.ts",
+  "finished": false,
+  "stepsInDiagram": 7,
+  "stepsFolded": 6,
+  "checkPasses": true,
+  "checkRuns": 8,
+  "renderRuns": 12,
+  "stoppedAt": "Diagram step 7 (the head). It is an outside reverse fold, and the engine has no exact motion for one (SKILL rule 8; engine.md says s.reverse tears and insideReverse refuses a point that lands outside its sides). It was not faked. The model ends at step 6 as a headless body, then waddles and waddles off.",
+  "engineLimits": [
+    "Outside reverse fold (diagram step 7, the penguin's head): there is no exact motion, so it is not folded. This is the step that makes the model read as a penguin."
+  ],
+  "friction": [
+    {
+      "where": "skill",
+      "what": "SKILL.md points to reference/folds.md about nine times: the Phase 2 gate, the Phase 4 bullets, the fold-naming tree and the reference table. That file does not exist in skills/fold/reference.",
+      "wouldHelp": "Add folds.md, or point those lines at the compound-fold table in lessons.md and the fold-*.ts snippets.",
+      "cost": "about 2 min here (the penguin needs no compound fold). It would block a squash or rabbit-ear model.",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "skill",
+      "what": "reference/view.md was missing when I first listed the folder and appeared about a minute later as an untracked file. The skill was being edited during the eval.",
+      "wouldHelp": "Freeze the skill before a round runs.",
+      "cost": "under 1 min",
+      "file": "skills/fold/reference/view.md"
+    },
+    {
+      "where": "reference",
+      "what": "The step parser in diagrams.md (steps.py) printed nothing on origami.me/penguin and gave no error. This page has no 'wp-block-group is-style-group-step' divs: its steps are h3.step-container-title (Kadence blocks). The pictures are also .jpg under 2010/05 (-diagram-step-N.jpg), not .png.",
+      "wouldHelp": "Have the parser also split on step-container-title, warn when it finds zero steps, and say that diagrams can be .jpg.",
+      "cost": "about 3 min",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "reference",
+      "what": "measure.py's fixed threshold (< 80) misses the grey dashed fold lines on these JPEG diagrams and finds only parts of the outline.",
+      "wouldHelp": "Make the threshold an argument (170 worked here), and note that fold lines are lighter than paper edges.",
+      "cost": "about 3 min",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 1's text says to crease top corner to bottom corner, but its picture shows a vertical crease (left corner to right corner), and step 6 folds on that vertical crease.",
+      "wouldHelp": "Nothing in the skill was needed: its advice to check against the next picture settled it. I followed the picture.",
+      "cost": "about 1 min"
+    },
+    {
+      "where": "engine",
+      "what": "There is no outside reverse fold, so the traditional penguin, a very common beginner model, ends headless.",
+      "wouldHelp": "An exact outside reverse fold for a two-layer point on a model folded in half.",
+      "cost": "the model cannot be finished"
+    },
+    {
+      "where": "skill",
+      "what": "Phase 3 requires a sheet-point-to-part function, but no fold in this model needs a 'where', so part() ends up as dead code. I first wrote its side() signs backwards, and nothing could catch the mistake because nothing calls it.",
+      "wouldHelp": "Ask for the function only when a 'where' needs it. Otherwise ask for the header description only.",
+      "cost": "about 5 min",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "bench",
+      "what": "The SIZE note says '1.8 to 2.4 across' but does not say whether that means width or the larger dimension. A tall, narrow model (0.72 x 1.92) cannot be 1.8 wide without running out of the frame.",
+      "wouldHelp": "Say in the note that it means the larger dimension.",
+      "cost": "about 1 min",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "bench",
+      "what": "--strip takes one label per call, so the final proof took 4 separate render runs.",
+      "wouldHelp": "Accept several --strip labels in one run, or add --strip-all for steps that move more than one part.",
+      "cost": "minor"
+    },
+    {
+      "where": "other",
+      "what": "The harness refused to write evals/round1/penguin/REPORT.md ('Subagents should return findings as text, not write report files'), although the task asks for that file in the repo.",
+      "wouldHelp": "Allow that one path for eval subagents, or have the parent write the report from the structured result.",
+      "cost": "REPORT.md is not on disk. Its contents are in the summary below."
+    }
+  ],
+  "summary": "The penguin is folded through diagram step 6 of 7. The head (step 7) is not folded because it is an outside reverse fold, which the engine cannot do, and it was not faked. The last check exits 0 with no problems and no FRAME note.\n\nREPORT.md was not written: the harness refused the Write (\"Subagents should return findings as text\"). Its contents follow.\n\nSource: https://origami.me/penguin/. The page credits it as \"Traditional design. Diagrams: Kelly Tan. Tutorial: Origami.me.\" Downloads are in /tmp/fold-work/round1-penguin: the diagrams d1-d7.jpg and dfinal.jpg, the photos p1-p6 and photofinal.jpg, joined in diagram-all.png and photos-all.png. The step table is in notes.md there.\n\nStep table:\n| Diagram step | Fold | Engine call |\n| --- | --- | --- |\n| 1 | Crease the vertical diagonal, fold and unfold, then turn over. The picture is followed over the text. | fold toward 1, then hinge -1 back; pose ry 180 |\n| 2 | Top edges in, leaving a gap at the centre | two folds, toward -1, two hands |\n| 3 | Turn over | pose ry 360 |\n| 4 | Side corners in, every layer together | two folds toward 1 |\n| 5 | Bottom corner up on the line through the lower ends of the step 4 lines | one fold, exact line |\n| 6 | Fold in half on the centre crease, left half over right | one fold on x = 0 |\n| 7 | Outside reverse fold for the head | not possible; not folded |\n\nThe flat-sheet-to-model mapping and the measured constants are in the model's header comment:\n- GAP = 0.31, measured off diagram 2. An exact kite fold would be 0.41.\n- CORNER_UP = 0.19 and CORNER_DOWN = 0.49, measured off diagram 4.\n- TAIL_Y is exact.\n\nComparison, render against diagram, at /tmp/fold-work/round1-penguin/final/sheet.png:\n- Steps 1 to 6 each match the diagram's next picture. Step 5 was also checked with --big.\n- Step 6 matches the step 7 picture before its fold: spine on the left, a white strip by the spine, the coloured flap, a white base.\n- One small difference: the diagram draws the rear half's edge peeking out on the right, but the render hides it exactly behind.\n- final.png against the photo: the body matches, the head is missing.\n\nStrips, every frame looked at: strip-4 (top edges), strip-6 (side corners), strip-8 (fold in half) and strip-9 (waddle). They show no paper passing through paper and no swings in the plane. The show is a waddle on a path (rz ±5° with a small lift), then a waddle-off outro.\n\nLast check: 11 steps, 10 faces, an 11.2 s loop. \"The fold check passes\". SIZE is 0.72 wide and 1.92 tall, centred at (0.04, -0.08).\n\nDepartures from the diagram:\n- Step 7 is not folded (engine limit).\n- Step 1 follows the picture's vertical crease, not the text's \"top to bottom\".\n- The two turn-overs are separate view-only steps.\n\nReference files: I opened SKILL.md, lessons.md, walkthrough.md, diagrams.md, engine.md, bench.md (first 120 lines) and view.md (first 150 lines), plus examples fox, boat and plane and snippets/view-show.ts. folds.md does not exist. I never needed the rest of bench.md's playbook, the other examples or the other snippets.\n\nRuns: check 8 times (never reported a problem), render 12 times (6 full, 2 --big, 4 --strip). dump and stack were never needed.\n\nThe friction list is in the structured field."
+}

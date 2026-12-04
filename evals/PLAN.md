@@ -80,3 +80,22 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - 10:05 UTC. `folds.md` (564 lines) and `view.md` (272) are written; `folds.md` is being verified in run
   `wf_74b06d09-1d8`. Round 1 third run: `wf_714019fd-830`, args `{"round":"round1","models":[pigeon, duck]}`.
   `pinwheel` is still to launch, when one of the first four finishes.
+- 10:35 UTC. Round 1 so far (each model has `author.json`, `judge.json` and `JUDGE.md` beside it; the authors
+  could not write `REPORT.md`, the harness refuses report files from subagents, so the report is in `author.json`):
+  - `christmas-tree`: 8 of 8 steps match, judge 8.5, accepted.
+  - `cicada`: 7 of 7, judge 7.5, accepted. Found an engine bug: a two-layer flap flashes white mid-fold.
+  - `samurai-helmet`: 6 of 8, judge 6, rejected for the tuck (the engine has none). Last step (open into 3D) left out honestly.
+  - `penguin`: 6 of 7, judge 6. Stopped honestly at the outside reverse fold, so it is not yet a penguin.
+  - `pigeon`, `duck` running in `wf_714019fd-830`; `pinwheel` in `wf_840e1ad6-096`.
+- Step 8 has started while round 1 finishes. Four agents, each in its own git worktree (so the evaluations keep
+  running against the engine as it was), script
+  `/root/.claude/projects/-home-user-origami-loaders/94a39753-c622-5407-bc20-7b4862f8473a/workflows/scripts/fold-engine-gaps-wf_d9655ac1-fb0.js`:
+  - run `wf_d9655ac1-fb0` (no args): `outside-reverse` (s.outsideReverse), `tuck` (s.tuck, a flick keeps its layer
+    order, s.layer takes filters), `diagram-command` (`fold.mjs diagram <url>` and `render --beside`)
+  - run `wf_4b859e3e-b20` (args `["paint-faults"]`): the white flash, the stacking tie, and a check that sees them
+  Each agent commits on its own branch and returns the branch and worktree. Then: read each diff, merge into
+  `fold-skill` by hand, run the tests, and bring `SKILL.md` in line.
+- Skill fixes owed from round 1 friction (do with the merge): the report goes in the result, not a file; the
+  tilt of the start pose is the house look and stays; when a step's text and the next picture disagree the
+  picture wins; a show for a part whose crease is buried is a whole-model path; `--strip` and `--big` write only
+  their own picture; an ambiguous step label picks the first match.

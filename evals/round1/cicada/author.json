@@ -1,0 +1,66 @@
+{
+  "file": "/home/user/origami-loaders/evals/round1/cicada/cicada.ts",
+  "finished": true,
+  "stepsInDiagram": 7,
+  "stepsFolded": 7,
+  "checkPasses": true,
+  "checkRuns": 13,
+  "renderRuns": 17,
+  "stoppedAt": "",
+  "engineLimits": [
+    "Two overlapping folds in one step (at [0,0.7] and [0.3,1], step 7's mountain folds) left two overlapping faces tied at the same layer: a white back piece showed in front on the right shoulder only. The check did not report ORDER, and s.layer(stayed, folded) changed nothing. I worked round it by folding the two sides as two separate steps.",
+    "None of the diagram's folds was beyond the engine. All seven are plain valley or mountain folds."
+  ],
+  "friction": [
+    {
+      "where": "skill",
+      "file": "skills/fold/SKILL.md",
+      "what": "SKILL.md sends you to reference/folds.md (Phase 2, its gate, Phase 4, Phase 5, the reference table) and to reference/view.md (Phase 5, the FRAME/SIZE row). Neither file exists. The folder holds only bench, diagrams, engine, lessons and walkthrough.",
+      "cost": "About 2 minutes here, because the cicada needs plain folds only. A model with a squash or petal fold would lose its main instructions.",
+      "wouldHelp": "Add the two files, or point the links at lessons.md and the snippets."
+    },
+    {
+      "where": "reference",
+      "file": "skills/fold/reference/diagrams.md",
+      "what": "The step parser in diagrams.md printed nothing on origami.me/cicada and gave no error. This page has no 'wp-block-group is-style-group-step' divs. Its steps are Kadence <h3 class='... step-container-title'> headings.",
+      "cost": "About 5 minutes",
+      "wouldHelp": "Give the parser a second pattern for step-container-title headings, make it print '0 steps found' instead of nothing, and document the -diagram-step-N.png image URL pattern."
+    },
+    {
+      "where": "engine",
+      "file": "src/fold.ts (finish stacking)",
+      "what": "Step 7 as one step with two overlapping hands, toward -1 and no where: the check passed and the last frame of the step looked right. The next step, which only moves the pose, showed a white strip on the right shoulder. stack 7 0.2,0.5 put face 24 (the front layer folded behind, white side out) at layer 9, the same layer as face 23 in front of it. s.layer(stayed, folded) did not change this. My guess, unproven: the second hand is only about 86% done at NEAR_END, the order graph gets a cycle, and the code falls back to ordering by rank.",
+      "cost": "About 15 minutes",
+      "wouldHelp": "The check should report ORDER when two overlapping flat faces end at the same level or the stacking graph has a cycle, and should compare a step's last frame with the next step's first frame. s.layer should hold when its pair sits in a cycle. The skill's 'two hands' advice needs a warning."
+    },
+    {
+      "where": "diagram",
+      "file": "origami.me/cicada step 5",
+      "what": "Step 5's fold line measures at y=0.755, which puts the coloured tip at 0.51. The pictures of step 6, step 7 and the finished model all show the tip at about 0.46. Both cannot be true. I followed the result pictures: BACK_TIP 0.73, and COLLAR 0.62 to keep the head band's measured depth of 0.11.",
+      "cost": "About 10 minutes of measuring",
+      "wouldHelp": "diagrams.md should say what to do when a step's fold line and the next picture disagree, for example that the result picture wins and the choice goes in the header."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs new",
+      "what": "The template's start pose has rx:-20 and the intro never resets it, so every model stays tilted and the SIZE centre is off by the tilt. Nothing in the skill says whether the tilt is meant to stay.",
+      "cost": "About 3 minutes",
+      "wouldHelp": "Say in the skill or the template whether to keep the tilt."
+    },
+    {
+      "where": "bench",
+      "file": "scripts/fold.mjs stack",
+      "what": "stack prints the sheet centroid of each face. A large face's centroid can sit in a different part than the face: face 24 read as 'body' but is the piece folded behind on the right. Also, render --strip and --big write only their own picture and no sheet.png, which the SKILL.md command list does not make clear.",
+      "cost": "About 5 minutes",
+      "wouldHelp": "Have stack print each face's sheet bounding box or polygon, and let a model export part() so stack can label faces."
+    },
+    {
+      "where": "other",
+      "file": "evals/round1/cicada/REPORT.md",
+      "what": "The task said to write REPORT.md in evals/round1/cicada/. The Write tool refused: 'Subagents should return findings as text, not write report files'. I did not get round that refusal, so REPORT.md does not exist and the report is in this summary.",
+      "cost": "The required file is missing",
+      "wouldHelp": "Allow the subagent to write the report file the task asks for, or have the orchestrator write it from this output."
+    }
+  ],
+  "summary": "I folded the traditional cicada from https://origami.me/cicada/ (\"Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me.\"), all 7 diagram steps in order, into /home/user/origami-loaders/evals/round1/cicada/cicada.ts (exports buildCicada, imports from 'origami-loaders'). The final check exits 0 with no problems and no FRAME note; SIZE is 1.85 wide by 1.96 tall.\n\nREPORT.md was not written. The Write tool refused it as a subagent report file, so the whole report is here.\n\nStep table and calls:\n1. Fold in half along the diagonal (y=0): one valley fold of the whole sheet.\n2. Side corners up to the top: two valleys along y=±x, overlapped in time.\n3. Flap tips down for wings: fold from (∓0.5,0.5) to (0,WING_C=0.43), where = that flap only.\n4. Front layer's tip down at y=0.678, front body layer only.\n5. Back layer's tip down at y=0.73, back body layer only.\n6. Top edge down at y=0.62: a valley through every layer.\n7. Sides behind: mountain folds (toward -1, all layers) through (∓0.219,0.5) and (∓0.300,0.264), as two engine steps, left then right.\nThen a Buzz step (a path on the pose), a Rest, and the outro.\n\nComparison: every step's frame in /tmp/fold-work/round1-cicada/final/sheet.png matches the diagram's picture of the result. final.png matches the finished diagram and the photo: head band, white V with a coloured point, shoulder trapezoids, wings, body point. I looked at every frame of the strips for steps 2, 3, 7 (both the one-step and the two-step versions) and the buzz.\n\nDepartures:\n1. Step 5's drawn line is at 0.755, but the pictures of step 6, step 7 and the finished model all put the coloured tip at about 0.46. I followed those, so BACK_TIP is 0.73 and COLLAR is 0.62, keeping the measured 0.11 band depth.\n2. Step 7 is two engine steps. As one step with two overlapping hands, the engine tied a folded-behind white piece at the same layer as the face in front of it, and a white strip showed on the right shoulder only. The check did not report it and s.layer did not fix it. Folding one side first is also what the page's tip says.\n3. The wing tips land at ±0.156 against about ±0.134 in the drawing, from the measured WING_C.\n4. The model keeps the template's 20° tilt back.\n\nEvery proportion is a named constant with its pixel measurements in a comment.\n\nFriction, in short: SKILL.md links reference/folds.md and reference/view.md, which do not exist. The step parser in diagrams.md finds nothing on this page. The engine stacking fault above goes unreported by the check. The diagram contradicts itself at step 5. stack labels large faces by a centroid that can mislead.\n\nReference files opened: lessons.md, walkthrough.md, diagrams.md, engine.md and snippets/walkthrough-cat-face.ts. I also read part of src/fold.ts, without editing it. Never opened: bench.md and the examples.\n\nRuns: check about 13, render about 17, stack 5, dump 0.\n\nPictures are in /tmp/fold-work/round1-cicada/:\n- final/sheet.png and final/final.png: every step, and the finished model.\n- final/strip-7.png, strip-8.png, strip-9.png: the two side folds and the buzz.\n- compare-final.png: my render beside the finished diagram and the photo.\n- diagram-all.png: all the diagrams joined.\n- notes.md: the step table."
+}

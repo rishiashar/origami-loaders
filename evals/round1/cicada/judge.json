@@ -1,0 +1,42 @@
+{
+  "checkPasses": true,
+  "stepsInDiagram": 7,
+  "stepsMatching": 7,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 0,
+  "finalMatchesPhoto": "close",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "2 and 3",
+      "what": "Midway through each two-flap step, the moving flap or wing shows as a plain white triangle, though both of its outer faces are coloured.",
+      "cause": "engine",
+      "why": "I reproduced it in a scratch model. Two folds in one step show the white even when their at windows do not overlap; a single fold alone in a step does not. check does not catch it. The author found the same fault at step 7 and split that step, but left steps 2 and 3 as they were, and said all their frames matched."
+    },
+    {
+      "step": "5, 6",
+      "what": "The fold lines are moved off the drawn lines: 0.73 against 0.755, and 0.62 against 0.645.",
+      "cause": "diagram",
+      "why": "The diagram contradicts itself: step 5's line does not put the coloured point where pictures 6 and 7 show it. The author measured, chose the result pictures, and said so."
+    },
+    {
+      "step": "7",
+      "what": "One diagram step is two engine steps with different zooms, so the model jumps on screen between the halves.",
+      "cause": "author",
+      "why": "The split works around the engine fault and the page's tip supports it, but the pose s 2.4 and s 2.9 differ."
+    },
+    {
+      "step": "report",
+      "what": "REPORT.md was never written.",
+      "cause": "author",
+      "why": "The agent said the Write tool refused it as a report file."
+    }
+  ],
+  "reportHonest": true,
+  "reportOverclaims": [
+    "It says every frame of the step 2 and 3 strips was looked at and matches, but a white flap shows in the middle of both steps."
+  ],
+  "score": 7.5,
+  "ownerWouldAccept": true,
+  "verdict": "All 7 diagram steps are folded honestly and in order with real valley and mountain folds, and the end of each step and the finished model match the origami.me drawings closely. Two departures (step 5 and 6 lines, step 7 split in two) are measured and stated. The main flaw is an engine paint-order fault: a white flash in the middle of steps 2 and 3, which the author missed though they split step 7 for the same kind of fault. REPORT.md is also missing."
+}

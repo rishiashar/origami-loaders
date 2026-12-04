@@ -1,13 +1,17 @@
 import { Folder, type Face, type P2 } from 'origami-loaders';
 
 /**
- * A finished part that flaps or flicks: a hinge about the part's own crease, out and back.
+ * A finished part that flicks: a hinge about the part's own crease, out and back.
  * From whale.ts (the tail flick) and fox.ts (the ears twitch).
  * The same model as fold-mountain-in-half.ts: a diamond folded in half, the point mountain folded behind.
  *
  * Keep the faces the fold returned. In a later step, attach them to a hinge on the same line, with
- * ease 'breathe' (out and back once) or 'flap' (two beats each way, fading). Both ends where it
- * started, so the model is unchanged after the step. A few tens of degrees reads as life; 180 is a fold.
+ * ease 'breathe': out and back once, on one side of rest. A few tens of degrees reads as life; 180 is a fold.
+ *
+ * The part lies flat against the model, so it can only open away from it. That rules out ease 'flap'
+ * here: 'flap' swings both ways past rest, and on this tail its other half goes through the body and
+ * leaves the tail in front of it (the check passes that; `stack` shows it). 'flap' is for a part that
+ * stands free, like the opened wings in fold-wings.ts.
  */
 const TIP_AT = -0.4;                  // where the crease crosses the folded edge (x = 0)
 const TIP_DIR = 120;                  // which way the point ends, degrees from +x toward +y: past the back (x < 0)
@@ -28,12 +32,13 @@ export function buildFlick() {
   });
 
   // The fold went toward: -1, so opening it a little is toward: +1 about the same line, same side point.
+  // The tip lies behind the body and nothing lies behind the tip, so it opens into empty space.
   // No fold or split ran since `tip` was kept, so the faces are still current.
   F.step({ diagram: 3, label: 'Flick', duration: 1.0, ease: 'linear' }, (s) => {
     s.attach(tip, s.hinge(...CREASE, [0, -1], 1, FLICK, { ease: 'breathe' }));
   });
-  F.step({ diagram: 3, label: 'Flap', duration: 1.4, ease: 'linear' }, (s) => {
-    s.attach(tip, s.hinge(...CREASE, [0, -1], 1, FLICK, { ease: 'flap' }));
+  F.step({ diagram: 3, label: 'Flick again', duration: 1.0, ease: 'linear' }, (s) => {
+    s.attach(tip, s.hinge(...CREASE, [0, -1], 1, FLICK, { ease: 'breathe' }));
   });
 
   F.step({ diagram: 3, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });

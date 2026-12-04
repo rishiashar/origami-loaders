@@ -15,6 +15,7 @@ import { Folder, type Face, type P2 } from 'origami-loaders';
 const KEEL = 0.4;                                     // how deep the body is below the wing creases
 const WING: [P2, P2] = [[-KEEL, -1], [-KEEL, 1]];     // the wing crease, parallel to the fold
 const OUT: P2 = [-1, 0];                              // a point on the wings
+const BEAT = 28;                                      // degrees each wing swings either side of rest
 
 export function buildWings() {
   const F = new Folder({ rx: -20, ty: 0.6, tz: 0.4, o: 0 });
@@ -38,6 +39,13 @@ export function buildWings() {
   F.step({ diagram: 4, label: 'Open the wings', duration: 1.3, ease: 'inOut', pose: { ry: 90, rx: -30, tx: 0, s: 1.1 } }, (s) => {
     s.attach(front, s.hinge(...WING, OUT, -1, 90, { ease: 'inOut' }));
     s.attach(back, s.hinge(...WING, OUT, 1, 90, { ease: 'inOut' }));
+  });
+
+  // The wings stand free now, 90 degrees from the body on either side, so they have room to beat
+  // both ways: ease 'flap' swings past rest in both directions and ends where it began. As on crane.ts.
+  F.step({ diagram: 4, label: 'Beat the wings', duration: 1.2, ease: 'linear' }, (s) => {
+    s.attach(front, s.hinge(...WING, OUT, 1, BEAT, { ease: 'flap' }));
+    s.attach(back, s.hinge(...WING, OUT, -1, BEAT, { ease: 'flap' }));
   });
 
   F.step({ diagram: 4, label: 'Away', duration: 0.8, phase: 'outro', ease: 'in', pose: { ty: 0.6, o: 0 } });

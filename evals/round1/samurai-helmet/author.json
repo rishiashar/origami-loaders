@@ -1,0 +1,88 @@
+{
+  "file": "/home/user/origami-loaders/evals/round1/samurai-helmet/samurai-helmet.ts",
+  "finished": true,
+  "stepsInDiagram": 8,
+  "stepsFolded": 7,
+  "checkPasses": true,
+  "checkRuns": 11,
+  "renderRuns": 18,
+  "stoppedAt": "Diagram steps 1 to 7 are all folded. Step 8 (open the helmet from below into 3D) is left out, as rule 8 allows for a last step that only opens a flat model out. REPORT.md was NOT written: the Write tool refused it with \"Subagents should return findings as text, not write report files\". I did not work around that refusal, so the report's content is in this summary and the friction list.",
+  "engineLimits": [
+    "Step 7 'tuck it inside': there is no tuck motion. It is folded toward the viewer and then put inside with s.layer. Layers only change places at the end of a step, so from about 50 to 90% of the step the corner is drawn over the whole front of the model.",
+    "Step 8, opening the helmet into 3D: every step must end flat, so it is left out.",
+    "A horn flick as the show is impossible to do honestly: each horn's crease starts at the model centre, under the white peak and band that later steps lay over it. Turned about that crease, a horn passes through those layers whichever way it goes. The show is a whole-model nod (a path) instead."
+  ],
+  "friction": [
+    {
+      "where": "skill",
+      "what": "SKILL.md sends you to reference/folds.md (the Phase 2 gate, the fold decision tree) and reference/view.md (Phase 5, FRAME). Neither file was in skills/fold/reference when I started; ls showed only bench, diagrams, engine, lessons and walkthrough. Near the end, git status showed both as new untracked files, so someone added them mid-session.",
+      "cost": "None for this model, which has only plain folds. A model with a squash or petal fold would have been blocked at the Phase 2 gate.",
+      "wouldHelp": "Ship every reference file the skill names, and add a test that each reference/*.md named in SKILL.md exists.",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "engine",
+      "what": "A hinge with ease 'breathe' (the horn flick) returned the horns to flat, but the layer order had still changed. final.png drew the horns over the band and white peak that covered their roots before. The stack is worked out from the 90% position, and with a breathe ease the horn is still lifted at 90%. The check passed.",
+      "cost": "About 5 minutes. I only caught it by looking at final.png.",
+      "wouldHelp": "Keep the previous layer order for joints that return (breathe, flap), or have the check flag a stack that changed in a step whose joints all end at 0. Note it in engine.md's eases section.",
+      "file": "src (layering after a step)"
+    },
+    {
+      "where": "bench",
+      "what": "The check cannot see a show that passes through paper. The horn flick swept through the peak and band and still passed. Only the strip showed it, as the walkthrough warns.",
+      "cost": "About 5 minutes, one rebuild of the show.",
+      "wouldHelp": "A check for a hinged face crossing faces it was layered under during the step.",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "skill",
+      "what": "Phase 5 suggests a part flick or twitch as the default show. That does not work for a part whose crease is buried under layers folded later, which is common.",
+      "cost": "One wasted show attempt.",
+      "wouldHelp": "One sentence: if the part's crease lies under later layers, use a whole-model path (rock, nod, bob) instead.",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "engine",
+      "what": "There is no tuck-into-pocket motion and no way to change the paint order part way through a step. The tuck is drawn wrong for the second half of step 7.",
+      "cost": "None (the walkthrough's cat face shows the same workaround), but the animation shows it wrong.",
+      "wouldHelp": "A tuck motion, or s.layer taking effect at a given fraction of the step.",
+      "file": "src/fold.ts"
+    },
+    {
+      "where": "engine",
+      "what": "To pass 'every face except the tucked ones' to s.layer, I had to match faces by sheet centre against what fold returned.",
+      "cost": "About 2 minutes.",
+      "wouldHelp": "Let s.layer accept Filters, or give select an exclusion list.",
+      "file": "src/fold.ts"
+    },
+    {
+      "where": "reference",
+      "what": "diagrams.md's download loop uses curl -sL with no -f or retry. 2 of 10 diagram downloads failed (proxy ws_closed_mid_exchange) without any error, and it only showed when joining the images failed.",
+      "cost": "About 2 minutes.",
+      "wouldHelp": "Use curl -sfL --retry 3 in the documented loop and verify that every step file exists.",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 7 says 'tuck it inside the model' without saying between which layers. I took the pocket between the back layer and the front layer, the only pocket that opens at the bottom. From the front both readings look the same.",
+      "cost": "A few minutes of thought.",
+      "wouldHelp": "A photo of the step, which this page does not have: it has line diagrams only, no per-step photos.",
+      "file": "https://origami.me/samurai-helmet/"
+    },
+    {
+      "where": "bench",
+      "what": "There is no command to put a render beside a diagram picture. I wrote a PIL snippet to join final.png with diagram 8 and the photo.",
+      "cost": "About 2 minutes.",
+      "wouldHelp": "render --compare <image> (or a step-to-image map) that builds the side-by-side sheet.",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "other",
+      "what": "The task asks for evals/round1/samurai-helmet/REPORT.md, but the Write tool refuses report files from subagents. The report could not be saved in the repository.",
+      "cost": "The report exists only in this structured result.",
+      "wouldHelp": "Allow that path for eval runs, or ask for the report only in the structured result.",
+      "file": "evals/round1/samurai-helmet/REPORT.md"
+    }
+  ],
+  "summary": "The samurai helmet model is done for diagram steps 1 to 7; step 8 (opening it into 3D) is left out. The model is in /home/user/origami-loaders/evals/round1/samurai-helmet/samurai-helmet.ts (exports buildSamuraiHelmet, imports from 'origami-loaders'). The last check exits 0 with no problems and no FRAME note: 10 steps, 18 faces, 9.3 s a loop, finished size 2.16 wide. REPORT.md was not written because the Write tool refused it for subagents, so its content is here and in the friction list.\n\nSource: https://origami.me/samurai-helmet/. The page's credit reads \"Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me.\", so the model is traditional on the page's own credit. The page has 8 line diagrams, a finished diagram and a photo of the finished model, with no photos of individual steps.\n\nStep table (diagram step: fold, engine call):\n1. Top corner down to the bottom: plain fold, toward 1, with colourDown (the diagram starts white side up).\n2. Side corners down to the bottom: two folds, two hands.\n3. The two flaps' bottom points up to the top: two folds along y=-0.5, each with a where for its flap.\n4. Flap tips out as horns: two folds along the HORN lines, where = the lifted parts.\n5. Front layer's bottom corner up: fold at y=BRIM, where isFront.\n6. That layer's band up along y=-0.5: fold, where isFront.\n7. Last corner up and tucked inside: fold, where isBack, then s.layer to put it between the back layer and everything else.\n8. Open into 3D: left out (rule 8).\n\nMeasured constants (both steps say there is no exact reference point):\n- HORN = 25° from vertical, from the step 4 diagram line through pixels (179,100) and (216,180), which gives 24.8°.\n- BRIM = -0.625, from the step 5 dashed line at 308 px. Step 6 agrees: the white tip lands at -0.26 against the predicted -0.25.\n\nComparison: each sheet.png frame matched the next diagram picture. final.png matches diagram 8 and the photo in outline and colours. The photo's white peak sits a little higher and its horns are a little larger, both free choices left to the folder. I looked at every frame of the strips for steps 2, 3, 4, 5, 6, 7 and the show.\n\nDepartures from the diagram:\n- Step 7's tuck is drawn over the front of the model for the second half of the step, because the engine only changes layer order at the end of a step.\n- Step 8 is left out.\n- The show is a whole-model nod (a path). A horn flick was tried and rejected: the horns' creases lie under the band and peak, so a flick passes through that paper. It also left the horns drawn on top of the band after the step had returned to flat. The check passed it anyway; I only saw it in final.png.\n\nReference files opened: SKILL.md, lessons.md, walkthrough.md, diagrams.md, engine.md, snippets/walkthrough-cat-face.ts (its first two steps are the same as this model's), and snippets/view-show.ts (one grep). Never needed: bench.md and examples/*.ts. folds.md and view.md were missing when I started; they appeared untracked later.\n\nRuns: check 11 times, render 18 times (7 full sheets, 9 strips, 2 --big), stack once, dump never.\n\nFiles are in /tmp/fold-work/round1-samurai-helmet/:\n- Renders, in out/: sheet.png, final.png, compare-final.png, strip-1.png to strip-8.png, big-6.png, big-7.png.\n- Diagrams: step-1.png to step-8.png, done.png, done.jpg, all.png."
+}

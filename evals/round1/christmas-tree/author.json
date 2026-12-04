@@ -1,0 +1,73 @@
+{
+  "file": "/home/user/origami-loaders/evals/round1/christmas-tree/christmas-tree.ts",
+  "finished": true,
+  "stepsInDiagram": 8,
+  "stepsFolded": 8,
+  "checkPasses": true,
+  "checkRuns": 11,
+  "renderRuns": 19,
+  "stoppedAt": "",
+  "engineLimits": [],
+  "friction": [
+    {
+      "where": "skill",
+      "what": "SKILL.md links reference/folds.md and reference/view.md (decision tree, Phase 2 gate, Phase 4, Phase 5, reference table), but neither file exists in skills/fold/reference/.",
+      "cost": "small for this all-plain-fold model; Phase 2's gate cannot be met as written",
+      "wouldHelp": "Add the files, or point the links at the parts of lessons.md and engine.md that cover the same",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "reference",
+      "what": "The steps.py extractor in diagrams.md prints nothing on origami.me now: the page uses Kadence <h3 class=step-container-title> headings and srcset images, not wp-block-group is-style-group-step divs. Photo filenames also carry -1 suffixes.",
+      "cost": "~5 min",
+      "wouldHelp": "Update the script, with a fallback to 'Step N' headings and -diagram-step-N URLs",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "reference",
+      "what": "curl -sL in the download loop failed silently on one diagram (a transient error), and no file was written",
+      "cost": "~2 min",
+      "wouldHelp": "Use curl -fsSL and verify the files with `file`",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 2's text says rotate 45 degrees clockwise, but pictures 2 and 3 need a counter-clockwise turn from step 1's crease",
+      "cost": "~2 min",
+      "wouldHelp": "Say in diagrams.md that the next picture wins when the text and the picture disagree"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 6's reference dots are drawn at inconsistent x. They mean 'point lands on line', not point to point. H had to be derived from the geometry",
+      "cost": "~5 min",
+      "wouldHelp": "A note in diagrams.md on reading reference dots as point-onto-line"
+    },
+    {
+      "where": "bench",
+      "what": "A step label that is a prefix of an earlier label ('Fold the bottom corner up' against 'Fold the bottom corner up to the top') makes render --big/--strip silently pick the earlier step",
+      "cost": "~2 min, and nearly a wrong comparison",
+      "wouldHelp": "Warn on an ambiguous prefix, or prefer an exact match",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "bench",
+      "what": "The rx -20 from `new`'s starting pose persists to the end and shortens and offsets the finished model, so a ty computed from the model's height left it off centre by 0.11",
+      "cost": "~3 min",
+      "wouldHelp": "Have `new` reset rx to 0 in the intro pose, or have SIZE print the ty that would centre the model",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "engine",
+      "what": "The show sway: rz turns about the model origin, and ry 180 flips the screen direction of tx, so keeping the trunk foot still needed hand-derived tx compensation",
+      "cost": "~4 min",
+      "wouldHelp": "A pose pivot option, or a snippet for rocking about a point"
+    },
+    {
+      "where": "skill",
+      "what": "The SKILL.md command list does not say that --big renders only the big image and no sheet.png",
+      "cost": "~1 min",
+      "wouldHelp": "One line in the command list"
+    }
+  ],
+  "summary": "The traditional Christmas tree from https://origami.me/christmas-tree/ (credit on the page: \"Traditional design\") is in the model, all 8 diagram steps in order. They are plain folds and view changes: a crease, a rotate, the kite fold, the fold up, the edges in again, the front flap down (`where` names the step 4 flap), the trunk tip up and a turn-over, then a sway show. Every fold line is exact: H comes from the step 6 reference dots (0.2426; 0.235 and 0.239 measured on the diagrams) and TRUNK from the step 7 text. check exits 0 with no problems and no FRAME note, and SIZE is 1.93. The sheet frames, the strips and final.png were compared with every diagram picture and the finished photo, and all match. The only drawing difference is the thin centre strip the diagrams draw where the flaps fall short of the centre line. Other departures: step 2's text says clockwise but the pictures need counter-clockwise, and the pictures were followed. REPORT.md is at /home/user/origami-loaders/evals/round1/christmas-tree/REPORT.md. The main friction: SKILL.md links folds.md and view.md, which do not exist, and diagrams.md's steps.py no longer parses origami.me's markup."
+}

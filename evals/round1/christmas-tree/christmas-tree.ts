@@ -1,9 +1,24 @@
 import { Folder, type Face, type P2, type Pose } from 'origami-loaders';
 
 /**
- * The traditional Christmas tree (in progress; see the full header once finished).
+ * The traditional origami Christmas tree: a flat coloured tree on a white trunk. When finished it sways
+ * gently on its trunk, twice, as in a breeze.
  *
- * Sheet coordinates: the square as a diamond, corners (0, ±1) and (±1, 0). The step 1 crease is x = 0.
+ * Source: origami.me, "Origami Christmas Tree", https://origami.me/christmas-tree/
+ * Credit on the page: "Traditional design. Diagrams: Jimena Candia. Tutorial: Origami.me."
+ * Followed: all 8 steps, in order. Step 1 (fold and unfold) is two engine steps. Steps 2 and 8 are
+ * changes of view. Departures: step 2's text says "rotate 45° clockwise", but its picture (and step 3's)
+ * has the crease vertical, which from step 1's diagonal is a turn counter-clockwise; the picture is followed.
+ * The diagrams draw a thin coloured strip down the middle (steps 6, 8) where the flaps fall just short of
+ * the centre line; folded exactly, the flaps meet on it and the strip is not there.
+ * Exact, not measured: every line has a reference. K (steps 3, 5), H (step 6, from the diagram's two
+ * reference dots) and TRUNK (step 7, "meets the bottom edge"); each was also measured on its diagram as a check.
+ *
+ * Sheet coordinates: the square as a diamond, corners (0, ±1) and (±1, 0), white side toward the viewer
+ * (compiled colourDown). The step 1 crease is x = 0. The top corner (0, 1) is the tree's tip; the
+ * left and right corners fold in behind the tree in step 3; the bottom corner (0, -1) folds up in step 4,
+ * down again in step 6 and up in step 7, and that flap becomes the trunk. After the turn-over (step 8)
+ * the viewer looks at the -z side: the coloured back of the sheet's top half is the tree.
  */
 
 /** tan 22.5°: a fold from the top corner that lays a 45° edge on the centre line meets y = 0 at x = ±K. */
@@ -88,9 +103,8 @@ export function buildChristmasTree() {
 
   // Only the front flap (step 4's) folds: the kite behind it stays. The flap's top corner lands below
   // the bottom edge, and its white back shows.
-  let down: Face[] = [];
   F.step({ diagram: 6, label: 'Fold the top corner of the flap down', duration: 1.0 }, (s) => {
-    down = s.fold([-1, H], [1, H], { where: (f) => isFront(f.sheet), side: [0, 1], toward: 1 });
+    s.fold([-1, H], [1, H], { where: (f) => isFront(f.sheet), side: [0, 1], toward: 1 });
   });
 
   // The tip of that flap, now at y = 2H - 1, comes up to the bottom edge of the tree, y = 0. The line
