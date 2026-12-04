@@ -203,6 +203,20 @@ s.fold([0.3, -1], [0.3, 1], { side: [1, 0], toward: 1 });
 - ORDER can miss a crossing. The same two folds on an uncreased sheet, where each flap is a single face,
   pass the check while the flaps still cross. A strip is the only sure test.
 
+The other ORDER is about one packet of layers that turns as one:
+
+```
+ORDER  step 2 "Fold the side corners up to the top" at 50%: a packet's layers are painted inside out: ...
+```
+
+- **On the paper:** a flap of two or more layers turns over, and for part of the turn its inner layer is
+  drawn over its outer one. A flap coloured on both outer faces flashes white.
+- **Why it is the engine's fault, not yours:** layers that turn together keep their order along the
+  packet's own normal, so seen from the other side the order reverses as the packet passes 90°. The player
+  does this for every fold that ends flat. If you see this message, the packet ends in an order that is not
+  the reverse of how it started (an `s.layer` that splits it, or a fold that ends standing). Run `stack` at
+  the end of the step and say what you see when you report it.
+
 ### THROUGH: a flap goes through the paper it lies on
 
 ```

@@ -677,14 +677,14 @@ export class StepBuilder {
 
   /**
    * Joints composed at progress d. With `eased`, each joint's own easing is
-   * applied (so an out-and-back ease like 'breathe' really ends where it began);
+   * applied over its own `at` window (so an out-and-back ease like 'breathe' really ends where it began);
    * solved steps always share one progress value.
    */
   private compose(chain: number[], d: number, free: number[], eased = false): Mat {
     let M = identity();
     for (const j of chain) {
       const J = this.joints[j];
-      const dj = eased && this.nFree === 0 ? eases[J.ease](d) : d;
+      const dj = eased && this.nFree === 0 ? eases[J.ease](Math.min(1, Math.max(0, (d - J.at[0]) / Math.max(1e-6, J.at[1] - J.at[0])))) : d;
       M = mul(jointMatrix(J, dj, free[J.free] ?? 0), M);
     }
     return M;
@@ -724,12 +724,12 @@ export class StepBuilder {
     const F = this.F;
     const table = this.solve();
     const at = (d: number) => table.map((t) => sampleTable(t, d));
-    const end = at(1), near = at(NEAR_END);
+    const end = at(1);
     const Tend = new Map<Sim, Mat>(F.faces.map((f) => [f, settle(this.place(f, 1, end, true))]));
 
     // Stacking: compare every overlapping pair of faces that ends flat.
     // A face that ends where it began (a flick out and back) keeps the order it had.
-    type Item = { f: Sim; poly: P2[]; box: number[]; still: boolean; Tn: Mat };
+    type Item = { f: Sim; poly: P2[]; box: number[]; still: boolean; moved: boolean; T0: Mat; land: [number, number] };
     const items: Item[] = [];
     for (const f of F.faces) {
       const T = Tend.get(f)!;
@@ -740,7 +740,10 @@ export class StepBuilder {
       const ch = this.chains.get(f);
       // Carry the current stacking along as a tiny offset so rigidly moved stacks keep (or reverse) their order.
       const T0 = mul(translate(0, 0, f.rank * 1e-7), f.T);
-      items.push({ f, poly, box, still: !ch || sameMat(T, f.T), Tn: ch ? mul(this.compose(ch, NEAR_END, near, true), T0) : T0 });
+      // The window of the joint that lands it last: a face is judged just before it lands.
+      let land: [number, number] = [0, 1];
+      if (ch && !this.nFree) land = ch.map((j) => this.joints[j].at).reduce((a, b) => (b[1] > a[1] || (b[1] === a[1] && b[0] > a[0]) ? b : a));
+      items.push({ f, poly, box, still: !ch || sameMat(T, f.T), moved: !!ch, T0, land });
     }
     const forced = new Map<string, number>();
     for (const layer of this.layers) {
@@ -752,10 +755,16 @@ export class StepBuilder {
       if (Math.abs(nz) < 1e-3) return T[11];
       return T[11] - (T[2] * (c[0] - T[3]) + T[6] * (c[1] - T[7])) / nz;
     };
+    // A pair is compared just before the later of the two lands, with the other where it is then:
+    // two hands in one step stack as the same two folds in two steps would.
+    const Tn = (A: Item, d: number) => (A.moved ? mul(this.compose(this.chains.get(A.f)!, d, at(d), true), A.T0) : A.T0);
     const n = items.length;
     const ups: number[][] = items.map(() => []);
     const downs: number[][] = items.map(() => []);
     const indeg = new Int32Array(n);
+    // Forced edges not yet placed, per face: a cycle is broken at an edge the motion chose, never at a forced one.
+    const hard = new Int32Array(n);
+    const hardUps: number[][] = items.map(() => []);
     for (let i = 0; i < n; i++) {
       const A = items[i];
       for (let j = i + 1; j < n; j++) {
@@ -764,12 +773,20 @@ export class StepBuilder {
         const inter = clipConvex(A.poly, B.poly);
         if (inter.length < 3 || Math.abs(signedArea(inter)) < 1e-8) continue;
         let o = forced.get(`${A.f.id}|${B.f.id}`);
+        const isForced = o !== undefined;
         if (o === undefined) {
           if (A.still && B.still) o = A.f.rank > B.f.rank || (A.f.rank === B.f.rank && A.f.id > B.f.id) ? 1 : -1;
-          else { const c = centroid(inter); o = zAt(A.Tn, c) > zAt(B.Tn, c) ? 1 : -1; }
+          else {
+            // The window is that of the face that lands somewhere new; of two, the later.
+            const w = B.still || (!A.still && (A.land[1] > B.land[1] || (A.land[1] === B.land[1] && A.land[0] >= B.land[0]))) ? A.land : B.land;
+            const d = w[0] + NEAR_END * (w[1] - w[0]);
+            const c = centroid(inter);
+            o = zAt(Tn(A, d), c) > zAt(Tn(B, d), c) ? 1 : -1;
+          }
         }
         const [lo, hi] = o > 0 ? [j, i] : [i, j];
         ups[lo].push(hi); downs[hi].push(lo); indeg[hi]++;
+        if (isForced) { hardUps[lo].push(hi); hard[hi]++; }
       }
     }
     const order: number[] = [];
@@ -780,10 +797,12 @@ export class StepBuilder {
         if (done[i] || indeg[i] > 0) continue;
         if (pick < 0 || items[i].f.rank < items[pick].f.rank || (items[i].f.rank === items[pick].f.rank && items[i].f.id < items[pick].f.id)) pick = i;
       }
+      if (pick < 0) { for (let i = 0; i < n; i++) if (!done[i] && hard[i] === 0 && (pick < 0 || items[i].f.rank < items[pick].f.rank)) pick = i; }
       if (pick < 0) { for (let i = 0; i < n; i++) if (!done[i] && (pick < 0 || items[i].f.rank < items[pick].f.rank)) pick = i; }
       done[pick] = 1;
       order.push(pick);
       for (const u of ups[pick]) indeg[u]--;
+      for (const u of hardUps[pick]) hard[u]--;
     }
     const level = new Int32Array(n);
     const pos = new Int32Array(n);

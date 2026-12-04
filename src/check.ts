@@ -15,6 +15,10 @@
  *   over the nearer one, so the wrong side or layer of the paper shows. One
  *   pair only is allowed it: during a tuck step, the tucked flap painted under
  *   the pocket's front face it slides beneath (`s.tuck`).
+ *   Also, on its own, without the heights the painter used: two overlapping
+ *   layers that turn together as one packet must be painted in the order they
+ *   had across the packet at the start of the step, seen from the side that
+ *   now faces the eye. Otherwise the packet is painted inside out.
  * - cancel: a face rides joints that undo each other within one step. That is
  *   almost always a fold line running on into a flap it was not meant for.
  * - tear:  two faces that share a crease drift apart. Paper never does this,
@@ -97,6 +101,27 @@ export function inspect(m: Folded, moments = MOMENTS): Issue[] {
     }
     return gap;
   };
+  /**
+   * A packet of layers that turns together is rigid: its layers keep the order they had along its
+   * own normal when the step began, whatever heights the player gives them. For two faces that lay
+   * flat at the start and ride the same joints, which one the eye should see in front, worked out
+   * from that order and the side of the packet now facing the eye. Undefined for any other pair.
+   */
+  const packetOrder = (f: number, g: number, k: number, pts: Vec3[][], normals: Vec3[], D: number) => {
+    const a = m.tracks[f][k], b = m.tracks[g][k];
+    if (!a.chain.length || a.chain.join() !== b.chain.join() || a.z0 === b.z0) return undefined;
+    if (Math.abs(a.T[10]) < 1 - 1e-6 || Math.abs(b.T[10]) < 1 - 1e-6) return undefined;
+    // Layers of the packet overlap where they lay at the start, not where perspective makes two neighbours touch.
+    const flat = (tr: typeof a, f: number) => ccw(m.faces[f].map((v) => { const q = apply(tr.T, m.verts[v][0], m.verts[v][1], 0); return [q[0], q[1]] as P2; }));
+    const inter = clipConvex(flat(a, f), flat(b, g));
+    if (inter.length < 3 || Math.abs(signedArea(inter)) < 1e-6) return undefined;
+    // The packet's normal now: the start's +z, carried by the joints, which turn f's own normal too.
+    const n = normals[f], σ = Math.sign(a.T[10]), p = pts[f][0];
+    const toEye = σ * (n[0] * -p[0] + n[1] * -p[1] + n[2] * (D - p[2])) / Math.hypot(n[0], n[1], n[2]);
+    if (Math.abs(toEye) < 1e-6) return undefined;
+    const high = a.z0 > b.z0 ? f : g, low = high === f ? g : f;
+    return toEye > 0 ? { near: high, far: low } : { near: low, far: high };
+  };
 
   m.steps.forEach((step, k) => {
     // Joints that cancel: a face moves during the step but ends exactly where it began,
@@ -131,6 +156,8 @@ export function inspect(m: Folded, moments = MOMENTS): Issue[] {
       const normals: Vec3[] = W.map((w) => [w[2], w[6], w[10]]);
       let worst: { f: number; g: number; gap: number } | undefined;
       let count = 0;
+      let inside: { f: number; g: number } | undefined;
+      let insideCount = 0;
       for (let f = 0; f < polys.length; f++) {
         for (let g = f + 1; g < polys.length; g++) {
           if (panelOf[f] === panelOf[g]) continue;
@@ -138,6 +165,11 @@ export function inspect(m: Folded, moments = MOMENTS): Issue[] {
           if (A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1]) continue;
           const inter = clipConvex(polys[f], polys[g]);
           if (inter.length < 3 || Math.abs(signedArea(inter)) < MIN_AREA) continue;
+          const packed = packetOrder(f, g, k, pts, normals, D);
+          if (packed && rank[panelOf[packed.near]] < rank[panelOf[packed.far]]) {
+            insideCount++;
+            inside ??= { f: packed.near, g: packed.far };
+          }
           const [sx, sy] = centroid(inter);
           const df = depthAt(pts[f][0], normals[f], sx, sy, D);
           const dg = depthAt(pts[g][0], normals[g], sx, sy, D);
@@ -153,6 +185,9 @@ export function inspect(m: Folded, moments = MOMENTS): Issue[] {
       }
       if (worst) {
         issues.push({ kind: 'order', step: k, label: step.label, at: u, detail: `${count} overlap(s) painted back to front, e.g. face ${worst.g} drawn over nearer face ${worst.f}` });
+      }
+      if (inside) {
+        issues.push({ kind: 'order', step: k, label: step.label, at: u, detail: `a packet's layers are painted inside out: ${insideCount} overlap(s) in a packet turning as one, e.g. face ${inside.g} drawn over face ${inside.f}, which lies nearer the eye in the packet` });
       }
 
     }

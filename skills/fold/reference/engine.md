@@ -281,12 +281,15 @@ Where the relation has a closed form, a scripted `rot` is exact and cheaper (see
 layer(above: Face[] | Filter, below: Face[] | Filter): void
 ```
 
-After each step the engine stacks overlapping faces by where the paper was at 90% of the motion. That
+After each step the engine stacks overlapping faces by where the paper was just before it landed: 90%
+of the way through the window of the joint that lands it last. So two hands in one step, at `[0, 0.7]` and
+`[0.3, 1]`, stack the same as the same two folds in two steps: the later hand lands over the first. That
 is right for plain folds. A face that ends the step exactly where it began (a flick out and back)
 keeps the order it had against every other such face and every face that did not move. When two
 flaps land in one plane at once, or a packet turns inside out, nothing in the motion decides; `layer`
-says which is on top wherever they overlap at the end. Each argument is a list of faces, or a filter
-that picks from every face once the step's cuts are done. Snippet: `engine-layer.ts`.
+says which is on top wherever they overlap at the end. A pair you force always holds, even where the
+motion orders the faces round it the other way. Each argument is a list of faces, or a filter that
+picks from every face once the step's cuts are done. Snippet: `engine-layer.ts`.
 
 ```ts
 s.fold([-0.2, -1], [-0.2, 1], { side: [-1, 0], toward: 1 });

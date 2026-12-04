@@ -66,7 +66,8 @@ lesson names a file, the working code is in `examples/`.
 ## Layers
 
 - After each step the engine works out which face is on top wherever two overlap, from where the paper was
-  just before the end of its motion. That is right for plain folds.
+  just before it landed. Each hand is judged near the end of its own `at` window, so two hands in one step
+  stack as two steps would. That is right for plain folds.
 - When several things land in one plane at once, or a packet turns inside out, say it:
   `s.layer(above, below)`. A flap that folds over toward you reverses its own stack: what was at the back of
   the packet ends at the front.
