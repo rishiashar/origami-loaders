@@ -21,9 +21,9 @@ Rules for whoever continues this (a later turn of the same session, or after a r
       `skills/fold/reference/engine.md`, `folds.md`, `view.md`, `bench.md`, `diagrams.md`
 - [ ] 5. Research: what would make this the tool for the job (`docs/research/*.md`, then `docs/ROADMAP.md`)
 - [x] 6. `skills/fold/SKILL.md`: three drafts from different angles, then one written from the best of each
-- [ ] 7. Round 1: fresh Opus agents each write one unseen traditional model into `evals/round1/<name>/`
+- [x] 7. Round 1: fresh Opus agents each write one unseen traditional model into `evals/round1/<name>/`
       with a report of where they got stuck; an independent judge compares each with its diagram
-- [ ] 8. Read round 1. Fix the skill. Add to the engine what agents kept needing.
+- [x] 8. Read round 1. Fix the skill. Add to the engine what agents kept needing.
 - [ ] 9. Round 2 on different models. Compare with round 1.
 - [ ] 10. Morning report: `evals/REPORT.md`, and a short message to the owner.
 
@@ -120,3 +120,29 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   Still owed: `diagrams.md` (the step extractor, `curl -f --retry`, brackets against drawings) after the
   diagram-command branch; `local` on `insideReverse` in engine.md and folds.md after the outside-reverse branch;
   the snippets that carry their own copy of `within`.
+- 16:10 UTC. The usage limit stopped everything from about 11:00 to 14:50 UTC; the two engine runs died with it and
+  were not resumed (their work was read from their worktrees and finished by hand). Since then, all on
+  `fold-skill`, tests passing (108), all ten examples and the seven round 1 models pass the check:
+  - Round 1 is complete: `pinwheel` 9 of 9 steps, judge 8, accepted. Seven models, six accepted; `samurai-helmet`
+    (6 of 8, judge 6) is the one not accepted, because it faked the tuck the engine could not do then.
+  - `400a203` the check finds THROUGH: a flap that lies on a layer and swings into it.
+  - `760370c` paint faults: a packet that turns over keeps its layers in order (33 of 226 steps across the
+    seventeen models showed a white flash mid-fold; none does now, finished pictures unchanged), and two hands in
+    one step stack as two steps would. ORDER reports a packet painted inside out.
+  - `c886dbe` the "no `at` on a thick flap" rule the skill had grown around that bug is gone from `folds.md` and
+    three snippets.
+  - `e2fef32` `folds.md` has had its sceptic's pass.
+  - `3af9f0c` `fold.mjs diagram <url> --out <dir>` and `render --beside <dir>`; `diagrams.md`, `bench.md`,
+    `SKILL.md` and the walkthrough use them. Round 2's judge uses them too.
+  - Outside reverse fold: not built. As asked for (body still and shut, the point turned inside out around it)
+    there is no rigid path, so the agent stopped and nothing was merged. The skill still says the engine cannot
+    do it, and `penguin` stays headless.
+  - The faint seam a reverse fold leaves (pigeon's head, duck's neck, the crane's neck): NOT fixed, two fixes
+    tried and dropped. Giving the faces either side of an uncreased line one height lifts everything above the
+    lower one, and that split the crane's far wing in two heights. Filling the step in the scene closed the
+    duck's seam but drew walls in the frog's pleated legs, where the step is twenty layers. The line itself is a
+    hidden layer's edge showing between the two heights; the fix that is left is in the paint order (treat the
+    two faces as one sheet), not in the heights.
+  Step 8 is closed with those. Next: step 9, round 2 on held-out models, two or three at a time, with
+  `fold-eval-round2.js`. While it runs, `src/`, `scripts/` and `skills/` are not to be touched: authors and
+  judges all work in this checkout.
