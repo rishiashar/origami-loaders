@@ -30,21 +30,21 @@ ran on different models.
 
 ## Round 1 against round 2
 
-| | Round 1 | Round 2 so far |
+| | Round 1 | Round 2 |
 |---|---|---|
-| Models judged | 7 | 5 (4 more running) |
-| Diagram steps | 63 | 45 |
-| Steps folded as the diagram shows | 59 | 39 |
-| Steps left out honestly (the engine cannot do them) | 3 | 6 |
-| Steps wrong | 1 | 0 |
-| Faked folds | 1 | 0 |
-| Mean judge score | 7.7 | 8.6 |
-| Accepted | 6 of 7 | 5 of 5 |
-| Finished model matches the photo: yes / close / no | 2 / 4 / 1 | 2 / 2 / 1 not reached |
-| Check and render runs per model | 13 and 17 | 11 and 13 |
-| Friction per model (skill, reference, bench, engine) | 7.0 | 5.8 |
+| Models judged | 7 | 9 |
+| Diagram steps | 63 | 104 |
+| Steps folded as the diagram shows | 59 | 93 |
+| Steps left out honestly (the engine cannot do them) | 3 | 8 |
+| Steps wrong or missing | 1 | 3 |
+| Faked folds | 1 | 1 |
+| Mean judge score | 7.7 | 8.2 |
+| Accepted | 6 of 7 | 8 of 9 |
+| Finished model matches the photo: yes / close / no | 2 / 4 / 1 | 3 / 4 / 2 not reached |
+| Check and render runs per diagram step | 1.4 and 1.9 | 1.6 and 1.4 |
+| Friction per model (skill, reference, bench, engine) | 7.0 | 6.0 |
 
-Round 2, model by model:
+Round 2, model by model, easiest first:
 
 | Model | Steps | Judge | Notes |
 |---|---|---|---|
@@ -52,17 +52,25 @@ Round 2, model by model:
 | kimono | 8 of 8 | 9 | Matches the photo. The author worked out an exact squash the skill has no recipe for. |
 | samurai helmet | 7 of 8 | 9 | The same model round 1 scored 6 and rejected for faking its tuck. `s.tuck` folds it now. Step 8 opens it into 3D. |
 | cup | 5 of 7 | 9 | Not a clean test: one of the skill's snippets is the cup. The pinch is a reference point and the last step opens it into 3D. |
-| goldfish | 11 of 14 | 7 | Stops at step 12, a scissors cut. The engine cannot cut, so it ends as a square, not a fish. Step 11's collapse was worked out exactly. |
-| parrot, fortune teller, butterfly, seal | | | Running. The usage limit cut them off once; they were restarted at 20:06 UTC. |
+| parrot | 12 of 12 | 8.5 | Matches the photo. While the beak folds, the body's two halves part and close again, which paper does not do. |
+| fortune teller | 10 of 11 | 8.5 | Ends as the flat packet: the last step opens it in the hand. Two creases were folded from the opposite corner to the arrow's. |
+| seal | 19 of 21 | 7.5 | 21 steps, four reverse folds. The snout's crease had to be moved, so the seal has a small hooked tip where the diagram has a blunt snout. |
+| goldfish | 11 of 14 | 7 | Stops at step 12, a scissors cut. The engine cannot cut, so it ends as a square, not a fish. |
+| butterfly | 13 of 15 | 6, rejected | The check fails: in step 8 paper passes through paper for the first third of the fold. Step 15, a plain flap fold, is missing. The author said both plainly and called the model unfinished. |
 
 Round 1, for comparison: christmas tree 8.5, cicada 7.5, duck 9, penguin 6 (no head: outside reverse fold),
 pigeon 9, pinwheel 8, samurai helmet 6 (rejected).
 
-What the numbers do and do not say. No round 2 author faked a fold or folded one wrong, and every stop was at
-something the engine really cannot do and was said plainly. That is the behaviour the skill is written to
-produce. The sample is small, the models are simple to middling, and the judge is another agent, not you. The
-harder models (butterfly, 15 steps; seal, 21 steps) are still running and will pull the average down if anything
-does.
+What the numbers say. On models of up to about twelve steps made of plain folds, squashes and tucks, a fresh
+agent with the skill now folds the diagram step for step and stops honestly at what the engine cannot do.
+Where the engine lets it finish, the model matches the photo or is close to it. The helmet went from a faked
+tuck to a real one.
+
+What they do not say. The two hardest models pulled the average down, as expected. The seal cost its author 45
+check runs. The butterfly beat its author: it left a failing step in the model and folded on, which the skill
+forbids. The judge thinks both of the butterfly's failures were the author's and not the engine's (the side
+flaps were held still where paper lets them lift). That is not settled: an agent in the run now under way
+will try to fold those two steps. The sample is small and the judge is another agent, not you.
 
 ## What changed between the rounds
 
@@ -88,46 +96,58 @@ Each of these stopped a model, or shows in a finished picture:
    `insideReverse` already allows for its own case.
 2. **A cut.** The goldfish has no tail. Splitting a face in two along part of a line is small in the engine; the
    check would need to know the cut is meant.
-3. **Opening a flat model into 3D** (the duck standing, the helmet and cup opened). By design: every step ends flat.
-4. **Paper thickness.** Flaps that meet on a line meet exactly, so the kimono's lapels touch where real ones leave
+3. **Opening a flat model into 3D** (the duck standing, the helmet and cup opened, the fortune teller in the
+   hand, the seal's flippers). By design: every step ends flat.
+4. **An inside reverse fold that stays where it is.** The fold spreads every layer it is given, so the parrot's
+   body opens while its beak folds. And a small point inside a larger flap (the seal's snout) tears the crease
+   behind it unless the fold line is moved.
+5. **Paper thickness.** Flaps that meet on a line meet exactly, so the kimono's lapels touch where real ones leave
    a hair of a gap, and where several layers end on one line a sliver of the one beneath can show (pigeon,
    helmet).
-5. **A faint seam where a reverse fold leaves no crease** (pigeon's head, duck's neck, crane's neck), at large
-   sizes only. I tried two fixes and dropped both: giving the two sides one height split the crane's far wing;
-   filling the step in the drawing put walls in the frog's legs. The fix left to try is in the paint order.
-6. **One motion that spans two diagram steps** (pinwheel, steps 6 and 7) plays as one step.
+6. **A faint seam where a reverse fold leaves no crease** (pigeon's head, duck's neck, crane's neck), at large
+   sizes only. I tried four fixes and dropped them all: giving the two sides one height split the crane's far
+   wing; filling the step in the drawing put walls in the frog's legs. The fix left to try is in the paint order.
+7. **One motion that spans two diagram steps** (pinwheel, steps 6 and 7) plays as one step.
+8. **Marks on the paper.** The fortune teller's colours and numbers cannot be drawn.
 
-## What round 2's authors asked for
+Not a limit of the engine, but a wall for authors: **compound folds with no closed form.** Three authors derived
+a squash from spherical trigonometry. Two drove a fold by tracking an angle and found it stops about a degree
+short of flat, which tears a crease two steps later. The solver for free flaps picks its direction by chance
+from a flat start.
 
-Not done yet. In order of how many asked and how much time it cost them:
+## What round 2 asked for
 
-1. `render --beside` for one step, larger. Four of five authors cropped the sheet by hand.
-2. Measuring a diagram: a bench command for the measuring script, a zoom, and the picture's scale in model units.
-   The fish author spent 20 minutes on this.
-3. The list of what the engine cannot do should name cuts, and say to stop at the first such step.
-4. `diagram` should retry the site's bot check itself, and fetch a step's video as a sheet of frames. The kimono's
-   squash could only be read from the video.
-5. A general recipe for a squash or collapse about one point, and a helper for a table of sampled angles. Two
-   authors derived theirs from first principles.
-6. A way to mark a diagram step as left out on purpose, so `--beside` does not show it as forgotten.
-7. Small ones: `check` should say when the loop is outside 8 to 25 s and when a fold line misses the paper; the
-   starter file's step numbers; six one-line additions to the reference files.
-8. The cup snippet and the cat-face walkthrough use real models, so neither can be a test again.
+Being built now, in one run that started after the last model came back. Nothing in this list is finished or
+checked yet; this report will say when it is.
+
+1. The bench: `render --beside` for one step, large; measuring and zooming a diagram picture; `diagram` retrying
+   the site's bot check and fetching a step's video as a sheet of frames; `where` (a point on the sheet to its
+   place in the model); a way to mark a diagram step as left out on purpose; clearer notes from `check`.
+2. The engine: a helper for the fold angles about one point, so a squash is a few lines and not a derivation;
+   tracked folds that end flat; a direction hint for free flaps; a reverse fold that stays local, and one that
+   works on a small point.
+3. The butterfly's two steps, tried again by an agent that has the judge's verdict.
+4. The skill's text: cuts named among what cannot be done; never leave a failing step in a model; the fish base
+   by folding; collapses whose neighbours must lift; a dozen smaller corrections authors asked for.
+5. A sceptic's pass on the four reference files that have not had one, then a pass that tries to break
+   everything above before it is committed.
 
 ## Not done
 
 - **Research and a roadmap** (plan step 5). One of four research files is written, `docs/research/software.md`.
   The rest was put behind the rounds and then behind the usage limit.
-- **Sceptic's passes** on `engine.md`, `bench.md`, `diagrams.md` and `view.md`. Only `folds.md` has had one.
+- **A third round** on new models after the fixes, with the butterfly again. That is the test of whether the
+  fixes help; it has not been run.
 
 ## What needs you
 
-- **0.2.0.** `main` already holds 0.2.0 unreleased. This branch is 42 commits ahead of it and adds to that
+- **0.2.0.** `main` already holds 0.2.0 unreleased. This branch is about 50 commits ahead of it and adds to that
   release. I have opened no pull request. Say so and I will; after it merges, the release is your click on Run
   workflow at https://github.com/rishiashar/origami-loaders/actions/workflows/publish.yml.
-- **Which models to keep.** Eleven accepted models sit in `evals/`: christmas tree, cicada, duck, pigeon,
-  pinwheel, fish, kimono, samurai helmet and cup, and two that end before they look like their subject (penguin,
-  goldfish). None is in the package. The ones that match their photo could join the ten.
+- **Which models to keep.** Fourteen accepted models sit in `evals/`. Eleven look like their subject: christmas
+  tree, cicada, duck, pigeon, pinwheel, fish, kimono, samurai helmet, cup, parrot and seal. Three end before
+  they do: penguin (no head), goldfish (a square), fortune teller (a flat packet). None is in the package. The
+  ones that match their photo (fish, kimono, parrot among them) could join the ten.
 - **The website redesign** is parked on `proto/site-redesign`, as you asked.
 
 ## Running it again

@@ -24,8 +24,12 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [x] 7. Round 1: fresh Opus agents each write one unseen traditional model into `evals/round1/<name>/`
       with a report of where they got stuck; an independent judge compares each with its diagram
 - [x] 8. Read round 1. Fix the skill. Add to the engine what agents kept needing.
-- [ ] 9. Round 2 on different models. Compare with round 1.
-- [ ] 10. Morning report: `evals/REPORT.md`, and a short message to the owner.
+- [x] 9. Round 2 on different models. Compare with round 1. (nine models, `evals/round2/`, table in `evals/REPORT.md`)
+- [ ] 10. Morning report: `evals/REPORT.md`, and a short message to the owner. (written and sent twice; to be
+  brought up to date after steps 11 and 12)
+- [ ] 11. Build what round 2 asked for: bench, engine, the butterfly's two steps, the skill's text, sceptic's
+  passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, then a pass that tries to break it all.
+- [ ] 12. Round 3: the butterfly again and unseen models, after step 11 is committed.
 
 ## Log
 
@@ -169,4 +173,19 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   judge score 8.6, five of five accepted. Round 1: 59 of 63, 3 stopped, 1 wrong, 1 faked, mean 7.7, six of seven.
   Next: `evals/REPORT.md` now, with the four still running marked; then the fixes round 2 asked for (list in
   the report); then step 5's research if the window allows.
-
+- 20:50 UTC. Round 2 is complete, all nine judged and each checked and looked at by me beside its photo. Run A's
+  parrot: 12 of 12, judge 8.5, matches the photo; its beak's reverse fold opens the whole body (e64c3df). Run C
+  (2a47c89): fortune teller 10 of 11, judge 8.5, ends flat (the last step opens it in the hand); seal 19 of 21,
+  judge 7.5, snout crease moved because `insideReverse` tears the head's crease where the diagram draws it;
+  butterfly 13 of 15, judge 6, REJECTED: its check fails (ORDER at 25% of "Push the bottom edge up") and step
+  15 is missing. Round 2 in all: 104 steps, 93 matched, 8 honestly left out, 3 wrong or missing, 1 faked, mean
+  8.2, eight of nine accepted. Step 9 ticked. `evals/REPORT.md` rewritten for all nine.
+  Steps 11 and 12 added to the plan. Step 11 is one workflow, `fold-fixes-round2.js` in the session's workflow
+  scripts folder, args `{"base": "<the commit it started from>"}`. Its agents run one after another in this
+  checkout and do not commit; whoever runs it reads the diff and the Verify verdict, runs tsc, vitest and every
+  model check, then commits. While it runs, do not start eval agents here. Order: bench, engine:vertex,
+  engine:solver, then engine:reverse beside the butterfly repair (on a frozen copy in
+  `/tmp/fold-work/fixes-butterfly/tree`, result copied to `evals/repairs/butterfly/`), skill, four sceptics,
+  verify. To resume after a stop: `Workflow({scriptPath, resumeFromRunId, args})` with the run id below and the
+  same args. Uncommitted work of a stopped run is in the working tree; if the tree is dirty when a turn ends,
+  commit it as "Work in progress" and push, and leave `args.base` as it was.
