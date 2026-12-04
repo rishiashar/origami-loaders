@@ -9,7 +9,8 @@
 //
 // <model.ts> exports a function that returns `F.compile()` (default export, or one named build…),
 // and imports the engine from 'origami-loaders', as a model outside this repo would.
-// <step> is a step's index, or the start of its label.
+// <step> is a step's index, or the start of its label. --at is a fraction of the step, 0 to 1 (default 0.999).
+// check also type-checks the model file, because a misspelt option is ignored when the model runs.
 //
 // render options:
 //   --out <dir>            where the pictures go (default: out/ beside the model)
@@ -19,6 +20,7 @@
 //   --look paper|ink|graphite|blueprint    --front "#E4685A"    --size 260    --cols 6
 import { build } from 'esbuild';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -49,6 +51,13 @@ function flag(args, name, fallback) {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : fallback;
 }
+function at(args) {
+  const v = flag(args, '--at');
+  if (v === undefined) return undefined;
+  const u = Number(v);
+  if (!(u >= 0 && u <= 1)) fail(`--at is a fraction of the step, 0 to 1 (0.5 is halfway), not "${v}".`);
+  return u;
+}
 function flags(args, name) {
   const out = [];
   args.forEach((a, i) => { if (a === name) out.push(args[i + 1]); });
@@ -67,8 +76,28 @@ async function bench(file) {
   } catch (e) {
     fail('The model does not compile:\n' + (e.errors ?? []).map((x) => `  ${x.location ? `${x.location.file}:${x.location.line}:${x.location.column}: ` : ''}${x.text}`).join('\n'));
   }
-  const mod = await import(pathToFileURL(outfile).href);
-  return { run: mod.run, done: () => rmSync(dir, { recursive: true, force: true }) };
+  const done = () => rmSync(dir, { recursive: true, force: true });
+  try {
+    return { run: (await import(pathToFileURL(outfile).href)).run, done };
+  } catch (e) { done(); fail(`The model failed while it was being loaded:\n  ${e?.message ?? e}`); }
+}
+
+/** What went wrong in the model, with the lines of .ts files that led there. A bench mistake has no stack. */
+function failed(e) {
+  if (e?.usage) return e.message;
+  return `The model failed while it was being built:\n  ${e?.message ?? e}\n${String(e?.stack ?? '').split('\n').filter((l) => /\.ts:\d+/.test(l)).slice(0, 6).join('\n')}`;
+}
+
+/** Type errors in the model file and what it imports, as "file:line:col: message". Empty when clean or TypeScript is missing. */
+function typeErrors(file) {
+  const tsc = join(root, 'node_modules/typescript/bin/tsc');
+  if (!existsSync(tsc)) return [];
+  const dir = mkdtempSync(join(tmpdir(), 'fold-types-'));
+  try {
+    writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: join(root, 'tsconfig.json'), compilerOptions: { types: [] }, files: [file], include: [] }));
+    const r = spawnSync(process.execPath, [tsc, '-p', join(dir, 'tsconfig.json'), '--pretty', 'false'], { encoding: 'utf8' });
+    return r.stdout.split('\n').filter((l) => / error TS\d+: /.test(l)).map((l) => l.replace(/^(.*?)\((\d+),(\d+)\): error TS\d+: /, '$1:$2:$3: '));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 async function text(cmd, file, o) {
@@ -78,7 +107,7 @@ async function text(cmd, file, o) {
     console.log(r.text);
     process.exitCode = r.ok ? 0 : 1;
   } catch (e) {
-    console.error(`The model failed while it was being built:\n  ${e?.message ?? e}\n${String(e?.stack ?? '').split('\n').filter((l) => /\.ts:\d+/.test(l)).slice(0, 6).join('\n')}`);
+    console.error(failed(e));
     process.exitCode = 1;
   } finally { b.done(); }
 }
@@ -93,7 +122,7 @@ async function render(file, args) {
 
   const b = await bench(file);
   let steps;
-  try { steps = b.run('outline').steps; } catch (e) { b.done(); fail(`The model failed while it was being built:\n  ${e?.message ?? e}`); }
+  try { steps = b.run('outline').steps; } catch (e) { b.done(); fail(failed(e)); }
   b.done();
   const find = (which) => {
     const k = /^\d+$/.test(which) ? Number(which) : steps.findIndex((s) => s.label.toLowerCase().startsWith(which.toLowerCase()));
@@ -190,14 +219,20 @@ export function build${name}() {
 `;
 
 const [cmd, ...args] = process.argv.slice(2);
-if (cmd === 'check') await text('check', modelPath(args[0]));
+if (cmd === 'check') {
+  const file = modelPath(args[0]);
+  const errs = typeErrors(file);
+  if (errs.length) console.log(`${errs.length} type error${errs.length > 1 ? 's' : ''}. Fix ${errs.length > 1 ? 'them' : 'it'} first: a misspelt option is ignored when the model runs, so the paper does something you did not write.\n${errs.map((l) => '  ' + l).join('\n')}\n`);
+  await text('check', file);
+  if (errs.length) process.exitCode = 1;
+}
 else if (cmd === 'dump') {
   if (!args[1]) fail('Which step? Give its index or the start of its label: node scripts/fold.mjs dump model.ts "Fold in half"');
-  await text('dump', modelPath(args[0]), { step: args[1], at: flag(args, '--at') === undefined ? undefined : Number(flag(args, '--at')) });
+  await text('dump', modelPath(args[0]), { step: args[1], at: at(args) });
 } else if (cmd === 'stack') {
   const xy = (args[2] ?? '').split(',').map(Number);
   if (!args[1] || xy.length !== 2 || xy.some(Number.isNaN)) fail('Usage: node scripts/fold.mjs stack model.ts <step> <x,y>   for example: stack model.ts "Fold in half" 0.2,-0.5');
-  await text('stack', modelPath(args[0]), { step: args[1], x: xy[0], y: xy[1], at: flag(args, '--at') === undefined ? undefined : Number(flag(args, '--at')) });
+  await text('stack', modelPath(args[0]), { step: args[1], x: xy[0], y: xy[1], at: at(args) });
 } else if (cmd === 'render') await render(modelPath(args[0]), args.slice(1));
 else if (cmd === 'new') {
   if (!args[0]) fail('Where? For example: node scripts/fold.mjs new evals/cup/model.ts');

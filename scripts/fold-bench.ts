@@ -16,15 +16,25 @@ const pt = (p: readonly number[]) => `(${n3(p[0])}, ${n3(p[1])})`;
 const sheetOf = (m: Folded, f: number): P2 => centroid(m.faces[f].map((v) => m.verts[v]));
 const isFlat = (T: Mat) => Math.abs(Math.abs(T[10]) - 1) < 1e-4;
 
+/** A mistake the message explains in full (a step that does not exist, a missing return): fold.mjs prints it without a stack. */
+const usage = (msg: string) => Object.assign(new Error(msg), { usage: true });
+
+/** Build the model, and say so plainly if the function did not return `F.compile()`. */
+function built(make: () => Folded): Folded {
+  const m = make() as Folded | undefined;
+  if (!m?.steps || !m.faces) throw usage(`${make.name || 'The model function'}() returned ${m === undefined ? 'nothing' : typeof m}, not a folded model. End it with \`return F.compile();\`.`);
+  return m;
+}
+
 /** Pick a step by index or by the start of its label. */
 function findStep(m: Folded, which: string): number {
   if (/^\d+$/.test(which)) {
     const k = Number(which);
-    if (k >= m.steps.length) throw new Error(`There is no step ${k}: the model has ${m.steps.length} (0 to ${m.steps.length - 1}).`);
+    if (k >= m.steps.length) throw usage(`There is no step ${k}: the model has ${m.steps.length} (0 to ${m.steps.length - 1}).`);
     return k;
   }
   const k = m.steps.findIndex((s) => s.label.toLowerCase().startsWith(which.toLowerCase()));
-  if (k < 0) throw new Error(`No step's label starts with "${which}". Steps: ${m.steps.map((s, i) => `${i} "${s.label}"`).join(', ')}`);
+  if (k < 0) throw usage(`No step's label starts with "${which}". Steps: ${m.steps.map((s, i) => `${i} "${s.label}"`).join(', ')}`);
   return k;
 }
 const frameAt = (m: Folded, player: Player, k: number, u: number): Frame => player.evaluate(m.starts[k] + m.steps[k].duration * u);
@@ -52,11 +62,11 @@ function explain(m: Folded, i: Issue): string {
 /** Everything `check` reports: the steps, the fold check, and the mistakes it does not catch. */
 export function check(make: () => Folded): Report {
   const t0 = performance.now();
-  const m = make();
-  const built = performance.now() - t0;
+  const m = built(make);
+  const ms = performance.now() - t0;
   const player = new Player(m);
   const out: string[] = [];
-  out.push(`${m.steps.length} steps, ${m.faces.length} faces, ${m.duration.toFixed(1)} s a loop, built in ${built.toFixed(0)} ms${m.colourDown ? ', coloured side down' : ''}`, '');
+  out.push(`${m.steps.length} steps, ${m.faces.length} faces, ${m.duration.toFixed(1)} s a loop, built in ${ms.toFixed(0)} ms${m.colourDown ? ', coloured side down' : ''}`, '');
   m.steps.forEach((s, k) => {
     const moved = m.tracks.filter((tr) => tr[k].chain.length > 0).length;
     const what = s.joints.length ? `${moved} of ${m.faces.length} faces move` : s.path ? 'moves along a path' : s.pose ? 'the view changes' : 'holds';
@@ -82,6 +92,16 @@ export function check(make: () => Folded): Report {
   }
 
   const notes: string[] = [];
+  // Faces left standing off the table. fold() and split() skip them, so later folds pass them by.
+  let before = new Set<number>();
+  m.steps.forEach((s, k) => {
+    if (k === m.steps.length - 1) return;
+    const now = new Set(m.faces.map((_, f) => f).filter((f) => !isFlat(m.tracks[f][k + 1].T)));
+    const fresh = [...now].filter((f) => !before.has(f));
+    before = now;
+    if (!fresh.length || !m.steps.slice(k + 1).some((t) => t.joints.length)) return;
+    notes.push(`TILT  step ${k} "${s.label}" ends with ${fresh.length} face${fresh.length > 1 ? 's' : ''} not lying flat (face ${fresh[0]}, from sheet ${pt(sheetOf(m, fresh[0]))}). fold() and split() skip faces that are not flat. Right if a later step turns them with rot, hinge or attach, or this is the finished pose; wrong if a later fold is meant to carry them.`);
+  });
   m.steps.forEach((s, k) => {
     if (s.phase) return;
     let worst = 0, how = '';
@@ -99,14 +119,14 @@ export function check(make: () => Folded): Report {
 
   out.push('');
   if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p));
-  else out.push('The fold check passes: the right side shows, no fold undoes itself, no crease comes apart.');
+  else out.push('The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye. It does not know what the model should look like: render it and compare with the diagram.');
   out.push('', ...notes.map((p) => '  ' + p));
   return { ok: problems.length === 0, text: out.join('\n') };
 }
 
 /** Every face at one moment: where it came from on the sheet, where it lies, which way it faces, how high it is stacked. */
 export function dump(make: () => Folded, o: { step: string; at?: number }): Report {
-  const m = make();
+  const m = built(make);
   const player = new Player(m);
   const k = findStep(m, o.step);
   const u = o.at ?? 0.999;
@@ -126,21 +146,23 @@ export function dump(make: () => Folded, o: { step: string; at?: number }): Repo
   let folded = 0, flatCount = 0;
   const open: string[] = [];
   m.edges.forEach((e) => {
-    if (e.faces.length !== 2) return;
+    if (e.faces.length !== 2 || (e.born > k && e.born !== Infinity)) return;   // not creased yet (Infinity: a soft line)
     const [A, B] = [fr.T[e.faces[0]], fr.T[e.faces[1]]];
     const d = A[2] * B[2] + A[6] * B[6] + A[10] * B[10];
     if (d > 1 - 1e-6) flatCount++;
     else if (d < -1 + 1e-6) folded++;
-    else open.push(`faces ${e.faces[0]} and ${e.faces[1]} meet at ${(180 - (Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI).toFixed(0)}° along sheet ${pt(m.verts[e.a])} to ${pt(m.verts[e.b])}`);
+    else open.push(`faces ${e.faces[0]} and ${e.faces[1]} open ${(180 - (Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI).toFixed(0)}° along sheet ${pt(m.verts[e.a])} to ${pt(m.verts[e.b])}`);
   });
-  out.push('', `Creases: ${folded} folded flat, ${flatCount} lying open${open.length ? `, ${open.length} part way:` : '.'}`, ...open.slice(0, 24).map((s) => '  ' + s));
-  out.push('', '"facing up" means the side that began toward +z still faces +z. Layer 0 is the bottom of the stack.');
+  out.push('', `Creases made by this step: ${folded} folded flat, ${flatCount} lying open${open.length ? `, ${open.length} part way (0° is folded flat, 180° lies open):` : '.'}`, ...open.slice(0, 24).map((s) => '  ' + s));
+  if (open.length > 24) out.push(`  and ${open.length - 24} more`);
+  out.push('', '"facing up" means the side that began toward +z still faces +z. Layer 0 is the bottom of the stack.',
+    'The faces are the finished model\'s, so a face here may already be cut along a line a later step folds.');
   return { ok: true, text: out.join('\n') };
 }
 
 /** The layers under one point of the model at the end of a step, top first: what a `where` filter has to tell apart. */
 export function stack(make: () => Folded, o: { step: string; x: number; y: number; at?: number }): Report {
-  const m = make();
+  const m = built(make);
   const player = new Player(m);
   const k = findStep(m, o.step);
   const fr = frameAt(m, player, k, o.at ?? 0.999);
@@ -167,6 +189,6 @@ export function stack(make: () => Folded, o: { step: string; x: number; y: numbe
 
 /** Step names and timings, for the renderer. */
 export function outline(make: () => Folded) {
-  const m = make();
+  const m = built(make);
   return { steps: m.steps.map((s, k) => ({ k, label: s.label, diagram: s.diagram, start: m.starts[k], duration: s.duration, phase: s.phase ?? '' })), duration: m.duration };
 }
