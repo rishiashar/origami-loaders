@@ -9,7 +9,8 @@ import type { Pose } from './motion';
  * against each other along an unbent crease are drawn together as one panel
  * (one fill, one set of lines, one texture mapping). SVG has no depth buffer,
  * so panels are painted back-to-front: plane tests for every pair that
- * overlaps on screen, then a topological sort.
+ * overlaps on screen, then a topological sort that cuts any cycle where its
+ * panels overlap least.
  */
 
 export interface Camera {
@@ -116,29 +117,94 @@ export function paintOrder(panels: Panel[], cam: Camera = defaultCamera): number
   const hulls = panels.map((p) => hull(p.scr));
   const after: number[][] = panels.map(() => []);
   const indeg = new Int32Array(n);
+  // Each panel's predecessors, and whether a tuck or a plane test put them behind it (sure) or their overlap did (a guess).
+  const before: { back: number; sure: boolean }[][] = panels.map(() => []);
   for (let i = 0; i < n; i++) {
     const a = panels[i];
     for (let j = i + 1; j < n; j++) {
       const b = panels[j];
       if (a.box[2] <= b.box[0] || b.box[2] <= a.box[0] || a.box[3] <= b.box[1] || b.box[3] <= a.box[1]) continue;
       if (!overlaps(hulls[i], hulls[j])) continue;
-      let c = tuckSide(a, b);
+      let c = tuckSide(a, b), sure = true;
       if (!c) c = -planeSide(a, b, eye);
       if (!c) c = planeSide(b, a, eye);
-      if (!c) c = -overlapSide(a, b, cam.distance);
+      if (!c) { c = -overlapSide(a, b, cam.distance); sure = false; }
       if (!c) continue;
-      if (c < 0) { after[i].push(j); indeg[j]++; } else { after[j].push(i); indeg[i]++; }
+      const [back, front] = c < 0 ? [i, j] : [j, i];
+      after[back].push(front);
+      indeg[front]++;
+      before[front].push({ back, sure });
     }
   }
+  // How much two panels overlap on screen, found only when a cycle needs it.
+  const shared = new Map<number, number>();
+  const overlapArea = (i: number, j: number) => {
+    const key = i < j ? i * n + j : j * n + i;
+    let s = shared.get(key);
+    if (s === undefined) {
+      s = 0;
+      for (const p of panels[i].polys) {
+        for (const q of panels[j].polys) {
+          const inter = clipConvex(p, q);
+          if (inter.length >= 3) s += Math.abs(signedArea(inter));
+        }
+      }
+      shared.set(key, s);
+    }
+    return s;
+  };
   const order: number[] = [];
   const done = new Uint8Array(n);
+  const cut = new Set<number>();
+  const seen = new Int32Array(n);
   for (let k = 0; k < n; k++) {
     let pick = -1;
-    for (let i = 0; i < n; i++) if (!done[i] && indeg[i] === 0 && (pick < 0 || panels[i].depth > panels[pick].depth)) pick = i;
-    if (pick < 0) for (let i = 0; i < n; i++) if (!done[i] && (pick < 0 || panels[i].depth > panels[pick].depth)) pick = i;
+    for (;;) {
+      for (let i = 0; i < n; i++) if (!done[i] && indeg[i] === 0 && (pick < 0 || panels[i].depth > panels[pick].depth)) pick = i;
+      if (pick >= 0) break;
+      // Stuck: every panel left waits on another, so some wait in a cycle, and one overlap in it must be painted
+      // the wrong way round. Walk back from the farthest panel, each time to the predecessor it overlaps least,
+      // until the walk comes round; then cut that cycle's edge with the smallest overlap, so the least paper is
+      // drawn wrong. A tuck or a plane test is sure, but over an overlap too small to see it costs nothing to
+      // break. Among edges of the same overlap, cut a guess.
+      let v = -1;
+      for (let i = 0; i < n; i++) if (!done[i] && (v < 0 || panels[i].depth > panels[v].depth)) v = i;
+      seen.fill(-1);
+      const walk: number[] = [];
+      while (seen[v] < 0) {
+        seen[v] = walk.length;
+        walk.push(v);
+        let next = -1, least = Infinity;
+        for (const e of before[v]) {
+          if (done[e.back] || cut.has(e.back * n + v)) continue;
+          const area = overlapArea(e.back, v);
+          if (next < 0 || area < least - 1e-12 || (area <= least + 1e-12 && panels[e.back].depth > panels[next].depth)) {
+            next = e.back;
+            least = Math.min(least, area);
+          }
+        }
+        v = next;
+      }
+      const ring = walk.slice(seen[v]);
+      let cutBack = -1, cutFront = -1, cutArea = Infinity, cutSure = true;
+      for (let r = 0; r < ring.length; r++) {
+        const front = ring[r], back = ring[(r + 1) % ring.length];
+        const area = overlapArea(back, front);
+        const sure = before[front].some((e) => e.back === back && e.sure);
+        const tie = Math.abs(area - cutArea) <= 1e-9;
+        if (cutBack < 0 || (!tie && area < cutArea) || (tie && !sure && cutSure)) {
+          cutBack = back;
+          cutFront = front;
+          cutArea = Math.min(cutArea, area);
+          cutSure = sure;
+        }
+      }
+      cut.add(cutBack * n + cutFront);
+      indeg[cutFront]--;
+    }
     done[pick] = 1;
     order.push(pick);
-    for (const j of after[pick]) indeg[j]--;
+    for (const j of after[pick]) if (!cut.has(pick * n + j)) indeg[j]--;
   }
   return order;
 }

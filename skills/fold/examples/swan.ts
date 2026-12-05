@@ -10,6 +10,9 @@ import type { P2 } from 'origami-loaders';
  * neck is pulled up and flattened, and the head the same. It drifts on the
  * water, then glides away.
  *
+ * Left out: origami.me's step 6, "Rotate the paper 90° counterclockwise". The
+ * view turns instead, as the model folds in half in step 8.
+ *
  * Sheet coordinates: the diamond with corners (0, ±1) and (±1, 0), coloured side
  * down. The bottom point becomes the neck, the top point the tail.
  *
@@ -90,5 +93,5 @@ export function buildSwan() {
 
   F.step({ diagram: 10, label: 'Drift', duration: 2.4, ease: 'linear', path: drift });
   F.step({ diagram: 10, label: 'Glide away', duration: 1.1, phase: 'outro', ease: 'in', pose: { tx: 2.4, o: 0 } });
-  return F.compile();
+  return F.compile({ leftOut: { 6: 'rotate the paper 90° counterclockwise: the view turns instead, as the model folds in half (step 8)' } });
 }

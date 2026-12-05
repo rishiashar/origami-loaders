@@ -1,7 +1,7 @@
 // Generated from src/models/crane.ts in origami-loaders by `npm run skill`. Do not edit here.
 import { Folder, type Face, type Filter } from 'origami-loaders';
 import type { P2 } from 'origami-loaders';
-import type { Pose } from 'origami-loaders';
+import { eases, type Pose } from 'origami-loaders';
 
 /**
  * The traditional paper crane, following the classic 14-step diagram.
@@ -220,9 +220,17 @@ export function buildCrane() {
     s.attach(wingB, s.hinge(wingA, wingB2, tip, 1, 95, { ease: 'inOut' }));
   });
   F.step({ diagram: 14, label: 'Finished crane', duration: 0.9, ease: 'inOut' });
+  // Fly: the wings beat as the 'flap' ease beats them, down twice from where they spread, but each
+  // upstroke past the spread is held to under 2°. Further up, the wing lies 27 layers up, the player
+  // turns that lift with it, and its root is drawn in the wrong order against the body; held to 3°, it
+  // already is. Small turns are kept as they were, so the step ends where it did.
+  const flap = (d: number) => {
+    const f = 28 * eases.flap(d);
+    return f >= 0 ? f : -2 * Math.tanh(-f / 2);
+  };
   F.step({ diagram: 14, label: 'Fly', duration: 1.0, phase: 'outro', ease: 'in', pose: { ty: 0.7, tx: -0.6, tz: 0.8, s: 1.5, o: 0 } }, (s) => {
-    s.attach(wingF, s.hinge(wingA, wingB2, tip, 1, 28, { ease: 'flap' }));
-    s.attach(wingB, s.hinge(wingA, wingB2, tip, -1, 28, { ease: 'flap' }));
+    s.attach(wingF, s.rot(wingA, wingB2, flap));
+    s.attach(wingB, s.rot(wingA, wingB2, (d) => -flap(d)));
   });
 
   return F.compile();

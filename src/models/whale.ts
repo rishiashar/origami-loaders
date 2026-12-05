@@ -10,6 +10,11 @@ import { track, turn, v3 } from './kinematics';
  * the side corners in, fold in half, fold the ears down as flippers, and
  * mountain fold the tail up. It swims with a flick of the tail, then dives.
  *
+ * Its steps carry origami.me's numbers. Their steps 1 and 2 crease the two
+ * diagonals as guides. Neither is folded here: the kite edges fold to the
+ * centre line exactly, and the collapse (step 5) makes the horizontal crease
+ * itself. Step 1 is still the start; step 2 is left out.
+ *
  * Sheet coordinates: the diamond with corners (0, ±1) and (±1, 0), white side
  * toward you (seen from −z), so folds toward you go to −z until it turns over.
  * The top corner becomes the head, the bottom corner the tail.
@@ -81,11 +86,11 @@ export function buildWhale() {
       [-1, 1].forEach((σ, i) => s.attach(moved[i], s.hinge(tip, V(σ), corner(σ), 1, 180, { ease: 'inOut' })));
     });
   };
-  kites(2, 'Fold the bottom edges to the centre', Bt);
-  kites(3, 'Fold the top edges to the centre', T);
+  kites(3, 'Fold the bottom edges to the centre', Bt);
+  kites(4, 'Fold the top edges to the centre', T);
 
   // The fish base: all four edges come in at once and each side corner rises as a rabbit ear...
-  F.step({ diagram: 4, label: 'Collapse into a fish base', duration: 1.4, ease: 'inOut', pose: { s: 1.1 } }, (s) => {
+  F.step({ diagram: 5, label: 'Collapse into a fish base', duration: 1.4, ease: 'inOut', pose: { s: 1.1 } }, (s) => {
     for (const σ of [-1, 1]) {
       const outside = (f: Face) => region(s.info(f).sheet) !== 'centre' && σ * s.info(f).sheet[0] > 0;
       s.split(s.select().filter(outside), [-1, 0], [1, 0]);
@@ -103,7 +108,7 @@ export function buildWhale() {
     }
   });
   // ...then the ears lie down along the centre, pointing to the tail.
-  F.step({ diagram: 4, label: 'Flatten the ears down', duration: 0.8, ease: 'inOut' }, (s) => {
+  F.step({ diagram: 5, label: 'Flatten the ears down', duration: 0.8, ease: 'inOut' }, (s) => {
     for (const σ of [-1, 1]) {
       const tip = turn(V(σ), O, 90, [0, 0, -t]);
       const deg = tip[1] < 0 ? 90 : -90;
@@ -114,23 +119,23 @@ export function buildWhale() {
     s.layer(s.select(inRegion('lowEar')), s.select(inRegion('upEar')));
   });
 
-  F.step({ diagram: 5, label: 'Fold the tip back', duration: 0.7 }, (s) => {
+  F.step({ diagram: 6, label: 'Fold the tip back', duration: 0.7 }, (s) => {
     s.fold([-1, HEAD], [1, HEAD], { side: T, toward: 1 });
   });
-  F.step({ diagram: 5, label: 'Turn over', duration: 0.8, ease: 'inOut', pose: { ry: 360 }, arc: { tz: 0.3 } });
+  F.step({ diagram: 6, label: 'Turn over', duration: 0.8, ease: 'inOut', pose: { ry: 360 }, arc: { tz: 0.3 } });
 
   // Facing you now: folds toward you go to +z.
-  F.step({ diagram: 6, label: 'Fold the corners in', duration: 0.7, pose: { s: 1.15 } }, (s) => {
+  F.step({ diagram: 7, label: 'Fold the corners in', duration: 0.7, pose: { s: 1.15 } }, (s) => {
     for (const σ of [-1, 1]) s.fold([σ * CORNER_IN, -1], [σ * CORNER_IN, 1], { side: corner(σ), toward: 1, at: σ < 0 ? [0, 0.7] : [0.3, 1] });
   });
 
   // In half, the right half over the left, and on its side: the fold is the whale's back, the head on the left.
-  F.step({ diagram: 7, label: 'Fold in half', duration: 0.9, ease: 'inOut', pose: { rz: 90, rx: -12, s: 1.45, tx: 0.2, ty: -0.05 } }, (s) => {
+  F.step({ diagram: 8, label: 'Fold in half', duration: 0.9, ease: 'inOut', pose: { rz: 90, rx: -12, s: 1.45, tx: 0.2, ty: -0.05 } }, (s) => {
     s.fold([0, -1], [0, 1], { side: [0.3, 0], toward: 1 });
   });
 
   // The ears, now on the outside of each half, fold down below the belly as flippers.
-  F.step({ diagram: 8, label: 'Fold the flippers down', duration: 0.8 }, (s) => {
+  F.step({ diagram: 9, label: 'Fold the flippers down', duration: 0.8 }, (s) => {
     s.fold(O, [-1, -1], { where: (f) => isEar(f) && f.sheet[0] > 0, side: [0, -t], toward: 1, at: [0, 0.7] });
     s.fold(O, [-1, -1], { where: (f) => isEar(f) && f.sheet[0] < 0, side: [0, -t], toward: -1, at: [0.3, 1] });
   });
@@ -149,5 +154,5 @@ export function buildWhale() {
   });
   F.step({ diagram: 10, label: 'Swim on', duration: 1.4, ease: 'linear', path: swim });
   F.step({ diagram: 10, label: 'Dive', duration: 1.0, phase: 'outro', ease: 'in', pose: { ty: -0.9, rz: 112, o: 0 } });
-  return F.compile();
+  return F.compile({ leftOut: { 2: 'crease the horizontal diagonal: a guide only; the collapse into a fish base (step 5) makes this crease itself' } });
 }

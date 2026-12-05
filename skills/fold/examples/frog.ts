@@ -8,6 +8,12 @@ import { angleAbout, dot, sub, turn, unit, v3 } from 'origami-loaders';
 /**
  * The traditional jumping frog, folded as origami.me teaches it, from the
  * 1 : 2 rectangle their tip allows (half a square, starting at their step 3).
+ * Its steps carry origami.me's numbers. Left out: their steps 1 and 2, which
+ * come before that rectangle; 6 and 8, which turn the paper over and back so
+ * that step 7 folds behind, as it does here without turning; 11, which turns
+ * the model round, as it is the right way up from the start; and 14 to 16,
+ * which crease the squash (step 17) first, while here the squash makes its
+ * own creases.
  *
  * The top square collapses into a waterbomb base and its front flaps fold up
  * as the front legs. The bottom folds up, the sides fold to the centre, then
@@ -202,6 +208,10 @@ export function buildFrog() {
 
   // Sides to the centre, through both layers of the body. At the top the fold carries on through
   // the back layers of the head (the same paper), and tucks under the front legs.
+  // Each side ends between a front leg and the flap the leg folds from. Paper cannot end this way: the
+  // leg's crease would run through the side flap (taco-tortilla, in docs/research/maths.md). Ending
+  // under all the front layers is true to paper, but it moves the edges of the finished frog's layers
+  // by a pixel, so it waits until that picture may change.
   F.step({ diagram: 13, label: 'Fold the sides to the centre', duration: 0.9, pose: { s: 1.3, ty: 0.05 } }, (s) => {
     const left = s.fold([-0.25, -1], [-0.25, 1], { where: inSector('body', 'bottom', 'lowL'), side: [-0.5, -0.5], toward: 1, at: [0, 0.7] });
     const right = s.fold([0.25, -1], [0.25, 1], { where: inSector('body', 'bottom', 'lowR'), side: [0.5, -0.5], toward: 1, at: [0.3, 1] });
@@ -283,5 +293,20 @@ export function buildFrog() {
   F.step({ diagram: 22, label: 'Hop', duration: 1.0, ease: 'linear', path: hop }, (s) => spring(s, -SQUASH, SPRING, { ease: 'breathe', at: [0, 0.36] }));
   F.step({ diagram: 22, label: 'Hop again', duration: 1.0, ease: 'linear', path: hop }, (s) => spring(s, -SQUASH, SPRING, { ease: 'breathe', at: [0, 0.36] }));
   F.step({ diagram: 22, label: 'Hop away', duration: 1.2, phase: 'outro', ease: 'linear', path: away });
-  return F.compile({ colourDown: true });
+  const before = "before origami.me's step 3: this model starts from the 1 : 2 rectangle (half a square) their tip allows";
+  const over = "turn the paper over: step 7 folds behind instead, so the paper never turns over";
+  const squashes = 'the squash (step 17) makes its own creases here';
+  return F.compile({
+    colourDown: true,
+    leftOut: {
+      1: before,
+      2: before,
+      6: over,
+      8: over,
+      11: 'rotate the model 180°: it starts the other way up, with the head at the top',
+      14: `fold the bottom up to where the front legs meet, only to crease it for the squash: ${squashes}`,
+      15: `crease the top flap's sides for the squash: ${squashes}`,
+      16: 'unfold step 14, which is left out',
+    },
+  });
 }

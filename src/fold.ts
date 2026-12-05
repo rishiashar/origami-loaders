@@ -120,7 +120,8 @@ export type Filter = (f: FaceInfo) => boolean;
 
 /** Height of one paper layer, in sheet units (a 15 cm sheet of 0.1 mm paper). */
 export const LAYER = 0.0015;
-const SAMPLES = 41;
+/** How many moments of a step are sampled, start and end included: a solved step's tables, and the player's look at each packet's turn. */
+export const SAMPLES = 41;
 const NEAR_END = 0.9;
 
 interface Sim { id: number; poly: P2[]; T: Mat; level: number; rank: number; hist: Track[] }

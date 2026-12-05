@@ -1,5 +1,5 @@
 import { clamp, identity, lerp, mul, type Mat } from './math';
-import { jointMatrix, sampleTable, type Folded } from './fold';
+import { SAMPLES, jointMatrix, sampleTable, type Folded, type Step } from './fold';
 import { POSE_KEYS, defaultPose, eases, type Pose } from './motion';
 
 export interface Frame {
@@ -23,6 +23,17 @@ export interface Frame {
 /** Plays a compiled fold sequence: evaluates every face at any time. */
 const isFlat = (T: Mat) => Math.abs(T[10]) > 1 - 1e-6;
 
+/** Every joint's turn at a moment of a step, 0 to 1. */
+function jointsAt(step: Step, local: number): Mat[] {
+  const main = eases[step.ease ?? 'fold'](local);
+  const solved = step.table.length > 0;
+  const free = step.table.map((tb) => sampleTable(tb, main));
+  return step.joints.map((j) => {
+    const d = solved ? main : eases[j.ease](clamp((local - j.at[0]) / Math.max(1e-6, j.at[1] - j.at[0])));
+    return jointMatrix(j, d, free[j.free] ?? 0);
+  });
+}
+
 export class Player {
   private groupIds: Int32Array[];
   /** Per step and face: the rotation the face had when it last lay flat (where its layer height was set). */
@@ -31,7 +42,9 @@ export class Player {
   private endsFlat: Uint8Array[];
   /** Per step and face: whether the face starts and ends the step flat, turned over. */
   private turnsOver: Uint8Array[];
-  /** Per step and face: the middle height of the packet it turns over with (the faces on its joints), before and after. */
+  /** Per step and face: whether the face starts and ends the step flat, the same side up, and stands past edge-on on the way. */
+  private tips: Uint8Array[];
+  /** Per step and face: the middle height of the packet it turns over or tips with (the faces on its joints), before and after. */
   private middle: Float64Array[];
 
   constructor(readonly model: Folded) {
@@ -55,6 +68,27 @@ export class Player {
         this.turnsOver[k][f] = isFlat(tr.T) && isFlat(end) && tr.T[10] * end[10] < 0 ? 1 : 0;
       });
     }
+    // A packet that lands the same side up can still stand past edge-on on the way, as a squash's flap does when it
+    // swings out. Look at the turn of each joint chain such faces ride, at the moments a step is sampled at.
+    this.tips = model.steps.map((step, k) => {
+      const tips = new Uint8Array(n);
+      const past = new Map<string, boolean>();
+      let turns: Mat[][] | undefined;
+      for (let f = 0; f < n; f++) {
+        const tr = model.tracks[f][k];
+        if (!tr.chain.length || !isFlat(tr.T) || !this.endsFlat[k][f] || this.turnsOver[k][f]) continue;
+        const key = tr.chain.join(',');
+        let p = past.get(key);
+        if (p === undefined) {
+          turns ??= Array.from({ length: SAMPLES - 2 }, (_, i) => jointsAt(step, (i + 1) / (SAMPLES - 1)));
+          // Past edge-on once the chain turns the start's +z to point down.
+          p = turns.some((J) => { let C = identity(); for (const j of tr.chain) C = mul(J[j], C); return C[10] < 0; });
+          past.set(key, p);
+        }
+        if (p) tips[f] = 1;
+      }
+      return tips;
+    });
     // Faces that share a step's joint chain move as one rigid group.
     this.groupIds = model.steps.map((_, k) => {
       const ids = new Map<string, number>();
@@ -69,7 +103,7 @@ export class Player {
       const sum = new Map<number, number[]>();
       const ids = this.groupIds[k];
       for (let f = 0; f < n; f++) {
-        if (!this.turnsOver[k][f]) continue;
+        if (!this.turnsOver[k][f] && !this.tips[k][f]) continue;
         const tr = model.tracks[f][k], acc = sum.get(ids[f]) ?? [0, 0, 0];
         sum.set(ids[f], [acc[0] + tr.z0, acc[1] + tr.z1, acc[2] + 1]);
       }
@@ -99,13 +133,7 @@ export class Player {
     const k = this.stepAt(t);
     const step = m.steps[k];
     const local = step.duration > 0 ? clamp((t - m.starts[k]) / step.duration) : 1;
-    const main = eases[step.ease ?? 'fold'](local);
-    const solved = step.table.length > 0;
-    const free = step.table.map((tb) => sampleTable(tb, main));
-    const J = step.joints.map((j) => {
-      const d = solved ? main : eases[j.ease](clamp((local - j.at[0]) / Math.max(1e-6, j.at[1] - j.at[0])));
-      return jointMatrix(j, d, free[j.free] ?? 0);
-    });
+    const J = jointsAt(step, local);
     const chains = new Map<string, Mat>();
     const [r0, r1] = step.restack ?? [0, 1];
     const zEase = eases.inOut(clamp((local - r0) / Math.max(1e-6, r1 - r0)));
@@ -148,10 +176,12 @@ export class Player {
   private lift(frame: Frame, f: number, k: number, moving: boolean, zEase: number) {
     const tr = this.model.tracks[f][k];
     const T = frame.T[f], L = frame.lift, i = 3 * f;
-    // Flat paper, and folds from flat to flat that land the same side up, stack along z as they always have.
+    // Flat paper, and folds from flat to flat that land the same side up and never stand past edge-on,
+    // stack along z as they always have.
     const flatToFlat = isFlat(tr.T) && this.endsFlat[k][f];
     const over = moving && this.turnsOver[k][f];
-    if (!over && ((!moving && isFlat(T)) || (moving && flatToFlat))) { L[i] = 0; L[i + 1] = 0; L[i + 2] = frame.z[f]; return; }
+    const tips = this.tips[k][f] === 1;
+    if (!over && !tips && ((!moving && isFlat(T)) || (moving && flatToFlat))) { L[i] = 0; L[i + 1] = 0; L[i + 2] = frame.z[f]; return; }
     // The stacking direction is model z at the anchor, carried by every rotation since: R·Aᵀ·ẑ.
     const A = this.anchors[k][f];
     const ax = A[8], ay = A[9], az = A[10];
@@ -166,6 +196,14 @@ export class Player {
       const c0 = this.middle[k][2 * f], c1 = this.middle[k][2 * f + 1];
       const spread = dz > 0 ? dz * (tr.z0 - c0) : -dz * (tr.z1 - c1);
       L[i] = 0; L[i + 1] = 0; L[i + 2] = lerp(c0, c1, zEase) + spread;
+      return;
+    }
+    if (tips) {
+      // A packet that stands past edge-on and lands the same side up is just as rigid. The spread of its layers
+      // about its middle follows the turn: it closes as the packet stands edge-on and reverses beyond, so their
+      // order along the packet's own normal never changes. Flat, at both ends, this is the height they always had.
+      const c = lerp(this.middle[k][2 * f], this.middle[k][2 * f + 1], zEase);
+      L[i] = 0; L[i + 1] = 0; L[i + 2] = c + dz * (frame.z[f] - c);
       return;
     }
     // Stacking along z still holds the layers apart until the paper turns past about 75°;
