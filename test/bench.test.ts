@@ -1,7 +1,22 @@
-import { describe, expect, it } from 'vitest';
-import { Folder } from '../src/index';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Folder, type Folded } from '../src/index';
 import { inspect } from '../src/check';
 import { check, where } from '../scripts/fold-bench';
+
+// The player keeps a packet rigid when it stands past upright and lands the same side up. The paint-fault tests
+// below need a fault of a known length, so while `zOnly.on` is set the player stacks such a packet along z, as it
+// did before, and past upright draws it inside out.
+const zOnly = vi.hoisted(() => ({ on: false }));
+vi.mock('../src/player', async (actual) => {
+  const mod = await actual<typeof import('../src/player')>();
+  class Player extends mod.Player {
+    constructor(m: Folded) {
+      super(m);
+      if (zOnly.on) (this as unknown as { tips: Uint8Array[] }).tips.forEach((t) => t.fill(0));
+    }
+  }
+  return { ...mod, Player };
+});
 
 /** A square folded in half, bottom up, then held: diagram steps 1 and 3, with 2 left out unless told otherwise. */
 const half = (o: { leftOut?: Record<number, string>; diagram?: number; top?: number } = {}) => () => {
@@ -65,9 +80,9 @@ describe('check', () => {
 /**
  * A square folded in half, then lifted by its crease to 100° and laid back down. The turn rises and falls
  * evenly over the part w of the step centred on c, so the packet stands past upright, more than 90°, from
- * c - w/20 to c + w/20. While it does, its two layers are painted inside out: the player stacks a packet that
- * leaves the table and lands the same side up along z, so past upright the layer that should be in front is
- * drawn behind. The model has a paint fault exactly that long, and nothing else the check finds.
+ * c - w/20 to c + w/20. With `zOnly.on`, its two layers are painted inside out while it does: the player stacks
+ * the packet along z, so past upright the layer that should be in front is drawn behind. The model then has a
+ * paint fault exactly that long, and nothing else the check finds.
  */
 const lifted = (c: number, w: number) => () => {
   const F = new Folder({ rx: -20 });
@@ -81,6 +96,9 @@ const lifted = (c: number, w: number) => () => {
 const orderLine = (text: string) => text.split('\n').find((l) => l.includes('ORDER  '));
 
 describe('check and a paint fault that lasts a moment', () => {
+  beforeEach(() => { zOnly.on = true; });
+  afterEach(() => { zOnly.on = false; });
+
   it('finds a 40 ms fault the package\'s four moments miss, says where it runs and how long, and fails it', () => {
     const make = lifted(0.4, 0.4);   // past upright from 38% to 42% of a 1 s step
     expect(inspect(make())).toEqual([]);
@@ -103,6 +121,13 @@ describe('check and a paint fault that lasts a moment', () => {
     const m = lifted(0.4, 0.4)();
     expect(inspect(m, [0.4], { steps: [1] }).map((i) => [i.kind, i.step])).toEqual([['order', 1]]);
     expect(inspect(m, [0.4], { steps: [0, 2] })).toEqual([]);
+  });
+
+  it('has no fault with the real player, which keeps the packet rigid past upright', () => {
+    zOnly.on = false;
+    const r = check(lifted(0.4, 0.4));
+    expect(r.ok).toBe(true);
+    expect(orderLine(r.text)).toBeUndefined();
   });
 });
 

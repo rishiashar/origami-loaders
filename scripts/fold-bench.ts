@@ -9,6 +9,22 @@ import { inspect, MOMENTS, type Issue } from '../src/check';
 
 export interface Report { ok: boolean; text: string }
 
+/** A step, as the gate and the log name it. */
+export interface StepName { step: number; label: string; diagram: number }
+/** What `check` finds, with what the log keeps of it. */
+export interface CheckReport extends Report {
+  /** The first step with a problem, or null when no step has one. */
+  first: StepName | null;
+  /** The problems, by step: each step's kinds (ORDER, TEAR ...). Step null holds the model's own (SHEET, DIAGRAM, LEFT OUT). */
+  problems: { step: number | null; label?: string; kinds: string[] }[];
+  /** The line naming the first failing step and the steps built on it, or null. */
+  gate: string | null;
+  /** The line that says what to look at after GO_BACK_AFTER runs in a row have failed at that step, or null. */
+  hint: string | null;
+}
+/** An earlier run of the same model, from the log: its first failing step, or `error` if the model did not build. */
+export interface EarlierRun { first?: { step: number; label: string } | null; error?: string }
+
 /** n moments through a step, evenly spaced, the last at 0.999 as a step's end is drawn. */
 const grid = (n: number) => Array.from({ length: n }, (_, i) => (i + 1 === n ? 0.999 : (i + 1) / n));
 /** Where `check` looks at paint order: every fortieth of every step. These include src/check.ts's four MOMENTS. */
@@ -25,6 +41,12 @@ const VIEW = 1.6;
 const LOOP_MIN = 8;
 const LOOP_MAX = 25;
 const LOOP_PER_STEP = 1.4;
+/**
+ * After this many runs in a row fail at the same step, `check` says what to look at before trying more numbers.
+ * Adapted from FoldingAgent's 2-attempt rule (https://arxiv.org/html/2609.00377): after two failed tries at one
+ * transition, stop changing numbers, since the cause is a wrong fold, a wrong state before it or a wrong assumption.
+ */
+const GO_BACK_AFTER = 5;
 const n3 = (v: number) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 const n2 = (v: number) => (Math.abs(v) < 5e-3 ? 0 : v).toFixed(2);
 const pt = (p: readonly number[]) => `(${n3(p[0])}, ${n3(p[1])})`;
@@ -244,8 +266,45 @@ function orderLine(m: Folded, player: Player, k: number): { problem: boolean; te
   return { problem, text: `ORDER  step ${k} "${m.steps[k].label}" ${where}${span}${frame}. At ${inside}%: ${explain(m, player, at)}` };
 }
 
-/** Everything `check` reports: the steps, the fold check, and the mistakes it does not catch. */
-export function check(make: () => Folded): Report {
+/** The first failing step, and the steps built on it (SKILL.md rule 9: a failing step never stays with later steps on top). */
+function gateLine(m: Folded, k: number): string {
+  const last = m.steps.length - 1;
+  const clean = k > 0 ? ` Clean up to step ${k - 1}.` : '';
+  const after = last > k
+    ? ` ${last > k + 1 ? `Steps ${k + 1} to ${last} are` : `Step ${k + 1} is`} built on it. Fix step ${k}${k > 0 ? `, or end the model at step ${k - 1},` : ''} before you fold more (SKILL.md rule 9).`
+    : ' No step comes after it yet: fix it before you add one (SKILL.md rule 9).';
+  return `First failing step: ${k} "${m.steps[k].label}".${clean}${after}`;
+}
+
+/**
+ * How many runs in a row, this one included, have failed at step `first`: the earlier runs, newest last, are
+ * counted back until one has another first failing step or none. A run in which the model did not build says
+ * nothing about any step and is passed over.
+ */
+function runsFailingAt(first: StepName, earlier: readonly EarlierRun[]): number {
+  let n = 1;
+  for (let i = earlier.length - 1; i >= 0; i--) {
+    const r = earlier[i];
+    if (r.error) continue;
+    if (r.first?.step !== first.step || r.first?.label !== first.label) break;
+    n++;
+  }
+  return n;
+}
+
+/** What to look at once GO_BACK_AFTER runs in a row have failed at one step. Null before that. */
+function goBack(first: StepName, n: number): string | null {
+  if (n < GO_BACK_AFTER) return null;
+  const k = first.step;
+  return `${n} runs in a row have failed at step ${k}. Before you try more numbers: ${k > 0 ? `is step ${k - 1} right? Is` : 'is'} step ${k} the fold the diagram names? Is a solved angle (vertex(), track(), a 'free' sign) on the wrong one of its two ways?`;
+}
+
+/**
+ * Everything `check` reports: the steps, the fold check, and the mistakes it does not catch. Then the first
+ * failing step and the steps built on it. `earlier` is this model's earlier runs from the log, oldest first:
+ * from them it says when GO_BACK_AFTER runs in a row have failed at the same step.
+ */
+export function check(make: () => Folded, o: { earlier?: readonly EarlierRun[] } = {}): CheckReport {
   const t0 = performance.now();
   const m = built(make);
   const ms = performance.now() - t0;
@@ -262,7 +321,9 @@ export function check(make: () => Folded): Report {
   const left = Object.entries(m.leftOut ?? {}).map(([n, why]) => ({ n: Number(n), why }));
   if (left.length) out.push('', 'Diagram steps left out on purpose:', ...left.map((l) => `       #${String(l.n).padEnd(3)} ${l.why}`));
 
-  const problems: string[] = [];
+  // Each problem with its kind, and its step when it is a step's motion that fails. SHEET, DIAGRAM and LEFT OUT
+  // are the model's own (step null): a step with the wrong diagram number still folds, so it is no failing step.
+  const problems: { step: number | null; kind: string; text: string }[] = [];
   const brief: string[] = [];   // paint faults shorter than a frame: notes
   const issues = inspect(m, ORDER_MOMENTS);
   const seen = new Set<string>();
@@ -273,24 +334,25 @@ export function check(make: () => Folded): Report {
     if (i.kind === 'order') {
       // Paint order: where the fault runs in the step, and whether it lasts a frame.
       const o = orderLine(m, player, i.step);
-      (o.problem ? problems : brief).push(o.text);
+      if (o.problem) problems.push({ step: i.step, kind: 'ORDER', text: o.text });
+      else brief.push(o.text);
     } else {
       // The other kinds: the first moment it shows.
-      problems.push(`${i.kind.toUpperCase()}  step ${i.step} "${i.label}" at ${Math.round(i.at * 100)}%: ${explain(m, player, i)}`);
+      problems.push({ step: i.step, kind: i.kind.toUpperCase(), text: `${i.kind.toUpperCase()}  step ${i.step} "${i.label}" at ${Math.round(i.at * 100)}%: ${explain(m, player, i)}` });
     }
   }
   m.steps.forEach((s, k) => {
     if (s.joints.length && !m.tracks.some((tr) => tr[k].chain.length)) {
-      problems.push(`IDLE  step ${k} "${s.label}": its fold moved no paper. The filter matched no face, the faces were not flat, or the line misses them.`);
+      problems.push({ step: k, kind: 'IDLE', text: `IDLE  step ${k} "${s.label}": its fold moved no paper. The filter matched no face, the faces were not flat, or the line misses them.` });
     }
   });
   for (const v of m.verts) {
-    if (Math.abs(v[0]) > 1 + 1e-6 || Math.abs(v[1]) > 1 + 1e-6) { problems.push(`SHEET  the sheet reaches ${pt(v)}: it must fit inside [-1, 1] by [-1, 1], where the paper texture is.`); break; }
+    if (Math.abs(v[0]) > 1 + 1e-6 || Math.abs(v[1]) > 1 + 1e-6) { problems.push({ step: null, kind: 'SHEET', text: `SHEET  the sheet reaches ${pt(v)}: it must fit inside [-1, 1] by [-1, 1], where the paper texture is.` }); break; }
   }
   const unset = m.steps.map((s, k) => ({ s, k })).filter(({ s }) => !(Number.isInteger(s.diagram) && s.diagram >= 1));
-  if (unset.length) problems.push(`DIAGRAM  ${unset.map(({ s, k }) => `step ${k} "${s.label}" (#${s.diagram})`).join(', ')}: a diagram number is the number of the diagram's step this step folds, 1 or more. Set ${unset.length > 1 ? 'each one' : 'it'} from the diagram.`);
+  if (unset.length) problems.push({ step: null, kind: 'DIAGRAM', text: `DIAGRAM  ${unset.map(({ s, k }) => `step ${k} "${s.label}" (#${s.diagram})`).join(', ')}: a diagram number is the number of the diagram's step this step folds, 1 or more. Set ${unset.length > 1 ? 'each one' : 'it'} from the diagram.` });
   const twice = left.filter((l) => m.steps.some((s) => s.diagram === l.n));
-  if (twice.length) problems.push(`LEFT OUT  ${twice.map((l) => `#${l.n}`).join(', ')} ${twice.length > 1 ? 'are' : 'is'} named in compile({ leftOut }) and also carried by a step (${twice.map((l) => m.steps.map((s, k) => (s.diagram === l.n ? k : -1)).filter((k) => k >= 0).join(', ')).join('; ')}). A diagram step is in the model or left out, not both.`);
+  if (twice.length) problems.push({ step: null, kind: 'LEFT OUT', text: `LEFT OUT  ${twice.map((l) => `#${l.n}`).join(', ')} ${twice.length > 1 ? 'are' : 'is'} named in compile({ leftOut }) and also carried by a step (${twice.map((l) => m.steps.map((s, k) => (s.diagram === l.n ? k : -1)).filter((k) => k >= 0).join(', ')).join('; ')}). A diagram step is in the model or left out, not both.` });
 
   const notes: string[] = [...brief];
   // Faces left standing off the table. fold() and split() skip them, so later folds pass them by.
@@ -343,10 +405,19 @@ export function check(make: () => Folded): Report {
   notes.push(`SIZE  finished, the model is ${w.toFixed(2)} wide and ${h.toFixed(2)} tall on screen, centred at (${cx.toFixed(2)}, ${cy.toFixed(2)}), in a frame 3.2 across. The larger of the two should be 1.8 to 2.4, and the centre near (0, 0).${fix}`);
 
   out.push('');
-  if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p));
+  if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p.text));
   else out.push('The fold check passes. At 40 moments in every step, no crease comes apart, no flap goes through the paper it lies on, and no layer is drawn over one nearer the eye for a frame or longer. No fold undoes itself. A fault shorter than a fortieth of its step can fall between the moments. It does not know what the model should look like: render it and compare with the diagram.');
+  const failing = problems.map((p) => p.step).filter((k): k is number => k !== null);
+  const k1 = failing.length ? Math.min(...failing) : -1;
+  const first = k1 >= 0 ? { step: k1, label: m.steps[k1].label, diagram: m.steps[k1].diagram } : null;
+  const gate = first && gateLine(m, first.step);
+  const hint = first && goBack(first, runsFailingAt(first, o.earlier ?? []));
+  if (gate) out.push('', gate);
+  if (hint) out.push(hint);
   out.push('', ...notes.map((p) => '  ' + p));
-  return { ok: problems.length === 0, text: out.join('\n') };
+  const steps = [...new Set(problems.map((p) => p.step))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
+  const byStep = steps.map((k) => ({ step: k, ...(k === null ? {} : { label: m.steps[k].label }), kinds: [...new Set(problems.filter((p) => p.step === k).map((p) => p.kind))] }));
+  return { ok: problems.length === 0, text: out.join('\n'), first, problems: byStep, gate, hint };
 }
 
 /** Every face at one moment: where it came from on the sheet, where it lies, which way it faces, how high it is stacked. */
