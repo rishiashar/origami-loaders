@@ -259,4 +259,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   tsc, vitest and every model and snippet check again myself (80 pass, the same one fails) and looked at the
   repaired butterfly beside its photo and at its step 8 strip. `evals/REPORT.md` rewritten with a plain-words
   summary at the top. Next: step 5's critic and roadmap (resume `wf_d174be02-599`), then round 3, then step 13.
+- 04:10 UTC. Step 5's critic and roadmap started: `wf_d174be02-599` resumed (no args). The four research
+  agents came from cache; only the critic and the roadmap run. Their prompts now say what step 11 built, and
+  the roadmap starts with a few plain-words lines for the owner.
 
