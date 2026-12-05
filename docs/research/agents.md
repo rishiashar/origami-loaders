@@ -4,6 +4,18 @@ Written 4 December 2026 on the branch `fold-skill`, after rounds 1 and 2 (`evals
 step 11 is changing `src/`, `scripts/` and `skills/`. Line numbers and names below are as they were at commit
 `9fd410a` and may have moved.
 
+**Critic's pass, 5 December, at commit `4567d09`** (step 11 finished and committed). Corrected in place, each
+checked against the code or a source I opened: THROUGH is sampled at 40 moments, not 4 (only ORDER uses
+four); the butterfly's ORDER fault spans 7.5% to 95% of diagram step 8, not 11% to 33%; five models that
+pass the check have ORDER faults between its four moments, and forty moments would catch four of them
+(sections 3 and 5); faces are convex (verified, section 2); p = 0.26 is one-sided (two-sided 0.46); the
+butterfly's step 8 failed not because the side flap was held still (the judge's reading: the flap cannot
+lift) but because `track()` took the other way of the vertex (`evals/repairs/butterfly/REPAIR.md`); the
+butterfly cannot be in round 3; FoldingAgent covers simple folds only; REPORT.md's item numbers and line
+numbers moved to `4567d09`. Done since, and not recommended again: the free-angle sign, `track()` landing
+flat, `vertex()`, `tabulate()`, local `insideReverse`, named face pairs in ORDER lines. Still not built: none
+of the three bench changes in section 5, no `by` on `Joint`.
+
 What it is for: deciding what the skill (`skills/fold/`), the bench (`scripts/fold.mjs`, `scripts/fold-bench.ts`)
 and the evaluation (`evals/`) should do next, from published work and from the sixteen runs already made.
 
@@ -19,8 +31,9 @@ checked from what I believe.
    feedback. What it lacks is a way to go back: a known-good step to return to, and a rule for when to.
 2. **Rounds 1 and 2 cannot tell whether the skill got better.** Two different sets of models, one run each,
    one judge each, the judge the same kind of model as the author, and no human score. The mean went from 7.7
-   to 8.2; a permutation test on the sixteen scores gives p = 0.26 for that difference, and a bootstrap 95%
-   interval of -0.65 to +1.58 points. The difference is as likely to come from which models were picked.
+   to 8.2; a one-sided permutation test on the sixteen scores gives p = 0.26 for that difference (two-sided,
+   p = 0.46), and a bootstrap 95% interval of -0.65 to +1.58 points. The difference is as likely to come from
+   which models were picked.
 3. **An automatic silhouette score works well enough to be a second opinion.** A prototype run on eleven
    finished models put the judges' "matches the photo" models at 0.94 to 0.96 overlap and ranked every
    finished model's own diagram first among eleven. The two models that stop before their shape scored 0.61 and
@@ -28,7 +41,8 @@ checked from what I believe.
    seal. A boundary distance catches it (0.58 against 0.10 for the seal).
 4. **The butterfly's author was told by the bench, 33 times, that step 8 failed, and folded on anyway.** Text
    in the skill said to stop. Nothing in the bench made it stop. The cheapest fix is a gate in the bench, not
-   more words in the skill.
+   more words in the skill. (Since round 2 the skill says it more strongly, rule 9 of `SKILL.md`; the bench
+   still does not enforce it.)
 5. **The three bench changes that most help an agent see its own mistakes:** make `check` show its faults as
    pictures with the time span they last; keep a ledger of the last clean step and stamp everything after it;
    and score each step's silhouette against the diagram's next picture automatically.
@@ -40,7 +54,11 @@ checked from what I believe.
 **FoldingAgent** (Moriya, Raab, Vinker, Dekel; arXiv 2609.00377, August 2026,
 https://arxiv.org/abs/2609.00377, full text read at https://arxiv.org/html/2609.00377). The closest work to
 this repo. A vision-language model watches a folding video and writes a program of parametric folds for a
-simulator, one keyframe transition at a time. What bears on us:
+simulator, one keyframe transition at a time. Its scope is narrower than ours (critic, checked in the same
+HTML): "Pureland Origami ... in which every fold is a flat fold along a single crease", with five primitives
+(`add_vertex`, `fold`, `unfold`, `rotate`, `flip`). It has no reverse fold, squash or any other compound fold,
+which are exactly the folds that cost this repo's authors most (the seal's 45 check runs, the butterfly's 33).
+Its findings on the loop transfer; its success rates say nothing about compound folds. What bears on us:
 
 - Tools: a simulator, a physical validity check, rendering of the current state, and a **separate critic**
   model that compares the render with the target photo and answers Match, Mismatch or Extreme Divergence,
@@ -59,8 +77,8 @@ simulator, one keyframe transition at a time. What bears on us:
   completed 100% of sequences against 85% without it.
 - **Few-shot examples hurt.** Three worked transitions in the prompt did worse than none (4 of 5 sequences
   completed against 5 of 5; their Table 3, five sequences only). They say fixed examples bias the model toward
-  the states they show. This skill leans on 51 snippets and ten examples; the cup result (below) is the same
-  effect from the other side.
+  the states they show. This skill leans on 54 snippets (`ls skills/fold/snippets` at `4567d09`) and ten
+  examples; the cup result (below) is the same effect from the other side.
 - The critic was right 88% of the time, and a wrong approval let an error run on for two keyframes. A judge
   agent is a noisy instrument.
 
@@ -164,7 +182,7 @@ repo stands:
 | An executable checker with specific, actionable errors | OrigamiSpace, Learn2Fold, Anthropic tools post | `check` exists. Its ORDER lines name face numbers and sheet points, which the butterfly's author could not map to paper |
 | A picture of the result beside the target, every step | FoldingAgent, CADCodeVerify, IterCAD | `render --beside`, and since step 11 `--beside --step N` |
 | A critic separate from the author | FoldingAgent (separate model), Zheng et al. | Only after the fact (the judge). Not in the author's loop |
-| Checkpoints, rollback, and a rule for when to go back | FoldingAgent ablation and 2-attempt rule | None. Rule 3 of SKILL.md says one step at a time; nothing marks a step as good or forces a return |
+| Checkpoints, rollback, and a rule for when to go back | FoldingAgent ablation and 2-attempt rule | None in the bench. Rule 3 of SKILL.md says one step at a time, and rule 9 (added after round 2) says a failing step ends the model; nothing marks a step as good or forces a return |
 | A budget and a stop | Anthropic agents post, FoldingAgent | None. The seal took 45 check runs, the butterfly 33 |
 
 Worked examples help less clearly. FoldingAgent found they hurt; the skill's walkthrough helped the cat face
@@ -198,7 +216,10 @@ Where it plugs in: a new export in `scripts/fold-bench.ts`, `silhouette(make, { 
    foreshortens the model vertically by about cos(rx), 0.74 to 0.97 for the finished models' rx of -14 to
    -42. Diagrams are drawn face on.
 3. `layoutFrame(m, frame)` gives `scr`, one screen polygon per face (`src/scene.ts`, already used by
-   `screenBox`). Faces are convex: the sheet is convex and every cut is a straight line.
+   `screenBox`). Faces are convex whenever the sheet is: every face starts as the one sheet polygon, and every
+   cut, including `insideReverse`'s soft lines and its `local` cuts, goes through `StepBuilder.split`, which
+   cuts with `splitConvex` along a straight line (`src/fold.ts` line 346). The `Folder` constructor does not
+   check that the sheet it is given is convex (line 221).
 4. Rasterise the union of all face polygons into a `size` by `size` bitmap (256 is enough): a pixel is in if
    its centre is inside any polygon. No browser, no PNG decoder.
 
@@ -281,7 +302,8 @@ Seen in the prototype:
 3. **Thin parts.** Heads, beaks, tails and legs are a small share of the area. Overlap barely moves when they
    are missing or wrong. The boundary distance is the guard.
 4. **Engine limits show up as differences.** The kimono's boundary distance is 0.43 because the drawing leaves
-   a slit between the lapels and the model closes it: exactly the report's limit 5 (paper thickness). A
+   a slit between the lapels and the model closes it: exactly the report's limit 4 (paper thickness; it was
+   item 5 before the report was renumbered after round 2). A
    closing of a few pixels on both silhouettes before comparing hides slits that narrow; the model's
    `leftOut` and the known limits must be read with the score, not after it.
 5. **Background close to the paper.** The white side of the paper against a pale background. Solved by taking
@@ -308,9 +330,13 @@ Expected, not tested:
 The bench already does half of this: `render --beside` prints diagram steps not in the model and those left
 out on purpose (`compile({ leftOut })`, step 11's work). What is missing is the fold type.
 
-- In `src/fold.ts`, `Joint` has no record of which call made it. Add `by?: 'fold' | 'hinge' | 'rot' |
-  'insideReverse' | 'pull' | 'tuck' | 'move'`, set in each `StepBuilder` method (`fold` at line 639, `tuck`
-  653, `insideReverse` 575, `pull` 499, `rot` 378, `hinge` 396). `check` then prints the calls per step.
+- In `src/fold.ts`, `Joint` has no record of which call made it (still true at `4567d09`, lines 27 to 42).
+  Add `by?: 'fold' | 'hinge' | 'rot' | 'insideReverse' | 'pull' | 'tuck' | 'move'`, set in each `StepBuilder`
+  method (at `4567d09`: `fold` at line 782, `tuck` 796, `insideReverse` 604, `pull` 515, `rot` 386, `hinge`
+  412). `check` then prints the calls per step. One gap: `vertex()` (`src/models/kinematics.ts`), the way a
+  squash is now written, is not a `StepBuilder` method. It returns angles that the author passes to `s.rot`,
+  so every squash would read `by: 'rot'`, the same as a hand-tuned fake. Either let `s.rot` take a tag, or
+  have `vertex().drive()` mark the functions it returns so `rot` can record them.
 - From `steps.json`, classify each diagram step's words by the verb table in SKILL.md Phase 2 ("fold and
   unfold", "inside reverse", "squash", "turn over", and so on).
 - Report a mismatch table: diagram step, its verb, the model's calls. "Inside reverse fold" built with only
@@ -360,17 +386,39 @@ prompts (they are in the round transcripts).
 - **End states that look right.** A fake that ends in the right place passes `beside.png`. The judges looked
   for fakes by reading for `swing`, `move` and `reverse()`. A fake written with `s.rot` and a hand-picked angle
   is not one of those words.
-- **The check's sampling.** `src/check.ts` tests ORDER and THROUGH at four moments per step (`MOMENTS =
-  [0.25, 0.5, 0.75, 0.999]`) and TEAR at forty. The butterfly's fault lasted from about 11% to 33% of step 8
-  and was caught because 25% fell inside it. A fault from 30% to 45% would pass, and the judge, who runs the
-  same check, would be told it passes.
+- **The check's sampling.** `src/check.ts` tests ORDER at four moments per step (`MOMENTS = [0.25, 0.5,
+  0.75, 0.999]`, line 47) and TEAR and THROUGH at forty (`TEAR_MOMENTS`, line 54; the THROUGH loop at line
+  223 runs over it). An earlier draft of this file said THROUGH was sampled at four; that was
+  wrong. Sampled at 200 moments, the butterfly's ORDER fault runs from 7.5% to 95.4% of model step 20
+  (diagram 8), and the default check reports it at 25, 50 and 75%. The "11% to 33%" was the author's own
+  account, not a measurement. The gap is real, and five models that pass the check use it. At 200 moments
+  (scratch script, `inspect(m, moments)` at `4567d09`), these ORDER faults appear and the default check misses
+  every one:
+  - crane, step 29 "Fly" (diagram 14): 30 of 200 moments between 26% and 86%, in short runs that miss 50% and
+    75%;
+  - plane, step 7 "Open the wings": 78.4% to 80.4%, 12 overlaps at once;
+  - frog, step 10 (diagram 13): 12 of 200 moments between 17% and 60%;
+  - frog, step 11 "Squash the bottom flaps out" (diagram 17): a packet painted inside out from 39% to 49%,
+    about 150 ms of a 1.5 s step;
+  - round 1's samurai helmet, step 7: 81.4% to 83.9%;
+  - round 2's kimono, step 10: one moment, at 34%.
+
+  A judge who runs the same check is told all five pass. Whether each one shows on screen is not checked:
+  I rendered only frog step 11, and the frame was not clear enough to say. `SKILL.md` rule 4 tells authors
+  the check "proves ... no layer is drawn over a nearer one". It samples four moments, so it proves that only
+  at those four.
 - **The author's report.** The judge reads it before scoring. Even told to distrust it, the report sets what
   the judge looks at. The butterfly's judge found three overclaims; nobody knows how many it missed.
 - **Same model family.** Author and judge share blind spots. The parrot's spread was found by the judge, but a
   defect both find natural would be missed by both.
 - **"The engine cannot do it."** The judge decides whether a step left out is the engine's limit or the
-  author's. For the butterfly it disagreed with the author; REPORT.md says this is "not settled". A judge with
-  no way to try the fold itself is guessing.
+  author's. For the butterfly it disagreed with the author, and REPORT.md called it "not settled". The repair
+  (`evals/repairs/butterfly/REPAIR.md`) settled it: both steps fold, so the author was wrong. But the judge's
+  reason for step 8 was wrong too. The judge said the side flap could "lift a little" and that the author's
+  proof held only because the flap was held fixed (`judge.json`, the step 8 note); the repair shows the flap
+  cannot lift (that tears a precrease or goes through the roof) and does not need to. The author's motion
+  took the wrong one of the vertex's two ways out of the flat state. A judge with no way to try the fold itself is guessing,
+  and here it guessed the right verdict for the wrong reason.
 
 ### What seven and nine models cannot tell us
 
@@ -393,7 +441,15 @@ prompts (they are in the round transcripts).
    the other runs.
 4. **Truly unseen models**, from `docs/research/corpus.md` "Twelve test models, ready today", easiest to
    hardest, with at least four of over fifteen steps (candy box, flapping bird, crow, traditional frog, lily).
-   The butterfly again, but its author must not see `evals/round2/butterfly/` or the repair.
+   Not the butterfly. An earlier draft said "the butterfly again, unseen", but since step 11 the skill itself
+   teaches its steps 7, 8 and 15 (`skills/fold/reference/folds.md` lines 372 and 666 to 692, `engine.md` 553,
+   `lessons.md` 121), so no author can fold it unseen. `evals/PLAN.md` step 12 says the same. Its credit is
+   also in doubt: origami.me's licensing page (https://origami.me/licensing/, fetched 5 December) says "our
+   butterfly" is a variation of Akira Yoshizawa's, and `diagrams.md` line 41 repeats it, while the butterfly
+   page itself (https://origami.me/butterfly/) and the round 2 header both say "Traditional design". Which of
+   the site's butterflies the licensing page means, I could not tell. The lily (corpus.md's twelfth) is
+   still unseen: `SKILL.md` line 201 and `bench.md` line 64 use "lily" only as an example file name, with no
+   steps.
 5. **Balance.** Include models the engine cannot finish (corpus.md lists them by missing fold: cut, outside
    reverse, inflate). The right answer there is an honest stop, and the evaluation should score a stop as
    correct, as GamiBench does with impossible patterns. Otherwise the skill is only tested in one direction.
@@ -428,29 +484,39 @@ What would have caught it, cheapest first:
    later frame "built on failing step 20", every render after step 8 would have shown it. Poka-yoke, in
    the words of Anthropic's agents post.
 2. **A rule for when to go back.** FoldingAgent's: after two failed attempts at one transition, stop tuning;
-   the step before is wrong, or the fold is misnamed, or an assumption is. Here the assumption was that side
-   flap A stays still (the judge's finding), and the step before was done as one overlapping collapse. The
-   author's own friction entry says as much: "A squash done after its neighbours are already folded flat ...
-   may have no rigid motion." REPORT.md's round 2 list already has "collapses whose neighbours must lift" for
-   the skill's text; the rule above is the general form.
+   the step before is wrong, or the fold is misnamed, or an assumption is. An earlier draft of this item
+   followed the judge: the wrong assumption was that side flap A stays still. The repair shows the opposite.
+   The flap must stay still (lifting it tears or goes through the roof), step 7 was left as the author wrote
+   it, and the wrong assumption was that `track()` from the flat start follows the way paper goes. It followed
+   the other of the vertex's two ways, the one through the corner flaps. The 2-attempt rule still applies: the
+   assumption to question was the solver's branch, which the author never doubted. The skill now teaches this
+   (`folds.md` lines 688 to 692, `lessons.md` line 121).
 3. **A budget with a stop.** About 40 minutes went into proving step 8 impossible and 30 into step 15. A
    budget of, say, five failed checks on one step before writing down what was tried and asking (or rolling
    back two steps) would have turned a long search into a report while there was still time.
 4. **Seeing the fault.** The ORDER line named "face 45 drawn over nearer face 27" with sheet coordinates. The
    author called it a possible false positive between two faces of one rigid part. A picture of that moment
-   with the two faces outlined, and the span of the fault ("11% to 33%"), would have settled it in one look.
+   with the two faces outlined, and the span of the fault (7.5% to 95% of the step, measured at 200 moments;
+   the author's "11% to 33%" was a guess), would have settled it in one look. Since step 11 `check` names up
+   to three face pairs with their sheet regions (`bench.md` line 214); it still shows no picture and no span.
 5. **For step 15, seeing a selection.** The author could not find the layers to fold. Step 11 added `where`
    (a sheet point to its place in the model). The reverse is missing: draw the faces a `where` filter selects,
    highlighted on the model at that step. That turns "which layers?" into one picture.
 6. **A free-angle branch hint.** The author's engine friction: the free-angle solver picks a branch by chance
-   at a flat start, and `track()` stops short of 180 at a double root. Both are in REPORT.md's round 2 list
-   (a direction hint for free flaps; tracked folds that end flat). Without them, an author can conclude a
-   motion does not exist when the solver only took the wrong branch.
+   at a flat start, and `track()` stops short of 180 at a double root. Both are now built (REPORT.md, "What
+   was built after round 2"): `s.rot(..., 'free', sign)` takes a direction, `track()` lands flat, and
+   `vertex()` in `src/models/kinematics.ts` solves a degree-4 vertex in closed form and lets the author pick
+   the way ('ahead' or 'behind'). The repair's step 8 is one `vertex()` call. Without them, an author can
+   conclude a motion does not exist when the solver only took the wrong branch, which is what happened here.
 
 ## 5. Three bench changes that would most help an agent see its own mistakes
 
 Chosen for this repo as it is after step 11's bench commit (`6271d09`: one-step beside, measure, zoom, where,
-videos, left-out steps). None of them is in it.
+videos, left-out steps). Re-checked at `4567d09`, after everything REPORT.md lists under "What was built after
+round 2" (named face pairs in ORDER lines, `vertex()`, `tabulate()`, `track()` landing flat, the `'free'`
+sign, `insideReverse` with `local: true`, the repaired butterfly): none of the three below is in it.
+`scripts/fold-bench.ts` calls `inspect` with the default moments, keeps no log between runs, and computes no
+silhouette.
 
 ### 1. `check` shows each fault as a picture, with its span
 
@@ -459,9 +525,15 @@ sampled moments, with face numbers.
 
 Change:
 
-- Sample ORDER and THROUGH at about 20 moments per step in the bench (pass a denser `moments` to
-  `inspect(m, moments)` in `src/check.ts`, which already takes it). Keep the package's default as it is for
-  speed. Report the span: "ORDER from 11% to 33% of step 20".
+- Sample ORDER at about 40 moments per step in the bench (pass a denser `moments` to `inspect(m, moments)` in
+  `src/check.ts`, which already takes it). THROUGH already runs at forty. Keep the package's default as it is
+  for speed. Report the span: "ORDER from 7% to 95% of step 20". The faults in section 3's list are short.
+  The longest unbroken runs: frog step 11, 10% of its step; crane step 29, 6.5%; frog step 10, 5%; the round 1
+  helmet, 2.5%; the plane, 2%; the kimono, one moment in 200. Measured with `inspect(m, moments)`: twenty
+  evenly spaced moments catch the crane, the plane (by luck: one sample lands inside its 2%) and both frog
+  steps; forty also catch the helmet; neither catches the kimono.
+  Cost, measured on this container at `4567d09`: forty moments take about six times the default (crane 0.31 s
+  to 1.96 s, frog 75 ms to 505 ms, seal 75 ms to 470 ms). That is cheap next to a render.
 - With `--show <dir>`, write `fault-<step>-<pct>.png` for each fault: the frame at the worst moment, the two
   faces (or the crease, for TEAR) outlined in two colours, everything else pale. The polygons are `scr` from
   `layoutFrame`; draw them as an SVG overlay in the same Playwright page `render` uses.
@@ -469,7 +541,8 @@ Change:
   authors to write one), so the line reads "the left corner flap drawn over the bottom strip".
 
 Why first: the butterfly's author doubted the check because it could not see what the check meant. A fault the
-author can see is a fault it will fix.
+author can see is a fault it will fix. And forty moments alone would fail four of the five models in
+section 3 that pass today: the crane, the plane and the frog in `src/models/`, and round 1's helmet.
 
 ### 2. A ledger: the last clean step, and every step after it marked
 
@@ -517,21 +590,37 @@ fault in `src/check.ts` (section 2); fold types per step in `check`'s list (sect
   prototype agrees with them on the order (yes above close above not reached) and disagrees on one point: the
   penguin's "no" and the seal's "close" have the same overlap, and only the boundary distance separates them.
   The round 1 against round 2 comparison cannot carry the weight "the fixes worked"; section 3 says why and
-  what would.
+  what would. The "check passes" behind each accepted row means "passes at four moments". One accepted
+  model, round 2's kimono (judge 9, "matches the photo"), has an ORDER fault between them, at 34% of step
+  10. So do round 1's helmet (rejected for its faked tuck), and three of the ten built-in models the skill
+  offers as examples: the crane, the plane and the frog (section 3). The butterfly's row says paper passes
+  through paper "for the first third of the fold". That is the judge's estimate. Its ORDER fault runs from
+  7.5% to 95% of the step. How long the crossing itself lasts was not measured: `maths.md`'s prototype gives
+  only its start, 17%.
 - **"Check and render runs per diagram step"** (1.4 and 1.9, 1.6 and 1.4) are self-reported. The ledger
   (bench change 2) would make them measured.
-- **"What the engine cannot do."** Items 3 (opening into 3D) and 5 (thickness) show up in the automatic score
-  as differences the author could not fix; the score must be read with them. Item 4 (a reverse fold that
-  spreads) is the kind of fault the end-state judging misses, and the parrot shows a model can be scored 8.5
-  and "matches" with it. Item 7 (one motion over two diagram steps) would show in the step accounting as a
-  diagram step with no model step of its own.
-- **"What round 2 asked for."** Item 1's "clearer notes from `check`" is bench change 1; make it pictures and
-  spans, not only words. Item 2's "direction hint for free flaps" and "tracked folds that end flat" are the
-  butterfly's real blockers (section 4, item 6). Item 3, the butterfly retried with the judge's verdict, makes
-  the butterfly a seen model for anyone who can read `evals/repairs/`. Item 4's "never leave a failing step in a
-  model" belongs in the bench as a gate (bench change 2) as well as in the text. Item 5's "a pass that tries
-  to break everything" should include feeding the check a fault that falls between its sampled moments.
-- **"Not done": a third round.** Section 3 lists what it should change.
+- **"What the engine cannot do."** (Numbered as at `4567d09`: the report dropped the local reverse fold, now
+  fixed, and renumbered the rest; this section first used the old numbers.) Items 3 (opening into 3D) and 4
+  (thickness) show up in the automatic score as differences the author could not fix; the score must be read
+  with them. The old item 4, a reverse fold that spreads, is now fixed by `insideReverse(..., { local: true
+  })`, but the parrot in `evals/round2/` keeps its old code, and it shows a model can be scored 8.5 and
+  "matches" with such a fault: end-state judging misses it. Item 6 (one motion over two diagram steps) would
+  show in the step accounting as a diagram step with no model step of its own.
+- **"What was built after round 2"** (called "What round 2 asked for" when this file was first written). Done,
+  and not recommended again here: named face pairs in ORDER lines (item 1), `vertex()` and `tabulate()` (item
+  2), `track()` landing flat, `angleAbout` through half a turn and the `'free'` sign (item 3), local
+  `insideReverse` (item 4), the repaired butterfly (item 5), and the skill's rule that a failing step is never
+  left under later steps (item 6). Still not done, and still this file's three bench changes: the check's
+  notes are words, not pictures and spans (change 1); the "never leave a failing step" rule is in the text
+  only, and the bench does not stop an author who breaks it (change 2); no silhouette (change 3). The last
+  check's "pass that tries to break everything" did not feed the check a fault between its sampled moments.
+  Section 3 found five models where that has already happened.
+- **"Not done".** It says a new check found one real layering fault in the built-in frog. That is the
+  taco-tortilla fault in `maths.md`, a different fault from the two ORDER faults the frog hides between
+  moments (steps 10 and 11, section 3). It also says the butterfly cannot be in a third round; this file's
+  round 3 list now agrees (section 3, item 4).
+- **"Round 1 against round 2"** (line 96). p = 0.26 is a one-sided permutation p-value (two-sided: 0.46).
+  The report quotes it without the side.
 
 ## 7. Verified and believed
 
@@ -548,10 +637,17 @@ Verified:
   seven numbers for a whole shape, which I believe are as blind to thin parts as overlap is.
   SciPy's `directed_hausdorff` (https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.directed_hausdorff.html)
   is the textbook form of the boundary distance used above.
-- From this repository: `MOMENTS = [0.25, 0.5, 0.75, 0.999]` and forty tear moments in `src/check.ts`; one
-  problem line per step and kind in `check()` of `scripts/fold-bench.ts`; no record of the calling method on
-  `Joint` in `src/fold.ts`; the judge and author fields quoted, from `evals/round*/*/judge.json` and
-  `author.json`.
+- From this repository: `MOMENTS = [0.25, 0.5, 0.75, 0.999]` for ORDER and forty moments for TEAR and
+  THROUGH in `src/check.ts`; one problem line per step and kind in `check()` of `scripts/fold-bench.ts`; no
+  record of the calling method on `Joint` in `src/fold.ts`; the judge and author fields quoted, from
+  `evals/round*/*/judge.json` and `author.json`.
+- Critic's pass, 5 December, at `4567d09`, by running `inspect(m, moments)` from `src/check.ts` on every
+  model in `src/models/`, `evals/round1/`, `evals/round2/` and the butterfly repair (scratch scripts in
+  `/tmp/fold-work/research-critic/now/`, not in the repository): the butterfly's ORDER span (7.5% to 95.4%
+  at 200 moments); the five passing models with ORDER faults between the default moments, and which of them
+  20 and 40 moments catch; the timings. That faces are convex, from `StepBuilder.split` and `splitConvex` in
+  `src/fold.ts`. The repair's findings, from `evals/repairs/butterfly/REPAIR.md`. The licensing page's
+  butterfly sentence, fetched once with curl from https://origami.me/licensing/.
 - The prototype's numbers in section 2, run on the judges' pictures in `/tmp/fold-work/round*-judge-*/`. The
   statistics in section 3, from the sixteen `score` fields.
 
@@ -559,11 +655,10 @@ Believed, not checked:
 
 - That the silhouette from geometry (section 2) will score as well as or better than the PNG prototype. I did
   not build it.
-- That faces in the engine are always convex. I reasoned it from straight cuts of a convex sheet; `s.split`
-  and `insideReverse`'s soft lines could break it.
 - That the thresholds (0.8 useful, about 0.92 for "matches") hold beyond these eleven models.
-- That a mid-step fault could slip between the check's sampled moments in a real model. I showed the gap
-  exists, not that any model has used it.
+- That the five hidden ORDER faults show on screen. A paint-order fault on overlapping faces usually does, but
+  I rendered only frog step 11, and its frame did not settle it. (Two items that were here are now verified
+  and moved up: convex faces, and a mid-step fault slipping between the sampled moments.)
 - The cos(rx) foreshortening figure is the flat-model approximation; the camera's perspective adds a little.
 
 Could not verify:
@@ -574,4 +669,5 @@ Could not verify:
   al. and Zheng et al.: abstracts only, as marked.
 - OpenCV's documentation page answered 403; I read its source instead.
 - I did not fetch origami.me tonight. Every diagram picture I looked at was already on disk from the judges'
-  runs, and none is copied into the repository.
+  runs, and none is copied into the repository. (The critic fetched two pages on 5 December, the licensing
+  page and the butterfly page, more than eight seconds apart; no bot check; nothing from them is copied here.)

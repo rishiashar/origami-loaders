@@ -8,6 +8,29 @@ Each section says what I read, and where. "Verified" means I opened the primary 
 licence file, source code) and saw it myself. "Believed" means it is my reading or inference and I did
 not confirm it. A list of what I could not open is at the end.
 
+**Critic's pass, 5 December, at commit `4567d09`.**
+
+Re-verified on 5 December:
+- the FOLD spec v1.2 text, including the `C` cut edge;
+- that Rabbit Ear 0.9.42 is still the latest on npm (registry metadata, published 15 November 2026);
+- that its `reverseFold.js` and `squashFold.js` still say "DO NOT USE";
+- that arXiv 2609.14912 exists.
+
+Corrected in place:
+- line numbers in `src/fold.ts`;
+- `Folded` has a new field, `leftOut`;
+- the engine now has `vertex()`, a closed form for four creases about one point, which belongs in "What
+  nobody else does";
+- the limits list now includes cut and crimp;
+- FOLD's `C` edge is the export for the cut that `corpus.md` ranks as the missing fold that blocks most
+  models.
+
+Added: two agent systems from `agents.md`, FoldingAgent and OrigamiBench, which write fold sequences over
+FOLD states.
+
+None of this file's recommendations is built at `4567d09`. There is no `toFOLD`, no `src/fold-format.ts`,
+no `fold` bench command, no `check --cp`, and no `s.foldCrease` (searched `src/`, `scripts/` and `skills/`).
+
 ## The short answer
 
 - **Export FOLD. Do not import it as the main way to write a model.** FOLD is the one format every
@@ -20,7 +43,9 @@ not confirm it. A list of what I could not open is at the end.
   Origami Simulation, Origami Editor 3D, Eos). Several tools collapse a whole crease pattern at once
   (Origami Simulator, Freeform Origami). I found none that plays compound folds (reverse fold, pull,
   squash) as continuous rigid motion with every crease checked shut at every moment. Eos, the closest
-  academic system, models a squash fold by cutting the crease, folding, and gluing it back.
+  academic system, models a squash fold by cutting the crease, folding, and gluing it back. (Critic: two
+  agent systems found since, FoldingAgent and OrigamiBench, also write fold sequences, but as flat states
+  in FOLD, not as motion; see "Tools that animate a step-by-step sequence".)
 
 ## FOLD (edemaine/fold)
 
@@ -273,13 +298,29 @@ software release that I found.
 **A Lean formalisation (2026).** https://arxiv.org/abs/2609.14912 (abstract only): Huzita operations as
 Lean 4 theorems, with a "Crease Pattern Inspector" for visualisation. Not a folding animator. Ignore.
 
+**Agent systems over FOLD (added in the critic's pass; both read in full for `agents.md`, the FOLD passages
+re-checked on 5 December).**
+- **FoldingAgent** (https://arxiv.org/abs/2609.00377). A vision-language model watches a folding video and
+  writes a program of parametric folds. Its section 4.1 stores each folded state as standard FOLD vertices,
+  edges (labelled boundary, flat, mountain, valley) and faces, plus two extensions of its own: which side of
+  each face is up, and an explicit bottom-to-top list of layers instead of FOLD's `faceOrders`. Its folds are
+  Pureland: simple mountain and valley folds along straight creases, with unfold, rotate and flip. States
+  only, no motion between them.
+- **OrigamiBench** (https://arxiv.org/abs/2603.13856). A small language of folds (`fold`, `combine`,
+  `turn`, and library folds) that compiles "into FOLD graphs for foldability checking and rendering". Its
+  library names crimps and outside reverse folds, which this engine cannot fold. States only.
+
+Both confirm FOLD as the format such systems share, and neither has motion or a per-moment check. They are
+the nearest consumers of a `toFOLD` export. I did not check the licence of either one's code.
+
 ## Should the engine import or export FOLD?
 
 **Export: yes.** Import: only crease patterns, and only as a check (next section).
 
 ### What maps to what
 
-Our compiled model is `Folded` in src/fold.ts (lines 75 to 91). Mapping, field by field:
+Our compiled model is `Folded` in src/fold.ts (lines 75 to 91 when written; lines 86 to 104 at `4567d09`).
+Mapping, field by field:
 
 | `Folded` | FOLD | Notes |
 |---|---|---|
@@ -294,6 +335,8 @@ Our compiled model is `Folded` in src/fold.ts (lines 75 to 91). Mapping, field b
 | `steps[k].label`, `.diagram` | `frame_title`, `ol:diagram` | Custom fields need a colon. |
 | `steps[k].pose`, `Folded.pose` | `ol:pose` | View only. FOLD has no camera. |
 | `colourDown` | `ol:colourDown` | Which side is coloured. |
+| `leftOut` (added since; diagram steps left out on purpose, with reasons) | `ol:leftOut` | No FOLD field. Critic's addition. |
+| a cut, once the engine has one | `edges_assignment` `C` | FOLD 1.2: "cut/slit edge (should be treated as multiple `B` edges)". The cut is the missing fold that blocks most catalogue models (`corpus.md`). FOLD can already carry it. A cut that stops inside the paper is a `C` edge for the cut part and an ordinary edge for the rest of the same line. |
 | `steps[k].joints`, `table`, `restack`, eases | none | Motion. Only as sampled frames, or as a custom blob that only we read. |
 
 Fold angle for an interior edge at the end of step k: take the two faces' end transforms, compare their
@@ -306,7 +349,8 @@ when the transforms are applied without layer heights. With the `z` from `Player
 vertex differs by up to 0.047 (the frog), because each face carries its own layer offset. So FOLD
 `vertices_coords` must be the zero-thickness positions, and the layer order goes into `faceOrders`: for
 each pair of faces that overlap at the end of step k (the same `clipConvex` test `StepBuilder.finish()`
-already runs, src/fold.ts lines 715 to 730), write `[f, g, s]` with `s = +1` if f is on the side of g's
+already runs, src/fold.ts lines 715 to 730 when written; at `4567d09` `finish()` is lines 919 to 1026 and the
+`clipConvex` test is at line 969), write `[f, g, s]` with `s = +1` if f is on the side of g's
 front normal. In our terms: if g's end transform has `T[10] > 0` (front up) then `s = sign(level_f -
 level_g)`, else the opposite.
 
@@ -366,7 +410,15 @@ Verified by reading each tool's own description or source, as cited above:
    reverse fold; the spine kept in the plane for the pull), and `pin` plus the Gauss-Newton solver
    (`StepBuilder.solve`) handles squash and petal folds. Eos cuts and glues for the same folds. Rabbit Ear's
    reverse and squash folds are stubs. Origami Editor 3D, from its source, has single-plane reflections and
-   rotations.
+   rotations. (Critic, at `4567d09`. Since then:
+   - `vertex(V, creases)` in `src/models/kinematics.ts` gives the exact motion of any four creases about one
+     point (Akitaya et al.'s Theorem 6, https://arxiv.org/abs/1812.01160), either of its two ways. The skill
+     now teaches squashes with it (`folds.md`); petal folds still use `pin` and the solver.
+   - `insideReverse(..., { local: true })` turns its soft line toward the crease so that only the point's
+     own paper lifts.
+   - `s.rot(..., 'free', { sign })` chooses which way a solved flap starts.
+
+   I found no other tool with a closed form for the four-crease vertex used as a folding step.)
 2. **A tear check at every moment.** src/check.ts samples 40 moments per step and fails if any two faces
    that share a crease drift more than 2e-3 apart. The other sequence tools check flat states, if anything.
 3. **Layer order carried through motion.** Per-face layer heights (`Track.z0`, `z1`) blend during a step,
@@ -380,6 +432,10 @@ Verified by reading each tool's own description or source, as cited above:
 The honest limits (lessons.md, "What the engine cannot do yet"): no outside reverse fold from a straight
 point, no sinks, no curved paper, every step must end flat. A sink is exactly the kind of fold that cut and
 glue (Eos) handles easily and continuous rigid motion does not, so it is the open problem to watch.
+(Critic, at `4567d09`: two more belong on this list. `lessons.md` now lists a cut first. `SKILL.md` rule 8
+also lists crimps. A crimp is two reverse folds, one of them outside, so it waits on the outside reverse
+fold (`maths.md`, section 4). OrigamiBench's language has both crimp and outside reverse as library folds,
+as flat states only.)
 
 ## Summary table
 
@@ -397,6 +453,8 @@ glue (Eos) handles easily and continuous rigid motion does not, so it is the ope
 | Origami Simulation (Lang) | Not stated | Sequence of simple folds, animated | Yes, simple folds | Prior art |
 | Origami Editor 3D | GPLv3 | Sequence of reflect/rotate folds, GIF and PDF | Yes, single-plane folds | Closest prior art |
 | Eos (Ida) | Not stated | Mathematica; HJ folds, cut-and-glue for classical folds | No (flat to flat) | Prior art; contrast |
+| FoldingAgent (critic) | Not checked | Agent writes Pureland fold programs from video; FOLD states | No (states) | Possible consumer of our FOLD export |
+| OrigamiBench (critic) | Not checked | Fold language compiled to FOLD; benchmark | No (states) | Possible consumer of our FOLD export |
 
 ## What I could not verify
 
@@ -414,3 +472,6 @@ glue (Eos) handles easily and continuous rigid motion does not, so it is the ope
 - Tachi's Rigid Origami Simulator: I read only its one-line description.
 - The `toFOLD` mapping is checked only for shared vertex positions (the scratch test above). I did not
   write a file and load it in ORIPA, Origami Simulator or Flat-Folder.
+- Critic's pass: I did not re-run the shared-vertex test at `4567d09`, re-read ORIPA, Oriedita,
+  Flat-Folder, TreeMaker, Tachi's page or ReferenceFinder, or check the licences of FoldingAgent's and
+  OrigamiBench's code.

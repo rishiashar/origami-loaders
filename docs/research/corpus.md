@@ -3,6 +3,21 @@
 Written 4 December 2026 on the branch `fold-skill`, after rounds 1 and 2 (`evals/REPORT.md`). The same data, one
 object per model, is in `docs/research/corpus.json`.
 
+**Critic's pass, 5 December, at commit `4567d09`.** Checked against the repository, against REPORT.md as it
+now stands, and against two origami.me pages fetched once each (licensing and butterfly), more than eight
+seconds apart, with no bot check. Corrected in place:
+- `Folder.split` is `StepBuilder.split`.
+- The butterfly row: step 15 is a plain fold, and only its spread into 3D may be left out. The "not
+  settled" note is settled by the repair.
+- The butterfly's credit is in doubt.
+- REPORT.md's limits list now has seven items, not eight. The local reverse fold left it as fixed, and the
+  item numbers below are updated.
+- Squashes now have `vertex()`.
+- The catalogue's words have no "crimp" or "sink", though `SKILL.md` rule 8 names both as things the engine
+  cannot do.
+
+`docs/research/corpus.json` is not corrected. Its butterfly note still says "not settled".
+
 What it is for: picking unseen test models for the skill, and choosing which missing folds to build next. It
 lists 65 traditional models. None is one of the ten in `src/models/`. Sixteen of them have already been used
 (rounds 1 and 2, the skill's walkthrough, a snippet) and are marked; they can never be unseen tests again.
@@ -16,7 +31,10 @@ lists 65 traditional models. None is one of the ten in `src/models/`. Sixteen of
   say "Unknown", and 26 have no field (round-up articles, how to cut a pentagon, and the like).
 - **"Unknown" is not "Traditional".** Two "Unknown" pages are kept and marked: the 12-step heart (the brief
   names it as fine) and the Santa hat. Neither is used in the twelve tests below. The "Yoshizawa butterfly" is
-  left out because its name credits a designer. The Christmas star had no steps on its page.
+  left out because its name credits a designer. The Christmas star had no steps on its page. (Critic: the
+  site's licensing page, https://origami.me/licensing/, says "our butterfly" is a variation of Akira
+  Yoshizawa's Butterfly. If that means the butterfly page used in round 2, which says "Traditional design",
+  then that model is a variation of a designer's model too. I could not tell which page it means.)
 - **Not the ten built here.** Read from the header comments in `src/models/`. Left out as the same model:
   origami.me's crane (the built crane follows the classic diagram of the same model), swan, whale and jumping
   frog (each header says it follows origami.me). Kept as different models with the same subject: the classic
@@ -51,8 +69,23 @@ lists 65 traditional models. None is one of the ten in `src/models/`. Sixteen of
 opening into 3D):
 
 - **ready**: every diagram step can be folded with the engine as it is. That includes squashes, petal folds and
-  swivels, which have no call of their own and must be worked out each time (`folds.md`, "What cannot be done
-  yet"), as the kimono's and the crane's authors did. Their cost shows in the difficulty, not here.
+  swivels, which had no call of their own and had to be worked out each time (`folds.md`, "What cannot be done
+  yet"), as the kimono's and the crane's authors did. Their cost shows in the difficulty, not here. (Critic,
+  at `4567d09`: a squash is now one `vertex()` call, and `folds.md` teaches it that way. Petal folds and rabbit
+  ears still have no call; `folds.md` still lists them under "What cannot be done yet". A swivel turns about
+  one point and I believe `vertex()` fits it, but `folds.md` does not say so.)
+- **Crimps and sinks are not in these words.** `SKILL.md` rule 8 says the engine has no exact motion for
+  either. The catalogue's technique column never names them. I searched the step text cached by the earlier
+  run of this task (`/tmp/fold-work/research-corpus/pages.json`) for every Traditional and Unknown page:
+  no page names a crimp or a sink. Four pages use the word pleat:
+  - the parrot (step 9, on a flat flap);
+  - the turtle (steps 15 and 18, the tail);
+  - the vase (steps 11 and 12);
+  - the sitting crane (step 21, pulling out the pleated wings).
+
+  The catalogue also marks the fan, the leaf and the basket as pleated; their step text does not use the
+  word. A pleat folded through a flap that is already folded is a crimp. I did not check the pictures, so a
+  crimp drawn but not named would not show here.
 - **ready to the end; step N opens it into 3D and is left out**: as the skill allows (`SKILL.md` rule 8) and
   as the duck, cup, helmet and seal did in the rounds. The model ends flat.
 - **blocked: needs ...**: a step the engine cannot do comes before the end. The column "first step it cannot
@@ -133,7 +166,7 @@ marks a page that is not pure folding.
 | Kimono | [origami.me/kimono/](https://origami.me/kimono/) | square, white side up | 8 | crease, plain folds, turn over, squash | ready | none | 3 | round 2 |
 | Parrot | [origami.me/parrot/](https://origami.me/parrot/) | square, white side up, diamond | 12 | crease, kite, plain folds, squash, pleat, inside reverse | ready | none | 3 | round 2 |
 | Pinwheel | [origami.me/pinwheel/](https://origami.me/pinwheel/) | square, white side up | 9 | crease, plain folds, squash | ready | none | 4 | round 1 |
-| Butterfly | [origami.me/butterfly/](https://origami.me/butterfly/) | square, white side up | 15 | crease, turn over, blintz, squash, plain folds, 3D final shape | ready to the end; step 15 opens it into 3D and is left out | 15 | 5 | round 2 |
+| Butterfly | [origami.me/butterfly/](https://origami.me/butterfly/) | square, white side up | 15 | crease, turn over, blintz, squash, plain folds, 3D final shape | ready to the end; step 15's flap fold is plain and is folded, only its spread into 3D is left out (repaired, `evals/repairs/butterfly/`) | 15 | 5 | round 2; the skill now teaches its steps 7, 8 and 15 |
 | Seal | [origami.me/seal/](https://origami.me/seal/) | square, white side up, diamond | 21 | crease, kite, turn over, fish base, plain folds, inside reverse, 3D final shape | ready to the end; step 21 opens it into 3D and is left out | 21 | 5 | round 2 |
 | Penguin | [origami.me/penguin/](https://origami.me/penguin/) | square, coloured side up, diamond | 7 | plain folds, turn over, outside reverse | blocked: needs outside reverse | 7 | 2 | round 1 |
 | Goldfish (scissors) | [origami.me/goldfish/](https://origami.me/goldfish/) | square, white side up | 14 | crease, plain folds, turn over, tuck, cut | blocked: needs cut | 12 | 4 | round 2 |
@@ -145,7 +178,7 @@ marks a page that is not pure folding.
 - **Basket.** Not pure folding: the first part cuts a strip off for the handle (its step 3). 3 + 3 + 14 steps. The handle is a second piece tucked in at main step 7; main step 13 opens the basket and step 14 folds inside it.
 - **Bellflower.** Steps 1 to 15 fold a base only to crease it; step 16 unfolds it all. From step 17 the page says the paper never lies flat again.
 - **Box (masu).** Steps 1 to 6 are flat creases and folds. Step 7 raises the walls; steps 8 to 10 fold flaps into the standing box. The page adds a lid (12 steps).
-- **Butterfly.** Round 2: 13 of 15, judge 6, rejected; its check failed at step 8. Not settled whether the engine or the author was at fault (report).
+- **Butterfly.** Round 2: 13 of 15, judge 6, rejected; its check failed at step 8. This file said it was not settled whether the engine or the author was at fault. It is settled: the author was. The repair (`evals/repairs/butterfly/REPAIR.md`) folds step 8 with one `vertex()` call and step 15 as a plain fold, and passes the check. The skill now teaches steps 7, 8 and 15 (`skills/fold/reference/folds.md`), so the butterfly can never be an unseen test again. Its credit is in doubt (see "How the models were chosen").
 - **Camellia.** Step 6 folds a corner while reverse folding the layers behind; four squashes; step 10 pulls a flap out of a pocket, which the engine has no call for (s.tuck goes the other way).
 - **Candy box.** Long, but every step after the base is a plain fold or a tuck. Step 22 opens the box.
 - **Cat face.** The skill's worked example (reference/walkthrough.md).
@@ -154,7 +187,7 @@ marks a page that is not pure folding.
 - **Christmas tree.** Round 1: 8 of 8, judge 8.5.
 - **Cicada.** Round 1: 7 of 7, judge 7.5.
 - **Crab.** Not pure folding: three cutting steps (17, 19, 25) make the legs.
-- **Crow.** Bird base, then three inside reverse folds: two feet and the head, each a small point inside a larger flap (report item 4).
+- **Crow.** Bird base, then three inside reverse folds: two feet and the head, each a small point inside a larger flap (the report's old item 4, now fixed by `insideReverse(..., { local: true })`).
 - **Cup.** Round 2: 5 of 7, judge 9. Also the skill's fold-to-point snippet.
 - **Dolphin.** Not pure folding: step 11 cuts. The halves collapse as rabbit ears (steps 4, 5), as in whale.ts. Step 17 swivels the dorsal fin.
 - **Dragonfly.** Not pure folding: step 15 cuts the wings. Step 13 is an outside reverse fold, step 14 rolls the head, step 16 sets the wings square to the body.
@@ -183,18 +216,18 @@ marks a page that is not pure folding.
 - **Ninja star.** Two sheets from step 1. Each unit alone (steps 1 to 5) is plain folds on one sheet and could be folded as its own model. From step 6 the two units are placed and locked together; the engine folds one sheet. A tip at step 3 mentions cutting a square in half; optional.
 - **Pajarita.** Three swivel folds (steps 8, 10, 11). Ends flat.
 - **Paper envelope.** Step 8 is a swivel that the page says does not lie flat until step 9: fold 8 and 9 as one step, as the pinwheel did.
-- **Parrot.** Round 2: 12 of 12, judge 8.5. The beak's reverse fold opens the body (report item 4).
+- **Parrot.** Round 2: 12 of 12, judge 8.5. The beak's reverse fold opens the body (the report's old item 4; a scratch copy with `local: true` keeps the body shut, per REPORT.md).
 - **Penguin.** Round 1: 6 of 7, judge 6, no head.
 - **Persimmon.** Flat to step 13. Step 14 opens it into a cross, step 15 inflates it.
 - **Phoenix.** Step 20 leaves a flap standing at 90 degrees before the model is folded in half; steps 25 and 26 curve and spread the tail.
-- **Pigeon.** Round 1: 11 of 11, judge 9. Faint seam at the head (report item 6).
-- **Pinwheel.** Round 1: 9 of 9, judge 8. Steps 6 and 7 are one motion (report item 7).
+- **Pigeon.** Round 1: 11 of 11, judge 9. Faint seam at the head (report item 5; it was 6).
+- **Pinwheel.** Round 1: 9 of 9, judge 8. Steps 6 and 7 are one motion (report item 6; it was 7).
 - **Rose (flat).** Three blintzes make thick flaps; the petals are plain folds of each layer outward. Step 10 curls the petals. The page also has a 3-step leaf.
 - **Samurai helmet.** Round 1 (judge 6, faked tuck), round 2 (7 of 8, judge 9).
 - **Sanbo box.** A blintzed square collapsed like a preliminary base (step 5), then squashed (step 7). Step 13 opens the box.
 - **Santa hat.** origami.me gives the designer as Unknown, not Traditional. Pinch marks for references; the last step tucks two corners inside, as the cup does.
 - **Sea turtle.** Not pure folding: step 24 cuts one layer for the back legs.
-- **Seal.** Round 2: 19 of 21, judge 7.5, 45 check runs. The snout's reverse fold tore until its crease was moved (report item 4).
+- **Seal.** Round 2: 19 of 21, judge 7.5, 45 check runs. The snout's reverse fold tore until its crease was moved (the report's old item 4; a scratch copy with `local: true` folds it where the diagram draws it, per REPORT.md).
 - **Sitting crane.** Bird base, then a seven-step wing sequence of folds and unfolds that ends as a pleat. Step 21 pulls the wings into shape.
 - **Star box.** Four squashes of a preliminary base. Step 15 pulls out the flaps and flattens the bottom: a box.
 - **Swallow.** Not pure folding: step 22 cuts the tail. Step 13 creases a flap while the paper is not flat, then step 14 folds two flaps at once on those creases.
@@ -208,7 +241,9 @@ marks a page that is not pure folding.
 
 ## Where this bears on the report
 
-The report's "What the engine cannot do" lists eight limits from sixteen models. Across 65 models:
+The report's "What the engine cannot do" listed eight limits from sixteen models when this was written. At
+`4567d09` it lists seven: the local inside reverse fold (old item 4) moved to "Fixed since round 2", and items
+5 to 8 became 4 to 7. The numbers below are the old ones, with the new in brackets. Across 65 models:
 
 - **Item 2, the cut, blocks more models than any other missing fold**: 9 of 65, and it is the only thing in the
   way for 7 (goldfish, horse, dolphin, swallow, sea turtle, crab, Imoseyama). Every one of those pages needs
@@ -219,31 +254,40 @@ The report's "What the engine cannot do" lists eight limits from sixteen models.
 - **Item 3, opening into 3D**, splits in two. As a last step it costs nothing more than a model that ends flat:
   19 models end that way and count as ready. Before the end (box, bellflower, lotus, phoenix, turtle, and with
   inflating the tulip, balloon rabbit and persimmon) it blocks 11, and is the only block for 5.
-- **Item 4, an inside reverse fold that stays local**, is not a block but a cost: 8 of the 28 unused ready
-  models fold small points by inside reverse folds inside larger flaps (flapping bird, crow, hydrangea,
-  camellia, traditional frog, sitting crane, five-petal lily, Lazy Susan). The crow and the traditional frog
-  are close cousins of the seal's snout problem.
-- **Item 7, one motion over two diagram steps**, comes up again: the lily (steps 9 and 10) and the paper
+- **Item 4, an inside reverse fold that stays local** (now fixed, off the list), is not a block but a cost: 8
+  of the 28 unused ready models fold small points by inside reverse folds inside larger flaps (flapping bird,
+  crow, hydrangea, camellia, traditional frog, sitting crane, five-petal lily, Lazy Susan). The crow and the
+  traditional frog are close cousins of the seal's snout problem. Since step 11, `insideReverse(..., { local:
+  true })` is the call for them; no round has used it on a model yet.
+- **Item 7 [6], one motion over two diagram steps**, comes up again: the lily (steps 9 and 10) and the paper
   envelope (8 and 9) both say in the text that the paper does not lie flat between the two.
-- **Item 8, marks on the paper**, touches only the fortune teller.
+- **Item 8 [7], marks on the paper**, touches only the fortune teller.
 - **Compound folds with no closed form** (the report's "wall for authors"): 17 of the 28 unused ready models
-  need a squash, a petal fold or a swivel. That is the case for round 2's first engine ask, a helper for the
-  fold angles about one point.
+  need a squash, a petal fold or a swivel. That was the case for round 2's first engine ask, a helper for the
+  fold angles about one point. It is built: `vertex()` (REPORT.md, "What was built after round 2", item 2).
+  Petal folds still need working out by hand.
 - **Two limits the report does not list**: two sheets (ninja star, kusudama, basket) and a knot (lucky star).
   `Folder` takes one sheet polygon (`constructor(pose, sheet: P2[])` in `src/fold.ts`).
 
 ## Where the missing folds would plug in
 
-Read from the source as it stood at about 21:00 UTC; `src/` is being changed by another run.
+Read from the source as it stood at about 21:00 UTC; `src/` is being changed by another run. (Critic:
+re-read at `4567d09`; the facts below still hold, with the method's owner corrected.)
 
-- **Cut.** `Folder.split(faces, a, b, soft)` in `src/fold.ts` already cuts faces along a line without moving
-  them, and records a crease line in `this.F.chords` unless `soft`. What it cannot say is that the two sides are
+- **Cut.** `StepBuilder.split(faces, a, b, soft)` in `src/fold.ts` (line 346 at `4567d09`; called as `s.split`
+  in a step, not on `Folder`) already cuts faces along a line without moving them, and records a crease line
+  in `this.F.chords` unless `soft`. What it cannot say is that the two sides are
   no longer joined. The compiled model joins faces through `edges`, built in `compile()` from sheet vertices two
   faces share; `src/check.ts` reports a tear when any such edge opens (the loop over `m.edges` under "Tearing").
   A cut would be a third kind of split: record the segment and its step (beside `chords`), give each `Edge` the
   step from which it is cut, let `check.ts` skip cut edges from that step on, and draw no crease for it. The
   segment must stop where the cut stops (the goldfish cuts two-thirds of an edge), so it is a segment on the
-  sheet, not an infinite line.
+  sheet, not an infinite line. (Critic: a cut that stops inside the paper leaves a face that is not convex
+  if split along the segment only. `split` cuts with `splitConvex` along the whole line, and other code
+  assumes convex faces: the stacking in `finish()` intersects faces with `clipConvex`, line 969. So a cut
+  needs either the whole-line split plus a "cut" mark on only the part of the chord inside the segment, or
+  non-convex faces throughout. I believe the first fits the engine as it is; I did not try it. For export,
+  FOLD has an edge assignment for cuts, `C`; see `software.md`.)
 - **Outside reverse fold.** `reverse(faces, crease, { kind: 'outside', ... })` exists in `src/fold.ts`, but
   `folds.md` says its crease opens every time, and `insideReverse` throws "the point would land outside its own
   sides". The report says the fix needs paper that bends during the fold, as `insideReverse` allows with its
@@ -257,7 +301,9 @@ Read from the source as it stood at about 21:00 UTC; `src/` is being changed by 
 ## Twelve test models, ready today
 
 None of these is among the ten built in or the sixteen used. All are Traditional on origami.me, so the bench's
-`diagram` command reads their pages. Easiest first.
+`diagram` command reads their pages. Easiest first. (Critic, at `4567d09`: still unseen. The skill uses
+"lily" only as an example file name, `SKILL.md` line 201 and `bench.md` line 64, with none of its steps.
+The butterfly is not a candidate: the skill teaches its steps, `evals/PLAN.md` step 12.)
 
 1. **Wallet** (13 steps, 2). Plain folds and one tuck under two flaps. https://origami.me/wallet/
 2. **Necktie** (10, 3). A kite, pinches for references, one squash each side. https://origami.me/necktie/
@@ -268,7 +314,7 @@ None of these is among the ten built in or the sixteen used. All are Traditional
 7. **Flapping bird** (17, 3). Bird base (the crane's), two pulls, one inside reverse fold. https://origami.me/bird/
 8. **Pajarita** (13, 4). Three swivels; no recipe in the skill. https://origami.me/pajarita/
 9. **Star box** (15, 4). Four squashes of a preliminary base; step 15 left out. https://origami.me/star-box/
-10. **Crow** (17, 4). Bird base, then three inside reverse folds on small points (the report's item 4). https://origami.me/crow/
+10. **Crow** (17, 4). Bird base, then three inside reverse folds on small points (the report's old item 4; now a test of `local: true`). https://origami.me/crow/
 11. **Traditional frog** (19, 5). Frog base (four squashes, four petals), then eight reverse folds. https://origami.me/traditional-frog/
 12. **Lily** (20, 5). Squashes that only lie flat after the petal fold that follows them; step 20 left out. https://origami.me/lily/
 
@@ -287,7 +333,12 @@ needs it. The order is greedy: each line counts what it unlocks once the lines a
 6. **Knot**: the lucky star, 1.
 
 Not blocks, but what most of the ready models cost: squash (13 of 42 ready models), petal (7), swivel (5),
-inside reverse on a small point (8 unused models).
+inside reverse on a small point (8 unused models). (Critic: squash and the small inside reverse fold now
+have calls, `vertex()` and `local: true`. Petal and swivel do not.)
+
+Crimps and sinks are not counted here: the technique column has no word for them (see "The words used"). If
+the pictures show any, they belong in this list, below the outside reverse fold. A crimp is two reverse
+folds, one of them outside (`maths.md`, section 4).
 
 ## What I verified and what I believe
 
@@ -308,3 +359,16 @@ Believed, not verified:
 - Whether a model labelled Traditional on origami.me is traditional everywhere. The hydrangea is the one I
   would check: the well-known hydrangea is Shuzo Fujimoto's, a different model from this flat flower.
 - That several sheets would mostly work by passing several polygons.
+
+Critic's pass, 5 December. Verified:
+- `StepBuilder.split`, `chords`, the `isFlat` filters and `reverse(..., { kind: 'outside' })` in `src/fold.ts`
+  at `4567d09`.
+- REPORT.md's list of seven limits and its "Fixed since round 2".
+- The repair's two steps, in `evals/repairs/butterfly/REPAIR.md`.
+- The licensing page's butterfly sentence (https://origami.me/licensing/) and the butterfly page's
+  "Traditional design" credit (https://origami.me/butterfly/), one fetch each.
+- No "crimp" or "sink" in any cached Traditional or Unknown step text.
+
+Not verified:
+- Which butterfly the licensing page means.
+- Whether any picture shows a crimp or a sink that the text does not name.

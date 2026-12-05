@@ -14,6 +14,23 @@ All code paths below are as of commit a7e4961. I copied `src/` to `/tmp/fold-wor
 ran my prototypes against that copy, on the ten built-in models and the sixteen models in `evals/round1` and
 `evals/round2`.
 
+**Critic's pass, 5 December, at commit `4567d09`.** I re-ran the vertex, taco-tortilla and THROUGH-for-moving-pairs
+prototypes on the 27 models at `4567d09` (the 26 above plus `evals/repairs/butterfly/`). The results are the
+same as this file reports, and the repaired butterfly raises nothing. Corrected in place:
+- The frog's `s.layer` on line 208 forces only 4 of the 8 taco-tortilla faults. Without it, 4 remain and the
+  check still passes.
+- The seal's 45 check runs did not come from the locked-vertex theorem.
+- The soft-line lift sin(max lift) = sin ν / sin γ is now proved, not fitted (section 4).
+- Hardness with a fixed mountain-valley assignment is now verified from "Box pleating is hard".
+- The butterfly's collapse is settled by the repair.
+- REPORT.md's item numbers and the line numbers in `src/fold.ts` have moved.
+
+Built since this file was written, and not recommended again: the degree-4 closed form, as `vertex()` in
+`src/models/kinematics.ts`; `track()` landing flat; the `'free'` sign; `insideReverse` with `local: true`,
+which turns the soft line toward the crease by itself. Still not built: none of the four checks in the
+ranking. `src/check.ts` at `4567d09` has the same four kinds, and THROUGH still tests a moving face only
+against a still one.
+
 ## The short answer
 
 1. **Generalise THROUGH to pairs where both faces move.** Today it only tests a moving face against a still
@@ -26,26 +43,44 @@ ran my prototypes against that copy, on the ten built-in models and the sixteen 
    a given order is polynomial and, here, takes milliseconds. My taco-tortilla prototype found one real
    contradiction, in the built-in frog: from step 10 ("Fold the sides to the centre") to the end, a side flap
    lies between the two layers of a fold whose crease runs through the middle of that flap. The `s.layer`
-   call on line 208 of `src/models/frog.ts` forces it. No current check sees it.
+   call on line 208 of `src/models/frog.ts` forces half of it: with that line commented out, 4 of the 8
+   faulty creases remain at every step from 10 on, and the check still passes (critic's run at `4567d09`).
+   Where the other 4 come from is not known. No current check sees any of them.
 3. **Give TEAR a reason when the paper cannot move rigidly.** A degree-4 vertex whose two collinear creases are
    held shut cannot move at all with its four creases. That is a theorem (below), and it is why the penguin
-   has no head and why the seal's author spent 45 check runs. When a tear starts at such a vertex, the check
-   can say so instead of leaving the author to try a dozen crease positions.
+   has no head. An earlier draft also blamed it for the seal's 45 check runs. That was wrong. The seal's
+   author lists what cost it (`evals/round2/seal/author.json`, `engineLimits` and `friction`):
+   - the square soft line's wedge reached the head's own crease;
+   - the spread without `local` moved faces it was not given;
+   - the solver took the wrong branch from flat;
+   - `track()` stopped 1° short of flat;
+   - there was no recipe for the fish-base move, which it worked out by hand.
+
+   None of these is a locked vertex. All are fixed since round 2: `local: true`, the `'free'` sign, `track()`
+   landing flat, and the fish base taught with `vertex()`. When a tear starts at a locked vertex, the check can say so instead of leaving
+   the author to try a dozen crease positions.
 4. **Maekawa and big-little-big at every interior vertex of every flat state.** Nearly free (49 ms for the
    crane, under 11 ms for the others). My prototype found nothing in about 4,400 vertex states across the 26 models.
    Worth adding only as a guard on `s.layer`, which can force an order the motion did not choose.
 5. **Kawasaki needs no check of its own.** It follows from TEAR plus "every face ends flat".
 
-Not checks, but the mathematics points at two engine changes that answer what round 2 asked for:
+Not checks, but the mathematics pointed at two engine changes that answer what round 2 asked for. Both are
+now built (REPORT.md, "What was built after round 2", items 2 and 4):
 
 - **A closed form for degree-4 vertices.** The four fold angles of a flat-foldable degree-4 vertex are linked
   by fixed ratios of their half-angle tangents (Theorem 6 below). That gives the "helper for the fold angles
   about one point" in exact form, lands exactly flat, and has two named modes, so the solver need not pick a
-  direction by chance.
+  direction by chance. Built as `vertex(V, creases)` in `src/models/kinematics.ts` (line 208). Its comment
+  derives the same two ratios and cites Theorem 6. The two modes are its `'ahead'` and `'behind'`. The
+  repaired butterfly's step 8 is one call.
 - **`insideReverse` with a chosen soft line.** The soft line need not be square to the crease. Any angle γ
   from the crease with ν < γ < 180° − ν works (ν is the angle between spine and crease), at the price of a
   larger lift: sin(max lift) = sin ν / sin γ. A narrower wedge keeps the flex away from paper that must stay
-  still. That bears directly on the seal's snout and the parrot's beak.
+  still. That bears directly on the seal's snout and the parrot's beak. Built as `local: true`, in a
+  different form from the `soft` option proposed in section 4. The author does not pick γ. `spreadLimit` in
+  `src/fold.ts` starts at 90° and turns the soft line toward the crease until no still face is in the way.
+  It throws within 1° of ν. The lift is solved for any γ (the `lift` function in `insideReverse`). The
+  method's own comment states the asin formula.
 
 On the outside reverse fold the news is worse: with its own four creases it has no rigid motion (proved), and
 the two obvious ways to add temporary creases both fail (computed). I found no published exact motion.
@@ -129,8 +164,14 @@ will find much.
   3, https://arxiv.org/abs/1307.1065) and in the introduction of Akitaya et al., "Rigid Foldability is
   NP-Hard" (https://arxiv.org/abs/1812.01160), which also cites "Box pleating is hard" for box-pleated
   patterns. I could not open Bern and Hayes itself. That the hardness survives a given mountain-valley
-  assignment is also from Bern and Hayes, as I remember it; I did not see it stated in what I read.
-  (Believed.)
+  assignment is now verified (critic's pass). Akitaya, Cheung, Demaine, Horiyama, Hull, Ku, Tachi and
+  Uehara, "Box Pleating is Hard" (https://erikdemaine.org/papers/BoxPleatingHard_JCDCGG2015full/, PDF read):
+  - its introduction says Bern and Hayes claimed hardness both with and without assigned directions;
+  - it reports an error in Bern and Hayes' crossover gadget for the unassigned case;
+  - it proves flat foldability NP-hard for box-pleated patterns in both the assigned and the unassigned case.
+
+  So for our engine, with directions fixed by the motion, finding a layer order is still hard in general.
+  Checking one is not.
 - Flat-Folder (Jason Ku, README at https://raw.githubusercontent.com/origamimagiro/flat-folder/main/README.md,
   section "Algorithm") states the local conditions on a layer order, on Boolean variables "face f is over face
   g" for every pair of faces that overlap in the folded state:
@@ -149,7 +190,7 @@ will find much.
   them back.
 
 **Why the hardness does not touch us.** The NP-hard problem is *finding* an order. `finish()` in
-`src/fold.ts` (line 730) already has one: it compares every overlapping pair just before the later of the two
+`src/fold.ts` (line 730 at a7e4961; line 919 at `4567d09`) already has one: it compares every overlapping pair just before the later of the two
 lands (`NEAR_END = 0.9` of its joint's window), takes forced pairs from `s.layer`, sorts topologically, and turns
 the result into a level per face. *Checking* that order against the constraints above is polynomial. The
 current ORDER check does not do this: it compares painting with depth, and depth comes from the same levels,
@@ -157,8 +198,8 @@ so an order that is consistent with itself but impossible for paper passes.
 
 **What it catches.** A flat state whose stacking no paper can have: a flap sandwiched inside a fold it would
 have to pierce. Two places make one: an `s.layer` that forces the wrong thing, and a cycle that `finish()`
-breaks without saying so (lines 807 and 808 pick a face with incoming edges when no face is free, first
-avoiding forced edges, then not).
+breaks without saying so (lines 807 and 808 at a7e4961, 997 and 998 at `4567d09`, pick a face with incoming
+edges when no face is free, first avoiding forced edges, then not).
 
 **Found by the prototype.** The built-in frog, from step 10 to the end: crease 0 (sheet faces 0 and 1, levels
 2 and 7) runs through face 2 (level 4), which overlaps both of them on the folded side of the crease. In model
@@ -168,6 +209,14 @@ later step. Face 2 is one of the side flaps that step folds; face 1 is part of t
 `src/models/frog.ts` forces above the side flaps with `s.layer(legs..., [...left, ...right])`. In the sliver
 where they overlap, the side flap sits inside the legs' fold. I did not render it to see whether it shows; the
 overlaps are small (about 0.011 sheet units² each).
+
+Critic's pass, at `4567d09`: the same 8 faults per step, 72 in all over steps 10 to 18. With line 208
+commented out in a scratch copy of `src/`, 4 per step remain (36 in all), and `inspect` still passes. So
+line 208 forces half. The other half comes from the order `finish()` picks by itself; I did not find why.
+The fix is not simply to delete the `s.layer`. Line 208 is in step 10, which also has an ORDER fault
+hidden between the check's moments (agents.md, section 3). At 200 moments that fault covers 12 moments
+(17% to 60%) as built and 5 (17% to 19%) without line 208. So line 208 makes it worse but does not cause
+it. Step 11's hidden fault (39% to 49%) is the same either way.
 
 **Algorithm.** Per step end state, as in section 1, with the polygons of every flat face placed by `T`.
 - taco-tortilla: for each folded edge e (faces f, g), every flat face h with `min(z_f, z_g) < z_h < max(z_f,
@@ -228,7 +277,8 @@ and 110°, at t from 0.1 to 50: the product is the identity to 5e-16
 > rigidly except through the flat, unfolded sheet, where the two modes meet. The point would have to open
 > flat, with the body's spine at that vertex opening flat too.
 
-That is exactly what the comment on `insideReverse` in `src/fold.ts` (line 557 onward) says from experience:
+That is exactly what the comment on `insideReverse` in `src/fold.ts` (line 557 onward at a7e4961, 569 at
+`4567d09`) says from experience:
 "Flat, stiff paper cannot get there with everything else shut". It holds for inside and outside reverse folds
 alike; they are the two signs of mode (b). One subtlety (believed, from the rotation algebra): fold angles of
 +180° and −180° give the same rotation, so a reverse fold, an outside reverse fold and a plain fold of both
@@ -241,17 +291,22 @@ judges order at 90% of the motion and not at the end.
 - "The solver for free flaps picks its direction by chance from a flat start" (REPORT, "compound folds"): at a
   flat start the two modes meet, the constraint Jacobian is singular there, and the Gauss–Newton in `solve()`
   (`src/fold.ts`) has no reason to prefer either. That is the theorem's branch point, not a bug in the solver.
+  (Done since: `s.rot(..., 'free', { sign })` picks the direction, and `vertex()` names the two ways. The
+  butterfly shows the same branch point catching `track()`: from flat it followed the way through the corner
+  flaps, `evals/repairs/butterfly/REPAIR.md`.)
 - "Two drove a fold by tracking an angle and found it stops about a degree short of flat": in the t
   parameterisation all four tangents go to infinity together, so all four angles reach ±180° at the same
-  moment. A closed form lands exactly flat by construction.
+  moment. A closed form lands exactly flat by construction. (Done since: `track()` now ends exactly flat.)
 - The lessons table's waterbomb relation (`skills/fold/reference/lessons.md`), γ = 2·atan(tan(θ/2)/√2), has
   the same form: half-angle tangents in a fixed ratio. (An observation; I did not derive the √2.)
 
-**Plug-in point (an engine helper, not a check).** A `vertex4` call in `src/fold.ts` beside `rot`: given the
-four crease lines through a vertex (model space), which crease is driven and which mode, return four scripted
-joints with `script: (d) => 2·atan(k_i · tan(ρ(d)/2))`. Same shape as the `rot(a, b, (d) => degrees)` scripts
-authors already write. Squashes, the goldfish's four-panel collapse and the butterfly's bottom collapse are
-built from such vertices (believed; I did not check each).
+**Plug-in point (an engine helper, not a check).** Built. This file proposed a `vertex4` call in
+`src/fold.ts` beside `rot`. It exists as `vertex(V, creases)` in `src/models/kinematics.ts`, line 208, with
+`turns` and `drive`, returning four angle functions for `s.rot`. REPORT.md says it reproduces the kimono's,
+parrot's and goldfish's hand-derived closed forms to a millionth of a degree. The butterfly's bottom collapse
+is one `vertex()` call in the repair. One limit to keep in mind: it needs the four creases' panels flat at
+the start of the step. The verifier also found that it returns a plain fold for four creases crossing at
+right angles, where its documents say it refuses (REPORT.md, "The last check").
 
 **A check from it: say why a tear cannot be fixed.** When TEAR fires, take the crease that opened, find the
 vertex at its end, and count. A degree-n vertex has n − 3 degrees of freedom in general (believed: the
@@ -284,7 +339,25 @@ The soft line can lie at any angle γ from the crease inside the body. Sweeping 
 > sin(largest lift) = sin ν / sin γ
 
 to the printed precision, and the motion exists with the lift under 90° exactly when ν < γ < 180° − ν. The
-square soft line (γ = 90°) is the one with the smallest lift. This is a fit to my numbers, not a proof.
+square soft line (γ = 90°) is the one with the smallest lift. This was a fit to my numbers. The critic's
+pass proves it, in the set-up above:
+
+- Let the wedge turn by θ about the soft line s. The crease c makes angle γ with s, so c = cos γ·s + sin γ·w,
+  with w the in-plane unit vector square to s. After the turn, c' = cos γ·s + sin γ·(cos θ·w + sin θ·ẑ).
+  Its height is c'_z = sin γ sin θ.
+- The point is rigid, so its spine e keeps the angle ν to c'. The spine must also stay in the plane z = 0,
+  between the two layers. A cone of half-angle ν about c' meets that plane only if c' leans at most ν out
+  of it: sin γ sin θ ≤ sin ν.
+- At θ = 0 the cone meets the plane in two lines: the spine at the start, and its mirror in the crease, the
+  spine at the end. To pass from one to the other continuously, the two lines must merge. That happens only
+  where the cone just touches the plane: sin γ sin θ = sin ν.
+- So every motion lifts the wedge to at least asin(sin ν / sin γ). The motion that rises to that lift and
+  falls back exists. It keeps z ≥ 0: the point is the sector between e (z = 0) and c' (z ≥ 0), and the
+  wedge turns upward. A real solution needs sin ν ≤ sin γ, that is, ν ≤ γ ≤ 180° − ν, with the lift under
+  90° strictly inside.
+- The smallest lift is at sin γ = 1, γ = 90°, where it is exactly ν, as measured.
+
+The comment on `insideReverse` in `src/fold.ts` (lines 581 to 585 at `4567d09`) states the same formula.
 
 What it means for the report's walls:
 
@@ -296,12 +369,18 @@ What it means for the report's walls:
   (γ just over ν) makes the sector narrow enough to stop short of that crease, at the cost of lifting it more,
   up to nearly 90°. Plug-in: an option `soft?: number` (γ in degrees) on `insideReverse`, replacing the fixed
   `g` (square to the crease) on the lines after `// The soft line` (line 595 onward), and a general `lift`
-  from the same spherical solve (the current closed form assumes γ = 90°).
+  from the same spherical solve (the current closed form assumes γ = 90°). (Done since, as `local: true`:
+  the engine picks γ itself, and `lift` is general. REPORT.md says a scratch copy of the seal folds its snout
+  where the diagram draws it. That item has left REPORT's list of limits. `evals/round2/seal/` keeps its old
+  code as evidence.)
 - **The parrot's beak** (REPORT item 4: "the fold spreads every layer it is given, so the parrot's body opens
   while its beak folds"). Rigid paper cannot avoid lifting every layer that lies over the wedge on the near
   side: if the innermost layer lifts and the one over it does not, one passes through the other. What can be
   chosen is the wedge's size. A narrow wedge (small γ) keeps the opening near the crease, where a real folder's
-  fingers open it, instead of across the body. (Believed: I did not fold the parrot with a narrow wedge.)
+  fingers open it, instead of across the body. (Believed: I did not fold the parrot with a narrow wedge.
+  Since then, REPORT.md says a scratch copy of the parrot folds its beak with the body shut using `local:
+  true`. `local` also keeps still the faces that are not the point's own paper; it throws if one overlaps
+  the paper that lifts. I did not run that copy.)
 
 ### Outside reverse fold (the penguin's head): no exact motion found
 
@@ -310,8 +389,9 @@ What I can say exactly:
 1. **With its own four creases: impossible.** Section 3: the only rigid route goes through the flat sheet.
 2. **Geometry decides inside or outside.** The point reflected across the crease lands on its own body's
    paper when ν < 90° (so it must go inside, between the layers) and beyond the body's spine when ν > 90° (so
-   it must go outside). That is the `sinκ < 1e-6` test in `insideReverse` (line 594) that throws "that is an
-   outside reverse fold". For ν < 90° I checked that an outside path is impossible on its own terms: the
+   it must go outside). That is the `sinκ < 1e-6` test in `insideReverse` (line 594 at a7e4961, 623 at
+   `4567d09`). Its message, now built by `outsideReverse()` at line 757, says the point "would land outside
+   its own sides". For ν < 90° I checked that an outside path is impossible on its own terms: the
    point's spine would end in the plane between the body's two layers, over the body.
 3. **The mirror of `insideReverse` fails.** Soft line in each body layer, point turned over the outside, spine
    held in the mirror plane: for ν = 100°, 120°, 135°, 150° and soft lines at 30%, 60% and 90% of the body's
@@ -329,7 +409,11 @@ What I can say exactly:
    everything on its side. That search was small; it does not prove there is none.
 
 I found no paper giving an exact rigid motion with temporary creases for an outside reverse fold, and I did
-not find one that proves none exists. Two things are verified about rigid folding with extra creases: Akitaya
+not find one that proves none exists. A non-rigid motion does exist. Demaine, Devadoss, Mitchell and
+O'Rourke, "Continuous Foldability of Polygonal Paper" (https://erikdemaine.org/papers/PaperReachability_CCCG2004/,
+abstract read in the critic's pass), prove that any well-behaved folded state can be reached by a
+continuous folding process from the unfolded paper. So "impossible" above means impossible for rigid faces
+with these creases, not impossible for paper. The gap is the engine's model, not the fold. Two things are verified about rigid folding with extra creases: Akitaya
 et al. define "rigid foldability with optional creases" (https://arxiv.org/abs/1812.01160, section 1) but study
 folding from the flat sheet; and per Abel et al., a vertex with a bird's foot folds rigidly from flat. Neither
 covers starting from a folded state with the rest shut.
@@ -337,7 +421,11 @@ covers starting from a folded state with the rest shut.
 What this means for the engine (believed): an exact outside reverse fold needs either a path search with more
 than one temporary crease per layer (the engine's Gauss–Newton with `pin` plus an inequality that keeps each
 layer on its side, which `track()` already has as its `ok` option), or an honest non-rigid motion that the
-check is told about. Since the end transforms equal those of a plain fold of the point (section 3), a model
+check is told about. For the second, Origami Simulator is the known example of a solver that is not
+rigid. Ghassaei, Demaine and Gershenfeld, "Fast, Interactive Origami Simulation using GPU Computation"
+(https://erikdemaine.org/papers/OrigamiSimulator_Origami7/, abstract read) call their method "compliant",
+built for speed and interaction, and compare it with Freeform Origami and MERLIN. I did not read the paper
+itself, so how it models paper giving way, and how it handles a reverse fold, are not checked. Since the end transforms equal those of a plain fold of the point (section 3), a model
 that only needs the finished look could fold the point over and set the layers with `s.layer`, but the motion
 would be wrong and the check should say so.
 
@@ -359,6 +447,14 @@ degrees of freedom (section 3) with the side flaps free versus held would settle
 creases. I did not do it. Section 5's check names the fault exactly, which is the first thing the next author
 needs.
 
+Settled since by the repair (`evals/repairs/butterfly/REPAIR.md`), and neither account was right. A panel
+folded flat earlier turns as one with the panel it lies on, so the vertex is again an ordinary degree-4
+vertex, and Theorem 6 applies (`vertex()` takes the creases where they lie at the start of the step). Its
+two ways: 'behind' is the author's, and goes through the corner flaps; 'ahead' is free of collisions, with
+the side flap held still. The flap cannot lift: lifting half of it tears the y = 0 precrease, and lifting all
+of it drives its upper half through the roof. The author's `track()` from flat followed the wrong way, the
+branch point of section 3.
+
 ## 5. Paper through paper during a motion
 
 **What exists.** THROUGH (`src/check.ts`, line 207) takes each face that moves and starts flat, and each face
@@ -371,8 +467,17 @@ side, clipped to the patch where they lay together. The 0.02 is about 13 layers 
   ORDER (three overlaps painted back to front at 25%, 50% and 75%), which reads as a painting problem.
 - A face that sweeps into paper it was not lying on at the start (a wing that beats down through a body it
   did not rest on).
+- (Critic's pass.) ORDER's own gaps. ORDER is sampled at only four moments. At 200 moments, five models that
+  pass have ORDER faults between them: the crane, the plane, the frog (two steps), round 1's helmet and round
+  2's kimono (agents.md, section 3, with spans). Forty moments catch four of the five, at about six times
+  the cost. This is the cheapest change to the check that finds something today.
+- (Critic's pass.) Crossings smaller than the thresholds. The butterfly repair's own test, at 400 moments,
+  found one crossing on each side at 42% of step 7, less than 0.001 inside the faces' edges, where a pin
+  comes apart by up to 0.014 (`REPAIR.md`, "Left as it was"). The prototype below, with its 0.02 depth and
+  1e-3 area, does not see it, and the check passes it.
 
-**Prototype (verified on 26 models).** `/tmp/fold-work/research-maths/scripts/through2.ts`. For every pair of
+**Prototype (verified on 26 models; re-run on 27 at `4567d09` by the critic, same results, and nothing on
+the repaired butterfly).** `/tmp/fold-work/research-maths/scripts/through2.ts`. For every pair of
 flat faces on different joint chains that overlap at the start with different levels, work in the frame of one
 of them: map the other through `inv(T_g(t)) · T_f(t)`, so g is the plane z = 0 of its own sheet. The side f must
 stay on is sign(z0_f − z0_g) · sign(T_g[10]) at the start. At each of the 40 moments: if f's projection no
@@ -432,6 +537,9 @@ to add. (Verified by reading the code.)
 | 4 | Maekawa and big-little-big (section 1) | A locally impossible order; a guard on `s.layer` | ≤ 50 ms | none | Cheap insurance |
 | 5 | Kawasaki | Nothing (implied by TEAR plus flat) | | | No |
 | 6 | Continuous collision between samples | Crossings that 40 samples miss | high | not measured | Not yet |
+| (critic) | ORDER at 40 moments instead of 4 (section 5) | Paint-order faults between today's moments: four of the five models that pass with one | about 6× the ORDER pass (crane 0.31 s to 1.96 s) | not measured whether each shows on screen | Yes, at least in the bench |
+
+Critic's note on the ranking: none of rows 1 to 4 is built at `4567d09`.
 
 ## Where this bears on evals/REPORT.md
 
@@ -439,15 +547,19 @@ to add. (Verified by reading the code.)
   (section 3); the two natural temporary-crease schemes fail (section 4); no published exact motion found.
   The report's guess that it "needs paper that bends during the fold, as `insideReverse` already allows for
   its own case" is right in spirit, but `insideReverse`'s particular bend does not carry over.
-- Item 4 (a reverse fold that stays local; a small point inside a larger flap): the soft line's angle is free
-  within ν < γ < 180° − ν, with lift asin(sin ν / sin γ). That is the knob for both the seal's snout and the
-  parrot's beak (section 4).
+- The old item 4 (a reverse fold that stays local; a small point inside a larger flap): the soft line's angle
+  is free within ν < γ < 180° − ν, with lift asin(sin ν / sin γ), now proved. That is the knob for both the
+  seal's snout and the parrot's beak (section 4). Built as `local: true`; the report now lists it as fixed.
 - "Compound folds with no closed form", and round 2's request for "a helper for the fold angles about one
   point", "tracked folds that end flat" and "a direction hint for free flaps": Theorem 6 gives all three for
-  degree-4 vertices (section 3).
-- The butterfly (round 2's item 3): the generalised THROUGH reports step 20 directly (section 5).
-- Item 5 (paper thickness) and item 6 (the seam): not addressed here. Thick-panel rigid origami exists in the
-  literature (Tachi, "Rigid-foldable thick origami", cited by Abel et al.), but I did not open it.
+  degree-4 vertices (section 3). All three built: REPORT.md, "What was built after round 2", items 2 and 3.
+- The butterfly: the generalised THROUGH reports step 20 directly (section 5). The butterfly itself is
+  repaired (item 5 of the same list); the old one stays in `evals/round2/` as evidence and fails the check.
+- Items 4 (paper thickness) and 5 (the seam), numbered as at `4567d09` (they were 5 and 6): not addressed
+  here. Thick-panel rigid origami exists in the literature (Tachi, "Rigid-foldable thick origami", cited by
+  Abel et al.), but I did not open it.
+- "Not done" says a new check found a real layering fault in the frog. That is the taco-tortilla fault of
+  section 2, half of it forced by line 208 of `src/models/frog.ts`.
 
 ## Sources
 
@@ -464,11 +576,18 @@ Opened and read:
 - R. Bridson, R. Fedkiw, J. Anderson, "Robust Treatment of Collisions, Contact and Friction for Cloth
   Animation", https://www.cs.ubc.ca/~rbridson/docs/cloth2002.pdf.
 
+Opened in the critic's pass, 5 December (found from the index at https://erikdemaine.org/papers/):
+- H. Akitaya, K. Cheung, E. Demaine, T. Horiyama, T. Hull, J. Ku, T. Tachi, R. Uehara, "Box Pleating is
+  Hard", https://erikdemaine.org/papers/BoxPleatingHard_JCDCGG2015full/ (abstract and introduction of the
+  PDF read).
+- E. Demaine, S. Devadoss, J. Mitchell, J. O'Rourke, "Continuous Foldability of Polygonal Paper" (CCCG
+  2004), https://erikdemaine.org/papers/PaperReachability_CCCG2004/ (abstract read; the URL tried earlier
+  was wrong).
+- A. Ghassaei, E. Demaine, N. Gershenfeld, "Fast, Interactive Origami Simulation using GPU Computation",
+  https://erikdemaine.org/papers/OrigamiSimulator_Origami7/ (abstract read).
+
 Could not open (cited only through the papers above):
 - M. Bern and B. Hayes, "The complexity of flat origami" (SODA 1996). No open copy found.
-- H. Akitaya et al., "Box pleating is hard". Not on arXiv under that title.
 - I. Streinu and W. Whiteley, "Single-vertex origami and spherical expansive motions" (JCDCG 2004).
-- E. Demaine, S. Devadoss, J. Mitchell, J. O'Rourke, "Continuous foldability of polygonal paper" (CCCG 2004):
-  the page I tried, https://erikdemaine.org/papers/ContinuousFolding_CCCG2004/, returned 404.
 - T. Tachi, "Rigid-foldable thick origami".
 - The original linear-time single-vertex algorithm (Bern and Hayes; Hull).
