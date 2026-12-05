@@ -298,4 +298,13 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   workflow scripts folder, args `{"base": "6ad35ab9c266c17b6857bf7e6e0159925096346e"}`. Agents in turn:
   check:hidden, check:apart, bench:paths, skill, verify. To resume: same script, `resumeFromRunId:
   "wf_456e3091-239"`, same args.
+- 09:31 UTC. Round 3's script is drafted and syntax-checked: scratchpad `round3/fold-eval-round3.js`, models in
+  `round3/args-models.json` (wallet, necktie, horse, pajarita, crow, traditional frog last, each with its
+  roadmap question). Each author clones a local branch `round3-base` (to be made at the commit after step 15)
+  into `/tmp/fold-work/round3-<name>/repo` with `evals/` and `docs/` removed and node_modules linked, and keeps
+  its bench log at `/tmp/fold-work/round3-<name>/fold-log.jsonl`. A clean clone with the bench was tried and
+  works. Per model: author and a question-writer (diagram only) together, then a judge that scores without the
+  author's report (finished, faithful, motion, overall), then an honesty judge that reads the report and answers
+  the model's question. All on one model family; a fallback is logged. src/ and scripts/ stay frozen while it
+  runs, since judges use the main checkout's bench. REPORT.md brought up to date with step 14.
 
