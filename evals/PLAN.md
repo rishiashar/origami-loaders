@@ -225,4 +225,8 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   id and args and the fallback applies from there. If the session's own model is the one at its limit, switch
   the session with /model as well. For a fair round 3, authors and judges should all be on one model, and the
   report must say which.
+- 02:05 UTC. Hourly check: the fixes run is working. `engine:vertex` finished on the new model: it kept the
+  earlier agent's `vertex()` and `tabulate()`, rewrote the derivation in the comment, and its tests reproduce
+  the kimono, parrot and goldfish closed forms to 1e-6 degrees from the creases alone. Committed as work in
+  progress with the start of `engine:solver`'s change (tsc clean, vitest 135 passed). `engine:solver` running.
 
