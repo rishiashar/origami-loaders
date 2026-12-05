@@ -70,7 +70,13 @@ What they do not say. The two hardest models pulled the average down, as expecte
 check runs. The butterfly beat its author: it left a failing step in the model and folded on, which the skill
 forbids. The judge thinks both of the butterfly's failures were the author's and not the engine's (the side
 flaps were held still where paper lets them lift). That is not settled: an agent in the run now under way
-will try to fold those two steps. The sample is small and the judge is another agent, not you.
+will try to fold those two steps.
+
+They also do not show that the skill got better. The two rounds used different models, one author and one
+judge each, and the judge is the same kind of agent as the author. A rise from 7.7 to 8.2 on seven and nine
+models is well inside chance (the research file `docs/research/agents.md` puts it at p = 0.26). The one
+like-for-like comparison is the samurai helmet, 6 then 9. A fair test folds the same new models with the old
+skill and the new one, more than once each. That has not been run.
 
 ## What changed between the rounds
 
@@ -117,8 +123,9 @@ from a flat start.
 
 ## What round 2 asked for
 
-Being built now, in one run that started after the last model came back. Nothing in this list is finished or
-checked yet; this report will say when it is.
+Being built in one run. The usage limit stopped it once, after the first item. Item 1 is built, passes its
+tests and is committed as work in progress; nothing has yet been through the run's last pass, which tries to
+break it all. Items 2 to 4 are under way. This report will say when each is finished.
 
 1. The bench: `render --beside` for one step, large; measuring and zooming a diagram picture; `diagram` retrying
    the site's bot check and fetching a step's video as a sheet of frames; `where` (a point on the sheet to its
@@ -129,13 +136,18 @@ checked yet; this report will say when it is.
 3. The butterfly's two steps, tried again by an agent that has the judge's verdict.
 4. The skill's text: cuts named among what cannot be done; never leave a failing step in a model; the fish base
    by folding; collapses whose neighbours must lift; a dozen smaller corrections authors asked for.
-5. A sceptic's pass on the four reference files that have not had one, then a pass that tries to break
-   everything above before it is committed.
+5. A pass that tries to break everything above before it is called done.
 
 ## Not done
 
-- **Research and a roadmap** (plan step 5). One of four research files is written, `docs/research/software.md`.
-  The rest was put behind the rounds and then behind the usage limit.
+- **The roadmap** (plan step 5). The four research files are written in `docs/research/`: other origami
+  software, the mathematics, a catalogue of 65 traditional models, and how to test an agent at this. They have
+  not had their critic's pass, and `docs/ROADMAP.md` is not written. Three findings worth knowing now. Of the
+  65 models, a scissors cut is what blocks the most (nine), ahead of the outside reverse fold (four). The check
+  can be made to see the butterfly's fault as paper through paper, and a new check found one real layering
+  fault in the built-in frog that nothing reports today. And the butterfly's author ran the check 33 times with
+  the failure showing each time: a bench that refuses to go on past a failing step would have stopped it.
+- **Sceptic's passes** on `engine.md`, `bench.md`, `diagrams.md` and `view.md`. Only `folds.md` has had one.
 - **A third round** on new models after the fixes, with the butterfly again. That is the test of whether the
   fixes help; it has not been run.
 
