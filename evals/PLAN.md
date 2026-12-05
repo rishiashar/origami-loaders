@@ -298,7 +298,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   workflow scripts folder, args `{"base": "6ad35ab9c266c17b6857bf7e6e0159925096346e"}`. Agents in turn:
   check:hidden, check:apart, bench:paths, skill, verify. To resume: same script, `resumeFromRunId:
   "wf_456e3091-239"`, same args.
-- 09:31 UTC. Round 3's script is drafted and syntax-checked: scratchpad `round3/fold-eval-round3.js`, models in
+- 09:15 UTC. Round 3's script is drafted and syntax-checked: scratchpad `round3/fold-eval-round3.js`, models in
   `round3/args-models.json` (wallet, necktie, horse, pajarita, crow, traditional frog last, each with its
   roadmap question). Each author clones a local branch `round3-base` (to be made at the commit after step 15)
   into `/tmp/fold-work/round3-<name>/repo` with `evals/` and `docs/` removed and node_modules linked, and keeps
