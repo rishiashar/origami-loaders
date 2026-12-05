@@ -210,4 +210,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   switched off in the script (`RUN_SCEPTICS`) and will be a run of their own.
   Still to start, in this order, each when the one before is committed: the research run's critic and roadmap
   (`resumeFromRunId: "wf_d174be02-599"`, no args), round 3, the sceptic passes.
+- 01:28 UTC. The resumed fixes run (01:06) stopped again at about 01:20: the weekly limit of the model the
+  session was on (it resets 7 December). The skill-text agent finished in that time, before the engine agents
+  it was meant to follow; its work passes tsc, vitest and every model check, and is committed as work in
+  progress (e931e5e). It documents `vertex()` and `tabulate()`, which still have no tests.
+  The session was switched to another model by the owner. Resumed at 01:28 with the same run id and args;
+  the engine agents' brief now names the documents and snippets that already use `vertex()`, and the skill
+  agent runs again as a second pass over the first one's work.
 
