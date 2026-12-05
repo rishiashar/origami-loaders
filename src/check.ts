@@ -32,12 +32,21 @@
  *   turned the wrong way, a wing that beats down through the body it rests
  *   on, two flaps that swing through each other. Paper cannot pass through
  *   paper. Two faces that move apart may meet again the other way round, so
- *   their side is learnt again when they next overlap.
+ *   their side is learnt again when they next overlap. So it is when a face
+ *   goes round a layer's edge between two moments, as paper lying across a
+ *   crease does when the paper past the crease folds away under it.
+ *   Also: two faces that did not lie on each other when the step began, and
+ *   meet during it, must not cross, as two flaps folded in from both sides
+ *   at once do when they meet over the middle. Two faces on different joints
+ *   that do not share an edge cross when each reaches through the other's
+ *   plane, inside the other's outline, on both sides of it. And two that come
+ *   to lie on each other during the step must each stay on the side it came
+ *   from, as the side test above has it.
  */
 import { apply, mul, type Mat, type Vec3 } from './math';
 import { ccw, centroid, clipConvex, minusConvex, signedArea, type P2 } from './geom';
-import { invRigid, jointMatrix, type Folded } from './fold';
-import { Player } from './player';
+import { invRigid, jointMatrix, LAYER, type Folded } from './fold';
+import { Player, type Frame } from './player';
 import { defaultCamera, layoutFrame, type Layout } from './scene';
 
 export interface Issue {
@@ -64,6 +73,11 @@ const MAX_GAP = 2e-3;
 const THROUGH_DEPTH = 0.02;
 /** Smallest patch of a still layer that paper must cross to count, in sheet units². */
 const THROUGH_AREA = 1e-3;
+/**
+ * How far each of two faces that cross must reach past the other's plane, on both sides of it and inside its
+ * outline, in sheet units: one layer. In `frame.T` stacked layers lie in one plane, so they reach no way past.
+ */
+const CROSS_DEPTH = LAYER;
 
 const isFlat = (T: Mat) => Math.abs(Math.abs(T[10]) - 1) < 1e-6 && Math.abs(T[11]) < 1e-5;
 
@@ -78,6 +92,109 @@ function beyond(P: Vec3[], sign: number, depth: number): P2[] {
     if ((ha < 0) !== (hb < 0)) { const t = ha / (ha - hb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
   }
   return out;
+}
+
+/**
+ * How far a flat polygon in space goes above the plane z = 0 and below it, where it lies over a convex outline in
+ * that plane (counter-clockwise): [lowest, highest], both 0 when it goes no way past the plane on that side.
+ * Undefined when no part of it lies over the outline.
+ */
+function heights(P: Vec3[], outline: P2[]): [number, number] | undefined {
+  let part = P;
+  for (let i = 0; i < outline.length && part.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length];
+    const input = part;
+    part = [];
+    for (let j = 0; j < input.length; j++) {
+      const p = input[j], q = input[(j + 1) % input.length];
+      const sp = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+      const sq = (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+      if (sp >= 0) part.push(p);
+      if (sp >= 0 !== sq >= 0) {
+        const t = sp / (sp - sq);
+        part.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]);
+      }
+    }
+  }
+  if (part.length < 3) return undefined;
+  let lo = 0, hi = 0;
+  for (const p of part) { if (p[2] < lo) lo = p[2]; if (p[2] > hi) hi = p[2]; }
+  return [lo, hi];
+}
+
+/** How far a flat polygon in space reaches through the plane z = 0 inside a convex outline: the lesser of how far above and how far below. */
+function reach(P: Vec3[], outline: P2[]): number {
+  const h = heights(P, outline);
+  return h ? Math.min(h[1], -h[0]) : 0;
+}
+
+/** Which side of the plane z = 0 a flat polygon in space lies on over a convex outline: 1 above, -1 below, 0 neither or both. */
+function sideOver(P: Vec3[], outline: P2[]): number {
+  const h = heights(P, outline);
+  if (!h) return 0;
+  return h[1] > CROSS_DEPTH && h[0] > -CROSS_DEPTH ? 1 : h[0] < -CROSS_DEPTH && h[1] < CROSS_DEPTH ? -1 : 0;
+}
+
+/**
+ * The part of face f's own sheet that lies over face g's outline, both counter-clockwise, with f placed in g's frame
+ * by M. Empty when f stands on edge to g.
+ */
+function overPart(M: Mat, sheetF: P2[], outlineG: P2[]): P2[] {
+  const det = M[0] * M[5] - M[1] * M[4];
+  if (Math.abs(det) < 1e-9) return [];
+  const back = outlineG.map(([X, Y]): P2 => [(M[5] * (X - M[3]) - M[1] * (Y - M[7])) / det, (M[0] * (Y - M[7]) - M[4] * (X - M[3])) / det]);
+  return clipConvex(sheetF, ccw(back));
+}
+
+/** Every face as it lies at one moment: its middle, its plane's normal, and its corners, which for face f start at first[f]. */
+interface Placed { mid: Float64Array; normal: Float64Array; corner: Float64Array; first: Int32Array }
+
+/** Whether face f's corners lie on both sides of face g's plane, each side by more than CROSS_DEPTH. */
+function straddles(at: Placed, f: number, g: number): boolean {
+  const { mid, normal, corner, first } = at;
+  const G = 3 * g, nx = normal[G], ny = normal[G + 1], nz = normal[G + 2];
+  const w = nx * mid[G] + ny * mid[G + 1] + nz * mid[G + 2];
+  let lo = 0, hi = 0;
+  for (let i = first[f]; i < first[f + 1]; i += 3) {
+    const h = nx * corner[i] + ny * corner[i + 1] + nz * corner[i + 2] - w;
+    if (h < lo) lo = h; else if (h > hi) hi = h;
+  }
+  return hi > CROSS_DEPTH && lo < -CROSS_DEPTH;
+}
+
+/**
+ * The pairs of faces in `pairs` (f, g, f, g ...) to look at more closely at one moment, each as the index of its
+ * f. `cross`: each face's corners lie on both sides of the other's plane, so the two may cross. `landed`: the two
+ * have come to lie in one plane since the moment before, so they may have come to lie on each other. `together`
+ * holds, for each pair, whether it lay in one plane at the moment before, and is brought up to date. `radius` is
+ * how far each face's corners lie from its middle. Nearly every pair fails one of the cheap tests that come first.
+ */
+function scan(pairs: Int32Array, radius: Float64Array, at: Placed, together: Uint8Array): { cross: number[]; landed: number[] } {
+  const { mid, normal } = at;
+  const cross: number[] = [], landed: number[] = [];
+  for (let p = 0; p < pairs.length; p += 2) {
+    const f = pairs[p], g = pairs[p + 1], F = 3 * f, G = 3 * g;
+    const nfx = normal[F], nfy = normal[F + 1], nfz = normal[F + 2], ngx = normal[G], ngy = normal[G + 1], ngz = normal[G + 2];
+    const dx = mid[F] - mid[G], dy = mid[F + 1] - mid[G + 1], dz = mid[F + 2] - mid[G + 2];
+    const hf = ngx * dx + ngy * dy + ngz * dz;
+    // Planes all but parallel: neither face can reach both ways past the other's. They lie in one plane when
+    // f's middle lies in g's.
+    const cos = nfx * ngx + nfy * ngy + nfz * ngz;
+    if (cos > 1 - 1e-9 || cos < -1 + 1e-9) {
+      const one = hf < CROSS_DEPTH && hf > -CROSS_DEPTH ? 1 : 0;
+      if (one && !together[p >> 1]) landed.push(p);
+      together[p >> 1] = one;
+      continue;
+    }
+    together[p >> 1] = 0;
+    // Too far apart to touch, or the ball round one face's corners all on one side of the other's plane.
+    const rf = radius[f], rg = radius[g];
+    if (dx * dx + dy * dy + dz * dz >= (rf + rg) * (rf + rg)) continue;
+    const hg = nfx * dx + nfy * dy + nfz * dz;
+    if (hf >= rf - CROSS_DEPTH || hf <= CROSS_DEPTH - rf || hg >= rg - CROSS_DEPTH || hg <= CROSS_DEPTH - rg) continue;
+    if (straddles(at, f, g) && straddles(at, g, f)) cross.push(p);
+  }
+  return { cross, landed };
 }
 
 function sameMat(a: Mat, b: Mat, eps = 1e-7) {
@@ -225,6 +342,16 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
   };
   // Each face on its own sheet, where its transform puts it at z = 0.
   const sheets = m.faces.map((F) => ccw(F.map((v) => m.verts[v])));
+  // For the crossing test: each face's middle on the sheet, how far its corners lie from it, and the faces it
+  // shares an edge with. Kept in flat arrays: the test looks at every pair at every moment.
+  const nf = m.faces.length;
+  const mids = sheets.map((s) => centroid(s));
+  const radius = Float64Array.from(sheets, (s, f) => Math.max(...s.map((p) => Math.hypot(p[0] - mids[f][0], p[1] - mids[f][1]))));
+  const joined = new Uint8Array(nf * nf);   // 1 at f * nf + g when faces f and g share an edge
+  for (const e of m.edges) for (const f of e.faces) for (const g of e.faces) if (f !== g) joined[f * nf + g] = 1;
+  // Where each face's corners start in `corner` below, three numbers a corner.
+  const first = new Int32Array(nf + 1);
+  m.faces.forEach((F, f) => (first[f + 1] = first[f] + 3 * F.length));
 
   m.steps.forEach((step, k) => {
     if (o.steps && !o.steps.includes(k)) return;
@@ -253,9 +380,11 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
       }
     }
 
-    // Tearing: no crease may open at any moment.
+    // Tearing: no crease may open at any moment. The frames are kept for paper through paper, below.
+    const frames: Frame[] = [];
     for (const u of TEAR_MOMENTS) {
       const frame = player.evaluate(m.starts[k] + step.duration * u);
+      frames.push(frame);
       let gap = 0, at = -1;
       m.edges.forEach((e, i) => {
         if (e.faces.length < 2) return;
@@ -265,17 +394,19 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
       if (gap > MAX_GAP) { issues.push({ kind: 'tear', step: k, label: step.label, at: u, detail: `crease ${at} opens by ${gap.toFixed(4)}` }); break; }
     }
 
-    // Paper through paper. Take every moving face that began the step flat, and every flat face on other
-    // joints that it lay on or under then, whether that face stays still or moves too. Its layer says which
-    // side of that face it is on, and it has to stay there. Each pair is looked at in the frame of the face
-    // lain on, which is then the plane z = 0 of its own sheet however it moves; two faces that both move are
-    // looked at both ways, each in the other's frame. Paint heights play no part: faces are placed by
-    // `frame.T`, where stacked layers lie in one plane and only their layer order tells them apart.
+    // Paper through paper, by two tests. Paint heights play no part in either: faces are placed by `frame.T`,
+    // where stacked layers lie in one plane and only their layer order tells them apart.
+    // The side test. Take every moving face that began the step flat, and every flat face on other joints that it
+    // lay on or under then, whether that face stays still or moves too. Its layer says which side of that face it
+    // is on, and it has to stay there. Each pair is looked at in the frame of the face lain on, which is then the
+    // plane z = 0 of its own sheet however it moves; two faces that both move are looked at both ways, each in the
+    // other's frame.
     const tr = m.tracks.map((t) => t[k]);
     const joints = tr.map((t) => t.chain.join());
     const lying = (f: number) => ccw(m.faces[f].map((v) => { const p = apply(tr[f].T, m.verts[v][0], m.verts[v][1], 0); return [p[0], p[1]] as P2; }));
     const flat = tr.map((t, f) => (isFlat(t.T) ? lying(f) : undefined));
-    const pairs: { f: number; g: number; side: number; on: boolean }[] = [];
+    // `came`: for a pair that came to lie together during the step (below), when.
+    const pairs: { f: number; g: number; side: number; on: boolean; came?: number }[] = [];
     tr.forEach((a, f) => {
       if (!a.chain.length || !flat[f]) return;
       tr.forEach((b, g) => {
@@ -286,16 +417,72 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
         pairs.push({ f, g, side: Math.sign(a.z0 - b.z0) * Math.sign(b.T[10]), on: a.z0 > b.z0 });
       });
     });
-    if (pairs.length) {
+    // Every other pair of faces on different joints that do not share an edge, one of them moving at least, gets
+    // two more tests. The crossing test: the two must not cross. They cross when each reaches through the other's
+    // plane inside the other's outline, on both sides of it, by more than CROSS_DEPTH. This sees two flaps that
+    // meet during the step and pass through each other. And two that come to lie on each other during the step,
+    // as a flap does when it lands on paper beside it, join the side test's list then: each moving one has to
+    // stay on the side it came from, where it lay over the other at the moment before. This sees a later fold in
+    // the step lift that paper up through the flap, which the crossing test cannot: the paper turns about a line
+    // under the flap, so it never reaches both sides of the flap's plane. A pair on the side test's list is left
+    // to that test while it knows their side, and gets the crossing test while the two are apart.
+    const onList = new Map<number, number[]>();
+    pairs.forEach((p, i) => {
+      const key = Math.min(p.f, p.g) * nf + Math.max(p.f, p.g);
+      onList.set(key, [...(onList.get(key) ?? []), i]);
+    });
+    // Each face's joints as a number: faces on the same joints move together.
+    const chainId = new Map<string, number>();
+    const rides = Int32Array.from(joints, (j) => { if (!chainId.has(j)) chainId.set(j, chainId.size); return chainId.get(j)!; });
+    const list: number[] = [];
+    for (let f = 0; f < nf; f++) {
+      const still = !tr[f].chain.length;
+      for (let g = f + 1; g < nf; g++) {
+        if (rides[f] !== rides[g] && !(still && !tr[g].chain.length) && !joined[f * nf + g]) list.push(f, g);
+      }
+    }
+    const cross = Int32Array.from(list);   // the pairs, as f, g, f, g ...
+    // A pair's entries in the side test's list, or undefined.
+    const listed = (p: number) => onList.get(cross[p] * nf + cross[p + 1]);
+    if (pairs.length || cross.length) {
       // A pair whose faces no longer overlap has side 0. Apart, two faces can pass each other's edges and meet
       // again the other way round, as the two layers of a point do when a reverse fold opens it out flat and
       // turns it inside out. So the side is learnt again when they next overlap, once f is clearly on one side.
       const sides = pairs.map((p) => p.side);
       const met = pairs.map(() => -1);   // when the side was learnt again; -1 while it is the one from the start
-      through: for (const u of TEAR_MOMENTS) {
-        const frame = player.evaluate(m.starts[k] + step.duration * u);
+      const pc = (u: number) => `${Math.round(u * 100)}%`;
+      // Every face as it lies at the moment looked at, for the two tests that look at every pair.
+      const at: Placed = { mid: new Float64Array(3 * nf), normal: new Float64Array(3 * nf), corner: new Float64Array(first[nf]), first };
+      const place = (T: Mat[]) => {
+        const { mid, normal, corner } = at;
+        for (let f = 0; f < nf; f++) {
+          const A = T[f], [x, y] = mids[f], F = 3 * f;
+          mid[F] = A[0] * x + A[1] * y + A[3]; mid[F + 1] = A[4] * x + A[5] * y + A[7]; mid[F + 2] = A[8] * x + A[9] * y + A[11];
+          normal[F] = A[2]; normal[F + 1] = A[6]; normal[F + 2] = A[10];
+          let i = first[f];
+          for (const v of m.faces[f]) {
+            const [vx, vy] = m.verts[v];
+            corner[i++] = A[0] * vx + A[1] * vy + A[3]; corner[i++] = A[4] * vx + A[5] * vy + A[7]; corner[i++] = A[8] * vx + A[9] * vy + A[11];
+          }
+        }
+      };
+      // Face f's corners in face g's own frame, where g is the plane z = 0 of its sheet.
+      const inFrame = (T: Mat[], f: number, g: number) => {
+        const M = mul(invRigid(T[g]), T[f]);
+        return m.faces[f].map((v) => apply(M, m.verts[v][0], m.verts[v][1], 0));
+      };
+      // Which pairs lie in one plane, as the step begins and then at the moment before.
+      const together = new Uint8Array(cross.length / 2);
+      // Every face's placement at the moment looked at last: the step's start, then each moment in turn.
+      let last = tr.map((t) => t.T);
+      if (cross.length) { place(last); scan(cross, radius, at, together); }
+      through: for (let n = 0; n < TEAR_MOMENTS.length; n++) {
+        const u = TEAR_MOMENTS[n];
+        const frame = frames[n] ?? player.evaluate(m.starts[k] + step.duration * u);
+        const prev = last;   // the moment before this one
+        last = frame.T;
         for (let i = 0; i < pairs.length; i++) {
-          const { f, g, on } = pairs[i];
+          const { f, g, on, came } = pairs[i];
           const M = mul(invRigid(frame.T[g]), frame.T[f]);
           const P = m.faces[f].map((v) => apply(M, m.verts[v][0], m.verts[v][1], 0));
           // Only paper over g counts: a flap folded right over lands past g's edge, and that is not through g.
@@ -312,10 +499,66 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
             continue;
           }
           if (over(beyond(P, sides[i], THROUGH_DEPTH)) < THROUGH_AREA) continue;
-          const how = met[i] < 0 ? `which it lay ${on ? 'on' : 'under'} when the step began` : `which it met again at ${Math.round(met[i] * 100)}% of the step, after the two had moved apart`;
-          const also = tr[g].chain.length ? `${met[i] < 0 ? '' : ','} and which also moves, on different joints` : '';
+          // All of f that lies over g is on the other side now, and of that paper less than THROUGH_AREA lay over
+          // g at the moment before: f has gone round g's edge, not through g. Paper lying across a crease does this
+          // when the paper past the crease folds away under it. The two parted in between, so this is their side now.
+          if (over(beyond(P, -sides[i], CROSS_DEPTH)) < THROUGH_AREA) {
+            const was = overPart(mul(invRigid(prev[g]), prev[f]), sheets[f], sheets[g]);
+            const lap = was.length < 3 ? [] : clipConvex(overPart(M, sheets[f], sheets[g]), was);
+            if (lap.length < 3 || Math.abs(signedArea(lap)) < THROUGH_AREA) { sides[i] = -sides[i]; met[i] = u; continue; }
+          }
+          const fresh = met[i] < 0 || met[i] === came;
+          const how = met[i] < 0 ? `which it lay ${on ? 'on' : 'under'} when the step began`
+            : met[i] === came ? `which it came to lie ${on ? 'on' : 'under'} at ${pc(met[i])} of the step`
+            : `which it met again at ${pc(met[i])} of the step, after the two had moved apart`;
+          const also = tr[g].chain.length ? `${fresh ? '' : ','} and which also moves, on different joints` : '';
           issues.push({ kind: 'through', step: k, label: step.label, at: u, detail: `face ${f} passes through face ${g}, ${how}${also}` });
           break through;
+        }
+        if (!cross.length) continue;
+        place(frame.T);
+        const near = scan(cross, radius, at, together);
+        for (const p of near.cross) {
+          const f = cross[p], g = cross[p + 1];
+          const ids = listed(p);
+          if (ids && ids.some((i) => sides[i] !== 0)) continue;
+          if (reach(inFrame(frame.T, f, g), sheets[g]) <= CROSS_DEPTH || reach(inFrame(frame.T, g, f), sheets[f]) <= CROSS_DEPTH) continue;
+          // Named moving face first.
+          const [a, b] = tr[f].chain.length ? [f, g] : [g, f];
+          const came = ids && pairs[ids[0]].came;
+          const meet = !ids ? 'They did not lie on each other when the step began: they meet during it'
+            : came === undefined ? 'They lay one on the other when the step began, moved apart, and meet again here'
+            : `They came to lie one on the other at ${pc(came)} of the step, moved apart, and meet again here`;
+          const how = tr[b].chain.length ? 'Both move, on different joints' : `Face ${a} moves; face ${b} stays still`;
+          issues.push({ kind: 'through', step: k, label: step.label, at: u, detail: `face ${a} and face ${b} pass through each other, each crossing the other inside its outline. ${meet}. ${how}` });
+          break through;
+        }
+        // Pairs that have come to lie in one plane, where they overlap, lie on each other there. At the last moment
+        // there is no later one to look at them in.
+        if (n === TEAR_MOMENTS.length - 1) continue;
+        for (const p of near.landed) {
+          const f = cross[p], g = cross[p + 1];
+          const lap = clipConvex(ccw(inFrame(frame.T, f, g).map((q) => [q[0], q[1]] as P2)), sheets[g]);
+          if (lap.length < 3 || Math.abs(signedArea(lap)) <= THROUGH_AREA) continue;
+          const ids = listed(p);
+          if (ids) {
+            // On the list already: a pair that is apart learns its side again here.
+            for (const i of ids) {
+              const s = sides[i] ? 0 : sideOver(inFrame(prev, pairs[i].f, pairs[i].g), sheets[pairs[i].g]);
+              if (s) { sides[i] = s; met[i] = u; }
+            }
+            continue;
+          }
+          const added: number[] = [];
+          for (const [a, b] of [[f, g], [g, f]]) {
+            const s = tr[a].chain.length ? sideOver(inFrame(prev, a, b), sheets[b]) : 0;
+            if (!s) continue;
+            pairs.push({ f: a, g: b, side: s, on: s * frame.T[b][10] > 0, came: u });
+            sides.push(s);
+            met.push(u);
+            added.push(pairs.length - 1);
+          }
+          if (added.length) onList.set(f * nf + g, added);
         }
       }
     }
