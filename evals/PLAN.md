@@ -217,4 +217,12 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   The session was switched to another model by the owner. Resumed at 01:28 with the same run id and args;
   the engine agents' brief now names the documents and snippets that already use `vertex()`, and the skill
   agent runs again as a second pass over the first one's work.
+- 01:35 UTC. The owner: "you can change the model and do same stuff." Standing rule from now: when a model's
+  usage limit stops an agent, run the same task on another model and carry on; do not wait for the reset.
+  The three workflow scripts (`fold-fixes-round2.js`, `fold-tool-research-wf_d174be02-599.js`,
+  `fold-eval-round2.js`) now do this themselves: an agent that returns nothing is run again on opus, then on
+  sonnet. The run going now loaded its script before this change, so if it stops, resume it with the same run
+  id and args and the fallback applies from there. If the session's own model is the one at its limit, switch
+  the session with /model as well. For a fair round 3, authors and judges should all be on one model, and the
+  report must say which.
 
