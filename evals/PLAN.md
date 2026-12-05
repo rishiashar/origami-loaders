@@ -265,7 +265,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - 04:10 UTC. Step 5's critic and roadmap started: `wf_d174be02-599` resumed (no args). The four research
   agents came from cache; only the critic and the roadmap run. Their prompts now say what step 11 built, and
   the roadmap starts with a few plain-words lines for the owner.
-- 05:02 UTC. Step 5 done: the critic corrected the four research files (they now open with a dated note of what
+- 04:59 UTC. Step 5 done: the critic corrected the four research files (they now open with a dated note of what
   changed and what is built since) and `docs/ROADMAP.md` is written; both committed. The critic's main find:
   the check samples paint order at only four moments a step, and five models that pass hide faults between them
   (crane step 29, plane step 7, frog steps 10 and 11, round 1's helmet step 7; round 2's kimono only at 200
