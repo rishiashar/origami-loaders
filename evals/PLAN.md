@@ -30,10 +30,15 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [x] 11. Build what round 2 asked for: bench, engine, the butterfly's two steps, the skill's text, sceptic's
   passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, then a pass that tries to break it all. (done
   except the sceptic passes, which became step 13)
-- [ ] 14. The roadmap's "Next" items 1 to 4 and 7: paint order checked at 40 moments with a fault's span; a gate
+- [x] 14. The roadmap's "Next" items 1 to 4 and 7: paint order checked at 40 moments with a fault's span; a gate
   at the first failing step and a log of every run; THROUGH for two moving faces; `render --mark`; the built-in
-  examples passing the denser check. One run, `fold-next.js`, before round 3.
-- [ ] 12. Round 3 (after step 14): unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
+  examples passing the denser check. One run, `fold-next.js`, before round 3. (done 09:00, commits 63d5adc to ca07b8f)
+- [ ] 15. Two gaps the step-14 verifier found, closed before round 3 so its authors meet neither: ORDER fails the
+  round 1 helmet for overlaps that other paper hides completely (a false alarm an author would be told to stop
+  at), and THROUGH misses two flaps that did not overlap when the step began (`snippets/engine-layer.ts` passes
+  while its flaps cross). Also: commands the bench prints must run from the folder it was run in. One run,
+  `fold-gaps.js`.
+- [ ] 12. Round 3 (after steps 14 and 15): unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
   butterfly: the skill now teaches its steps.
 - [ ] 13. Sceptic's passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, and the minor faults the
   verification pass left (listed in `evals/REPORT.md`).
@@ -277,4 +282,16 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   earlier had a placeholder for the base commit and was stopped before any agent changed anything.) Agents in
   turn: check:order, examples, bench:gate, bench:through, bench:mark, skill, verify; each falls back to another
   model if one returns nothing. To resume: same script, `resumeFromRunId: "wf_a04c0390-81c"`, same args.
+- 09:10 UTC. Step 14 done: run `wf_a04c0390-81c` finished, 7 agents, none failed, about 4 hours. I committed each
+  agent's work as it finished (63d5adc, 8b76202, f88a68a and 5ecfca3 as work in progress, 8b16676, fd0c87c,
+  8963169, ca07b8f); the verifier's own fixes landed in the last two. My own checks after: tsc clean, vitest 211 of
+  211, 79 of 81 models and snippets pass (the two that fail are round 1's samurai helmet, newly, and round 2's
+  butterfly, as before; both evidence, untouched). I looked at crane step 29 and frog step 11 strips (clean) and
+  the helmet's flagged moment with `--mark 8,9,2,1`: the overlaps it names sit under other paper, so nothing shows.
+  The verifier fixed two log bugs (an unwritable FOLD_LOG crashed with a stack trace; a FOLD_LOG behind a link
+  into the repo was written there) and closed two test gaps. Left open by it, and taken up as step 15: ORDER counts
+  overlaps hidden under other paper (the helmet's new failure is such a false alarm); THROUGH misses flaps that
+  did not overlap when the step began (engine-layer.ts); printed commands assume the repository root. Also open,
+  not taken up: render exits 0 when the check fails (by design: it still draws); runs started at the same moment
+  print the same run number.
 
