@@ -33,11 +33,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [x] 14. The roadmap's "Next" items 1 to 4 and 7: paint order checked at 40 moments with a fault's span; a gate
   at the first failing step and a log of every run; THROUGH for two moving faces; `render --mark`; the built-in
   examples passing the denser check. One run, `fold-next.js`, before round 3. (done 09:00, commits 63d5adc to ca07b8f)
-- [ ] 15. Two gaps the step-14 verifier found, closed before round 3 so its authors meet neither: ORDER fails the
+- [x] 15. Two gaps the step-14 verifier found, closed before round 3 so its authors meet neither: ORDER fails the
   round 1 helmet for overlaps that other paper hides completely (a false alarm an author would be told to stop
   at), and THROUGH misses two flaps that did not overlap when the step began (`snippets/engine-layer.ts` passes
   while its flaps cross). Also: commands the bench prints must run from the folder it was run in. One run,
-  `fold-gaps.js`.
+  `fold-gaps.js`, then `fold-gaps2.js` for the two faults its verifier found. (done 14:58, at 6e62183)
 - [ ] 12. Round 3 (after steps 14 and 15): unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
   butterfly: the skill now teaches its steps.
 - [ ] 13. Sceptic's passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, and the minor faults the
@@ -317,4 +317,14 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   `fold-gaps2-wf_9cdeae87-13b.js`, args `{"base": "143f7b09f2cd36306a8cf4af4ff8c41d8425d044"}`, agents
   check:width, check:overfold, skill, verify. The verifier's test models are copied to /tmp/fold-work/gaps2-cases/.
   To resume: same script, `resumeFromRunId: "wf_9cdeae87-13b"`, same args.
+- 14:58 UTC. Step 15 done. The second run (`wf_9cdeae87-13b`, 4 agents, none failed) made "what shows" need half
+  a pixel of width as well as MIN_AREA (the helmet now passes at every pose scale from 1.8 to 2.4; a strip under
+  half a pixel passes, 0.51 px and wider fails), and added a check that a crease never turns past flat (reported
+  as THROUGH; 0.01 degree bar, measured: every passing model stays within 1e-13 degree of flat), with 12 extra
+  moments in short joint windows. Committed d943f4c (snapshot), 340d0a4, 66885aa, 6e62183. My checks: tsc clean,
+  239 of 239 tests, 80 of 81 pass (only round 2's butterfly, whose THROUGH now names a crease turning to 360
+  degrees; the verifier proved it real in numbers). Left, minor and by design: the pass sentence still says "40
+  moments"; the 0.0002 bar after the half-pixel opening can drop a wedge just over it at the end of a run.
+  Next: round 3 (step 12) from local branch `round3-base` at this commit, and step 13's sceptic passes on the
+  four reference files beside it (documents only, so the judges' bench does not change mid-round).
 
