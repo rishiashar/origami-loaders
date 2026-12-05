@@ -252,7 +252,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   touched two lines in `scripts/`, left uncommitted for it.
   For round 3: the skill now teaches the butterfly's steps 7, 8 and 15, so the butterfly is no longer an
   unseen test. Round 3 uses only models from the twelve in `docs/research/corpus.md` that no round has used.
-- 04:40 UTC. Step 11 done. The fixes run finished with all seven agents (1.49M tokens, 2 h 41 min after the
+- 04:07 UTC. Step 11 done. The fixes run finished with all seven agents (1.49M tokens, 2 h 41 min after the
   resume). Its verification agent: tsc clean, 157 of 157 tests, 26 of 27 models pass (the round 2 butterfly
   fails as before, kept as evidence), 437 of 437 pictures identical to 86c14b3, 18 of 21 engine mutations
   caught, eight small faults fixed, the rest listed. Everything was already committed (last 8d8564e). I ran
