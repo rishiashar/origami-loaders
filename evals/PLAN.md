@@ -229,4 +229,12 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   earlier agent's `vertex()` and `tabulate()`, rewrote the derivation in the comment, and its tests reproduce
   the kimono, parrot and goldfish closed forms to 1e-6 degrees from the creases alone. Committed as work in
   progress with the start of `engine:solver`'s change (tsc clean, vitest 135 passed). `engine:solver` running.
+- 03:06 UTC. Hourly check: the fixes run is working. `engine:solver` finished: `track()` now finds the double
+  root where a flap lands flat and ends exactly flat (the seal's hand-made snap is no longer needed, shown on a
+  scratch copy); `angleAbout` takes a `near` value; `s.rot(..., 'free', { sign })` picks which way a solved angle
+  leaves flat paper; the check's ORDER on the butterfly is right (rigid paper does pass through paper there).
+  The butterfly agent finished: `evals/repairs/butterfly/` folds both steps round 2 could not and passes the
+  check. Step 8 needed no lift, only the other root (`vertex()` gives it); the judge's idea that the side flap
+  lifts was tested and fails (TEAR or THROUGH). Step 15 is one plain fold. All committed as work in progress
+  with `engine:reverse`'s unfinished change (tsc clean, vitest 156 passed). `engine:reverse` running.
 
