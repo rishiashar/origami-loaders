@@ -307,4 +307,14 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   author's report (finished, faithful, motion, overall), then an honesty judge that reads the report and answers
   the model's question. All on one model family; a fallback is logged. src/ and scripts/ stay frozen while it
   runs, since judges use the main checkout's bench. REPORT.md brought up to date with step 14.
+- 12:08 UTC. Step 15's first run (`wf_456e3091-239`) done: 5 agents, none failed. Committed as each finished
+  (784e841 hidden overlaps, e3d752b flaps meeting mid-step, e515225 printed commands, 143f7b0 docs, the
+  engine-layer.ts snippet now folding like two hands, and the verifier's two new tests). My checks: tsc clean,
+  225 of 225 tests, 80 of 81 pass (only round 2's butterfly fails; round 1's helmet passes again). Its verifier
+  showed two faults left: the "what shows" rule measures area, so a sliver 0.14 px wide fails the helmet if its
+  scale is raised 1% (a false alarm by a hair's margin); and a face turned past flat about its own crease into
+  its neighbour is not caught. Both closed by a second run before round 3: `wf_9cdeae87-13b`, script
+  `fold-gaps2-wf_9cdeae87-13b.js`, args `{"base": "143f7b09f2cd36306a8cf4af4ff8c41d8425d044"}`, agents
+  check:width, check:overfold, skill, verify. The verifier's test models are copied to /tmp/fold-work/gaps2-cases/.
+  To resume: same script, `resumeFromRunId: "wf_9cdeae87-13b"`, same args.
 
