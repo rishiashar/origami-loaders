@@ -210,10 +210,21 @@ The breaking agent found and fixed two faults in the run log and two gaps in the
 tsc clean, 211 of 211 tests, 79 of 81 models and snippets pass. The two that fail are both kept as evidence:
 round 2's butterfly, as before, and round 1's helmet, newly.
 
-The helmet's new failure is a false alarm. The two overlaps it names lie under other paper the whole time, so
-nothing shows (I rendered the moment with the faces outlined). And a snippet's two flaps pass through each
-other without the check seeing it, because they did not overlap when the step began. Both would mislead the
-next round's authors, so they are being closed now, before round 3 (plan step 15).
+The helmet's new failure was a false alarm: the two overlaps it named lay under other paper the whole time, so
+nothing showed. And a snippet's two flaps passed through each other without the check seeing it, because they
+had not overlapped when the step began. Both would have misled the next round's authors, so two more runs closed
+them before round 3 (plan step 15):
+
+- **Only what can be seen counts.** A wrong drawing order is a fault only where it shows, and only where the part
+  that shows is at least half a pixel wide in the bench's pictures. The helmet passes again, at any size.
+- **Flaps that meet mid-step.** Two pieces that start apart and pass through each other are now caught. So is a
+  flap turned past flat about its own crease, into the paper beside it. The snippet that did this now folds its
+  two flaps one after the other, as two hands would.
+- **Commands that run as printed.** Every command the bench suggests now works from whatever folder it ran in.
+
+Each run ended with an agent trying to break it. After the last: tsc clean, 239 of 239 tests, 80 of 81 models and
+snippets pass (only round 2's butterfly fails, kept as evidence), and every finished picture of the ten examples
+is byte-identical to before.
 
 ## Not done
 
@@ -221,7 +232,7 @@ next round's authors, so they are being closed now, before round 3 (plan step 15
   scissors cut?), pajarita (swivels with no recipe), crow (petal folds and small reverse folds), traditional
   frog. Each author works in its own clean copy of the repository, so it cannot see earlier models. A first
   judge writes questions from the diagram before any model exists; a second scores the model without seeing the
-  author's report; a third checks the report against the model. The script is ready and starts after step 15.
+  author's report; a third checks the report against the model. Running now.
 - **Sceptic's passes** on `engine.md`, `bench.md`, `diagrams.md` and `view.md`. Only `folds.md` has had one.
 - **The round 2 models with the new calls.** The parrot and seal in `evals/round2/` keep their old code as
   evidence; only scratch copies show the new reverse fold working on them.
