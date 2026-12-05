@@ -100,4 +100,20 @@ describe('the order check and an overlap that other paper covers', () => {
     expect(r.ok).toBe(false);
     expect(r.text).toContain(`They overlap by ${pair.area.toFixed(3)} on screen, and ${pair.shown.toFixed(3)} of that shows: paper drawn after both covers the rest.`);
   });
+
+  it('counts a packet painted inside out only where it shows, too', () => {
+    // The same paper, then a hop that lifts every layer as one packet, so the strip and the face under it are a
+    // packet turning as one, with the strip nearer the eye. The face under it is painted over it during the hop.
+    const hop = (c: number) => {
+      const F = new Folder();
+      F.step({ diagram: 1, label: 'Fold the right side over', duration: 1 }, (s) => { s.fold([0.5, -1], [0.5, 1], { side: [1, 0], toward: 1 }); });
+      F.step({ diagram: 2, label: 'Fold the left side over', duration: 1 }, (s) => { s.fold([c, -1], [c, 1], { side: [-1, 0], toward: 1 }); });
+      F.step({ diagram: 3, label: 'Hop', duration: 1 }, (s) => { s.attach(s.select(), s.move([0, 0.3, 0], { ease: 'breathe' })); });
+      return F.compile();
+    };
+    const inside = (c: number) => { const m = hop(c); return { m, ...faces(m), inside: misdrawn(m, HOLD, held(m)).inside }; };
+    const open = inside(-0.6);
+    expect(open.inside.map((p) => [p.far, p.near])).toEqual([[open.under, open.strip]]);
+    expect(inside(-0.2).inside).toEqual([]);
+  });
 });

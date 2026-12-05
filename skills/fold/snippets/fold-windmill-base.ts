@@ -23,9 +23,9 @@ import { Folder, eases, vertex, type P2 } from 'origami-loaders';
  *
  * No two of the four creases lie on one line, so the vertex folds two ways. Left out, drive()'s third
  * argument is 'ahead': the creases next to T's line turn further than it, B swings out early and C opens
- * off the strip, and nothing passes through anything. With 'behind' the check passes the top step, but its
- * strip shows the strip standing in front of the corners, the corners end white side out, and the bottom
- * step fails with ORDER. Try the default first, and strip the step either way.
+ * off the strip, and nothing passes through anything. With 'behind' the check reports THROUGH at 17% of
+ * each end's step: the flap's paper goes through the end strip it lies on. Try the default first, and
+ * strip the step either way.
  */
 /** The cupboard creases are x = ±Q; the ends fold over on y = ±Q. */
 const Q = 0.5;

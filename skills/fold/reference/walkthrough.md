@@ -59,15 +59,18 @@ function part([x, y]: P2): 'base' | 'leftFlap' | 'rightFlap' {
 time. Each passed, and each render matched the diagram's next picture.
 
 **Wrong turn 1: a fold with no `where`.** Step 3 went in without one, and the check caught it. This is
-that model run again on today's bench, from its own folder, with the face lists cut short:
+that model run again on today's bench, from its own folder, with the face lists cut short and the bench's
+path written as it reads from the repository root:
 
 ```
-3 problems:
-  ORDER  step 3 "Fold the flaps up for ears" from 51% to 63% of the step, 114 ms unbroken. At 57%: 23 overlaps painted back to front, the largest first:
+4 problems:
+  ORDER  step 3 "Fold the flaps up for ears" from 52% to 63% of the step, 104 ms unbroken. At 57%: 23 overlaps painted back to front where they show, the largest first:
       ...
-      To see it: node scripts/fold.mjs render cat.ts --big "3@0.57" --mark 15,0,19,4
+      To see it: node scripts/fold.mjs render cat.ts --big "3@0.57" --mark 18,0,19,17
   TEAR  step 3 "Fold the flaps up for ears" at 35%: crease 15 opens by 0.0044. The crease runs (0.000, 0.383) to (0.418, 0.582) on the sheet, between face 5 at sheet (0.000, 0.655) and face 6 at sheet (0.272, 0.419). One of them moved and the other did not, or they turned about different lines.
       To see it: node scripts/fold.mjs render cat.ts --big "3@0.34965" --mark 5,6
+  THROUGH  step 3 "Fold the flaps up for ears" at 50%: face 5 and face 1 pass through each other, each crossing the other inside its outline. They did not lie on each other when the step began: they meet during it. Face 5 moves; face 1 stays still (face 5 is at sheet (0.000, 0.655); face 1 is at sheet (-0.214, 0.086)).
+      To see it: node scripts/fold.mjs render cat.ts --big "3@0.4995" --mark 5,1
   TEAR  step 4 "Away" at 2%: crease 20 opens by 0.9062. ...
       To see it: node scripts/fold.mjs render cat.ts --big "4@0.024975" --mark 7,8
 
@@ -75,7 +78,7 @@ First failing step: 3 "Fold the flaps up for ears". Clean up to step 2. Step 4 i
 ```
 
 Step 4 is the outro, built on step 3. It moves no paper, so its TEAR is a crease that step 3 left open.
-All three problems went when step 3 was fixed. `fold` cuts every flat face along the whole line. Both ear folds had also taken the triangle behind the
+All four problems went when step 3 was fixed. `fold` cuts every flat face along the whole line. Both ear folds had also taken the triangle behind the
 flaps, and both had taken the bottom tip. The render was a crumpled shape. The fix names the flap:
 
 ```ts

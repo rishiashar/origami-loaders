@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error: no types for Node's modules
 import { spawnSync } from 'node:child_process';
 // @ts-expect-error: no types for Node's modules
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 // @ts-expect-error: no types for Node's modules
 import { tmpdir } from 'node:os';
 import { Folder, type Folded } from '../src/index';
@@ -590,5 +590,31 @@ describe('every command the bench prints runs as printed, from the folder it was
     expect(out).toContain(`To see it: node ../scripts/fold.mjs render ${model} --big`);
     expect(out).toContain(`Its runs: node ../scripts/fold.mjs log ${model}`);
     runAll(`${root}/test`, [out]);
+  }, 300_000);
+
+  it('with a space and a quote in the bench\'s own path: that path in single quotes', () => {
+    // Node follows links to the script it runs, so the bench's two files are copied; what they read is linked.
+    const copy = `${dir}/the bench's copy`;
+    mkdirSync(`${copy}/scripts`, { recursive: true });
+    for (const f of ['fold.mjs', 'fold-bench.ts']) copyFileSync(`${root}/scripts/${f}`, `${copy}/scripts/${f}`);
+    for (const f of ['src', 'node_modules', 'tsconfig.json', 'package.json']) symlinkSync(`${root}/${f}`, `${copy}/${f}`);
+    writeFileSync(`${dir}/tear.ts`, TEAR_MODEL);
+    mkdirSync(`${dir}/elsewhere`);
+    // From the folder that holds the copy, its path from there; from another folder outside the repository, in full.
+    const cases: [string, string, string][] = [
+      [dir, 'tear.ts', `node 'the bench'\\''s copy/scripts/fold.mjs'`],
+      [`${dir}/elsewhere`, '../tear.ts', `node '${dir}/the bench'\\''s copy/scripts/fold.mjs'`],
+    ];
+    for (const [cwd, model, bench] of cases) {
+      const r = spawnSync(process.execPath, [`${copy}/scripts/fold.mjs`, 'check', model], { cwd, encoding: 'utf8', env: { ...process.env, PATH, FOLD_LOG: `${dir}/log.jsonl` } });
+      const printed = commands(r.stdout + r.stderr);
+      expect(printed.length, r.stdout + r.stderr).toBeGreaterThan(1);
+      for (const c of printed) expect(c.startsWith(`${bench} `), c).toBe(true);
+      const log = printed.find((c) => / log /.test(c))!;
+      expect(shell(cwd, log).out, log).toMatch(/: \d+ runs? in /);
+      // The render line's bench and model, given to check: they run as printed.
+      const again = printed.find((c) => / render /.test(c))!.replace(/ render (\S+) .*$/, ' check $1');
+      expect(shell(cwd, again).out, again).toContain('First failing step: 1 "Fold the right side over".');
+    }
   }, 300_000);
 });

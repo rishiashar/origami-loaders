@@ -359,31 +359,36 @@ After each step the engine stacks overlapping faces by where the paper was just 
 of the way through the window of the joint that lands it last. So two hands in one step, at `[0, 0.7]` and
 `[0.3, 1]`, stack the same as the same two folds in two steps: the later hand lands over the first. That
 is right for plain folds. A face that ends the step exactly where it began (a flick out and back)
-keeps the order it had against every other such face and every face that did not move. When two
-flaps land in one plane at once, or a packet turns inside out, nothing in the motion decides; `layer`
-says which is on top wherever they overlap at the end. A pair you force always holds, even where the
-motion orders the faces round it the other way. Each argument is a list of faces, or a filter that
-picks from every face once the step's cuts are done. Snippet: `engine-layer.ts`.
+keeps the order it had against every other such face and every face that did not move. Where paper
+lands in one plane together without passing through, or a packet turns inside out, the motion may not
+decide; `layer` says which is on top wherever they overlap at the end. Two flaps folded in at once from
+both sides that overlap when they land do not count: they pass through each other, and the check reports
+THROUGH. A pair you force always holds, even where the motion orders the faces round it the other way.
+Each argument is a list of faces, or a filter that picks from every face once the step's cuts are done.
+Snippet: `engine-layer.ts`.
 
 ```ts
-s.fold([-0.2, -1], [-0.2, 1], { side: [-1, 0], toward: 1 });
-s.fold([0.2, -1], [0.2, 1], { side: [1, 0], toward: 1 });
-s.layer((f) => f.sheet[0] < -0.2, (f) => f.sheet[0] > 0.2);   // the left flap over the right
+s.fold([0.4, -1], [0.4, 1], { side: [1, 0], toward: 1, at: [0, 0.6] });
+s.fold([-0.4, -1], [-0.4, 1], { side: [-1, 0], toward: 1, at: [0.4, 1] });
+s.layer((f) => f.sheet[0] < -0.4, (f) => f.sheet[0] > 0.4);   // the left flap over the right
 ```
 
-The two folds in the snippet run at the same moment, so the flaps pass through each other on the way
-down, which paper cannot do. The check passes it: each flap is one face, the case where `bench.md` (ORDER)
-says the check can miss a crossing. The snippet shows the call only. In a model, two hands are staggered
-and the later one lands on top by itself; `layer` is for paper that lands in one plane at once without
-crossing on the way, such as the two halves of each of the whale's ears as they lie down (whale.ts), or
-a packet that turns inside out.
+The two hands in the snippet are staggered, so the left flap lands later and on top by itself: the call
+writes that order down and changes nothing. Where `layer` decides is the two halves of a rabbit ear
+lying down: they stand back to back and lie down together. Without its `layer` line, `engine-geometry.ts`
+ends with the lower half of the ear on top; with it, the upper half, as on paper. whale.ts makes the same
+call for its ear.
+In `fold-waterbomb-base.ts` and `fold-squash.ts` the motion gives the same order with or without their
+`layer` calls.
 
 A filter says "everything except the tucked corner" in one line, and it still names the right paper
 if a later fold in the same step cuts it. A list works too: `s.layer(left, right)` with the faces two
 folds returned.
 
-The mistakes: without `layer` this step still passes the check, with the right flap on top. The check
-cannot know which you meant; `stack` shows you. Given lists, call `layer` after the last cut in the
+The mistakes: a forced order against the motion. It holds, and the check does not see it: with the
+snippet's two windows swapped the right flap lands later, `layer` still puts the left one on top, and
+the check passes. Use `layer` where the motion cannot tell, and `stack` the step to see the order you
+got. Given lists, call `layer` after the last cut in the
 step: faces cut after the call are new faces, and the order given for the old ones is lost. Filters do
 not have that problem. A flap that tucks inside is `tuck`, not `fold` and `layer`.
 
@@ -602,9 +607,8 @@ the two creases next to the driven one turn further than it; `'behind'`, less fa
   on which crease you drive. Leave the argument out, run the check and strip the step, and if either
   shows paper through paper, pass the other one. In `fold-fish-base-folded.ts` the default is right and
   `'behind'` gives THROUGH at 25% and ORDER from 48% to 57% of the step, on both edge-in steps. In
-  `fold-windmill-base.ts` the default is right too;
-  `'behind'` passes the check on the first end, and only the strip shows it wrong: the strip passes in
-  front of the corners, and they end white side out.
+  `fold-windmill-base.ts` the default is right too; `'behind'` gives THROUGH at 17% of each end's step,
+  where the flap's paper goes through the end strip it lies on.
 
 If the check reports THROUGH or ORDER mid-step, try the other sign of the driven turn first. The other
 way is the next thing to try only where no two creases lie on one line.
