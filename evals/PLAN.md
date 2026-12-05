@@ -37,7 +37,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   round 1 helmet for overlaps that other paper hides completely (a false alarm an author would be told to stop
   at), and THROUGH misses two flaps that did not overlap when the step began (`snippets/engine-layer.ts` passes
   while its flaps cross). Also: commands the bench prints must run from the folder it was run in. One run,
-  `fold-gaps.js`, then `fold-gaps2.js` for the two faults its verifier found. (done 14:58, at 6e62183)
+  `fold-gaps.js`, then `fold-gaps2.js` for the two faults its verifier found. (done 14:28, at 6e62183)
 - [ ] 12. Round 3 (after steps 14 and 15): unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
   butterfly: the skill now teaches its steps.
 - [ ] 13. Sceptic's passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, and the minor faults the
@@ -317,7 +317,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   `fold-gaps2-wf_9cdeae87-13b.js`, args `{"base": "143f7b09f2cd36306a8cf4af4ff8c41d8425d044"}`, agents
   check:width, check:overfold, skill, verify. The verifier's test models are copied to /tmp/fold-work/gaps2-cases/.
   To resume: same script, `resumeFromRunId: "wf_9cdeae87-13b"`, same args.
-- 14:58 UTC. Step 15 done. The second run (`wf_9cdeae87-13b`, 4 agents, none failed) made "what shows" need half
+- 14:28 UTC. Step 15 done. The second run (`wf_9cdeae87-13b`, 4 agents, none failed) made "what shows" need half
   a pixel of width as well as MIN_AREA (the helmet now passes at every pose scale from 1.8 to 2.4; a strip under
   half a pixel passes, 0.51 px and wider fails), and added a check that a crease never turns past flat (reported
   as THROUGH; 0.01 degree bar, measured: every passing model stays within 1e-13 degree of flat), with 12 extra
