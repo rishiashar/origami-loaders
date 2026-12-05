@@ -327,4 +327,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   moments"; the 0.0002 bar after the half-pixel opening can drop a wedge just over it at the end of a run.
   Next: round 3 (step 12) from local branch `round3-base` at this commit, and step 13's sceptic passes on the
   four reference files beside it (documents only, so the judges' bench does not change mid-round).
+- 14:29 UTC. Step 12, round 3, started: run `wf_4fd6a0dc-537`. Script `fold-eval-round3.js` (in the scratchpad's
+  `round3/` and copied to the session's workflow scripts folder, with `args-models.json`). Args: `{"round":
+  "round3", "branch": "round3-base", "commit": "76f9b9258230bb5a2e45e568b76cbfcb2abb2529", "models": [the six in
+  args-models.json]}`. `round3-base` is a local branch only (not pushed). To resume: the same script and args with
+  `resumeFromRunId: "wf_4fd6a0dc-537"`. I chose not to run step 13 beside it after all: two runs at once could hit
+  a usage limit mid-round and push round 3's agents onto another model, which would spoil the comparison. Step
+  13 follows round 3. src/ and scripts/ stay frozen until round 3 ends.
 
