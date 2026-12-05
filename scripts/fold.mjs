@@ -58,8 +58,9 @@
 // answers with a bot check, it waits 15, 30 and 60 s, trying again after each, before it gives up. <dir> must be
 // outside the repository: the pictures, videos and words are the site's, not ours to commit.
 import { build } from 'esbuild';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -103,22 +104,26 @@ function flags(args, name) {
   return out;
 }
 
-/** Bundle the bench with the model and load it in Node. */
+/** A mistake explained in full by its message: failed() prints it without a stack. */
+const usage = (msg) => Object.assign(new Error(msg), { usage: true });
+
+/** Bundle the bench with the model and load it in Node. Throws, with the reason, if the model does not compile or load. */
 async function bench(file) {
   const dir = mkdtempSync(join(tmpdir(), 'fold-'));
   const outfile = join(dir, 'bench.mjs');
+  const done = () => rmSync(dir, { recursive: true, force: true });
   try {
     await build({
       stdin: { contents: `import * as M from ${JSON.stringify(file)};\nimport * as B from ${JSON.stringify(join(root, 'scripts/fold-bench.ts'))};\n${PICK}\nexport const run = (cmd, o) => B[cmd](make, o);`, resolveDir: root, loader: 'ts' },
       bundle: true, platform: 'node', format: 'esm', outfile, sourcemap: 'inline', logLevel: 'silent', plugins: [engine],
     });
   } catch (e) {
-    fail('The model does not compile:\n' + (e.errors ?? []).map((x) => `  ${x.location ? `${x.location.file}:${x.location.line}:${x.location.column}: ` : ''}${x.text}`).join('\n'));
+    done();
+    throw usage('The model does not compile:\n' + (e.errors ?? []).map((x) => `  ${x.location ? `${x.location.file}:${x.location.line}:${x.location.column}: ` : ''}${x.text}`).join('\n'));
   }
-  const done = () => rmSync(dir, { recursive: true, force: true });
   try {
     return { run: (await import(pathToFileURL(outfile).href)).run, done };
-  } catch (e) { done(); fail(`The model failed while it was being loaded:\n  ${e?.message ?? e}`); }
+  } catch (e) { done(); throw usage(`The model failed while it was being loaded:\n  ${e?.message ?? e}`); }
 }
 
 /** What went wrong in the model, with the lines of .ts files that led there. A bench mistake has no stack. */
