@@ -272,4 +272,9 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   moments). The roadmap puts four small bench and check items and the built-in examples' repair before round 3,
   so round 3 runs on the stronger check and its run counts are measured. Step 14 added for that; round 3 after
   it, on the roadmap's six models (wallet, necktie, horse, pajarita, crow, traditional frog).
+- 05:00 UTC. Step 14 started: run `wf_a04c0390-81c`, script `fold-next-wf_7eca8370-337.js` in the session's
+  workflow scripts folder, args `{"base": "94e26c1192b3a7a2ba93ae1556bf4f60900313ab"}`. (A first launch a minute
+  earlier had a placeholder for the base commit and was stopped before any agent changed anything.) Agents in
+  turn: check:order, examples, bench:gate, bench:through, bench:mark, skill, verify; each falls back to another
+  model if one returns nothing. To resume: same script, `resumeFromRunId: "wf_a04c0390-81c"`, same args.
 
