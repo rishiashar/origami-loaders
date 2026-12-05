@@ -44,10 +44,18 @@
  *   plane, inside the other's outline, on both sides of it. And two that come
  *   to lie on each other during the step must each stay on the side it came
  *   from, as the side test above has it.
+ *   And two faces joined along a crease fold until they lie flat on each
+ *   other, and no further. Each crease's fold angle is followed from the flat
+ *   sheet through every moment looked at; past 180 degrees either way, one
+ *   face has turned on into the other (see creaseFaults). A crease that has
+ *   come open is left to the tearing test.
+ *   Tearing and paper through paper are looked at 40 times a step, and more
+ *   often inside the window of a joint that moves over a short part of the
+ *   step (see momentsOf).
  */
-import { apply, mul, type Mat, type Vec3 } from './math';
+import { DEG, apply, mul, type Mat, type Vec3 } from './math';
 import { ccw, centroid, clipConvex, grow, minusConvex, shrink, signedArea, type P2 } from './geom';
-import { invRigid, jointMatrix, LAYER, type Folded } from './fold';
+import { invRigid, jointMatrix, LAYER, type Folded, type Step } from './fold';
 import { Player, type Frame } from './player';
 import { defaultCamera, layoutFrame, type Layout } from './scene';
 
@@ -74,7 +82,7 @@ const TRIM = PIXEL / 4;
 /** Depth difference below which two faces count as touching, not stacked. */
 const MIN_DEPTH = 2e-5;
 
-/** Moments sampled in every step for tearing alone, which is cheap to check. */
+/** Moments sampled in every step for tearing and paper through paper, with more in a short joint window (momentsOf). */
 const TEAR_MOMENTS = Array.from({ length: 40 }, (_, i) => ((i + 1) / 40) * 0.999);
 /** Largest gap between two faces along a shared crease that still counts as joined. */
 const MAX_GAP = 2e-3;
@@ -87,6 +95,27 @@ const THROUGH_AREA = 1e-3;
  * outline, in sheet units: one layer. In `frame.T` stacked layers lie in one plane, so they reach no way past.
  */
 const CROSS_DEPTH = LAYER;
+/**
+ * The least number of moments looked at inside a joint's window, for tearing and paper through paper: as many as
+ * TEAR_MOMENTS put inside a window 0.3 of a step long (see momentsOf).
+ */
+const MIN_INSIDE = 12;
+/**
+ * How far past flat, in degrees, two faces joined along a crease may fold before it counts. Turned 0.01° past flat,
+ * paper as long as the frame's diagonal (4.5 view-box units) moves 0.0008 out of its plane, under a fifth of a pixel
+ * of the bench's large pictures. Every model in this repository that passes the check folds at most 1e-13° past flat,
+ * which is float noise: the check reads `frame.T`, which holds no layer offsets (those are moves along a stack, not
+ * turns), so a flat fold is 180° exactly.
+ */
+const PAST_FLAT = 0.01;
+/**
+ * The most a crease may turn between two moments looked at before the check looks between them too, in degrees. A
+ * crease's angle is known only up to whole turns at each moment; followed in steps of less than half a turn, it has
+ * no jumps. In the models in this repository no crease turns more than 46° between two moments.
+ */
+const MAX_TURN = 90;
+/** How many times the check halves the gap between two moments to follow a crease that turns more than MAX_TURN in it. */
+const MAX_HALVINGS = 8;
 
 const isFlat = (T: Mat) => Math.abs(Math.abs(T[10]) - 1) < 1e-6 && Math.abs(T[11]) < 1e-5;
 
@@ -366,6 +395,141 @@ export function misdrawn(m: Folded, k: number, lay: Layout, D = defaultCamera.di
 }
 
 /**
+ * The moments of a step looked at for tearing and paper through paper: TEAR_MOMENTS, and more inside the window of
+ * any joint that moves over a short part of the step. A window that holds fewer than MIN_INSIDE of TEAR_MOMENTS gets
+ * MIN_INSIDE more, evenly spaced inside it, so that a flap folded over a fiftieth of a step is not passed over between
+ * two of them. In a solved step every joint moves over the whole step.
+ */
+function momentsOf(step: Step): readonly number[] {
+  if (step.table.length) return TEAR_MOMENTS;
+  const extra: number[] = [];
+  for (const { at } of step.joints) {
+    const a = Math.max(0, at[0]), b = Math.min(TEAR_MOMENTS[TEAR_MOMENTS.length - 1], at[1]);
+    if (b <= a || TEAR_MOMENTS.filter((u) => u > a && u < b).length >= MIN_INSIDE) continue;
+    for (let i = 1; i <= MIN_INSIDE; i++) extra.push(a + ((b - a) * i) / (MIN_INSIDE + 1));
+  }
+  return extra.length ? [...new Set([...TEAR_MOMENTS, ...extra])].sort((x, y) => x - y) : TEAR_MOMENTS;
+}
+
+/** Two faces joined along an edge: the edge, the faces, and the edge's direction on the sheet, a unit vector. */
+interface Crease { edge: number; f: number; g: number; ux: number; uy: number }
+
+/**
+ * How far face f is folded from face g about their crease, in degrees from -180 to 180: 0 where the two lie open in
+ * one plane, 180 or -180 where f lies flat on g. It is the turn that takes g's frame to f's, read off a sheet
+ * direction square to the crease, which that turn carries round the crease's line.
+ */
+function foldAngle(T: Mat[], c: Crease): number {
+  const A = T[c.f], B = T[c.g], wx = -c.uy, wy = c.ux;
+  const px = A[0] * wx + A[1] * wy, py = A[4] * wx + A[5] * wy, pz = A[8] * wx + A[9] * wy;
+  const x = B[0] * px + B[4] * py + B[8] * pz, y = B[1] * px + B[5] * py + B[9] * pz, z = B[2] * px + B[6] * py + B[10] * pz;
+  return Math.atan2(z, x * wx + y * wy) / DEG;
+}
+
+/** How far crease i has come open in the frame T: the most its two faces put one of its ends apart. */
+function edgeGap(m: Folded, T: Mat[], i: number): number {
+  const e = m.edges[i];
+  let gap = 0;
+  for (const v of [e.a, e.b]) {
+    const [x, y] = m.verts[v];
+    const a = apply(T[e.faces[0]], x, y, 0), b = apply(T[e.faces[1]], x, y, 0);
+    gap = Math.max(gap, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+  }
+  return gap;
+}
+
+/**
+ * A crease folded past flat in one step: when it first went more than PAST_FLAT further than the step allows, how far
+ * past flat then, the most in the step, and how far past flat it was when the step began (below 0 if short of flat).
+ */
+interface CreaseFault { at: number; crease: Crease; past: number; most: number; began: number }
+
+/** creaseFaults, worked out once for each model: it reads every step, whichever steps the check is asked about. */
+const creaseFaultsOf = new WeakMap<Folded, (CreaseFault | undefined)[]>();
+
+/**
+ * For each step, the first crease that folds past flat in it, if one does. Every crease's fold angle is followed
+ * without jumps from the flat sheet, where it is 0, through every moment of every step looked at (momentsOf), each
+ * step's start included: at each moment it moves to the value nearest the last one. Where some crease turns more than
+ * MAX_TURN between two moments, the check looks halfway between them as well, up to MAX_HALVINGS times. So a crease
+ * folded flat one way is told from one folded flat the other way, and a turn on past flat is seen as one.
+ * In each step a crease may fold as far as 180° either way, or as far as it was folded when the step began if that is
+ * further: a fault in an earlier step is that step's, not this one's. It counts once it goes more than PAST_FLAT
+ * further, at a moment when the crease is shut (as tearing has it). The crease named is the one that does so first,
+ * and of two at once the one gone further.
+ */
+function creaseFaults(m: Folded, player: Player): (CreaseFault | undefined)[] {
+  const known = creaseFaultsOf.get(m);
+  if (known) return known;
+  const creases: Crease[] = [];
+  m.edges.forEach((e, edge) => {
+    if (e.faces.length !== 2) return;
+    const [ax, ay] = m.verts[e.a], [bx, by] = m.verts[e.b], len = Math.hypot(bx - ax, by - ay);
+    creases.push({ edge, f: e.faces[0], g: e.faces[1], ux: (bx - ax) / len, uy: (by - ay) / len });
+  });
+  const n = creases.length;
+  const angles = (T: Mat[]) => Float64Array.from(creases, (c) => foldAngle(T, c));
+  const wrap = (d: number) => d - 360 * Math.round(d / 360);
+  const frameAt = (k: number, u: number) => player.evaluate(m.starts[k] + m.steps[k].duration * u).T;
+  // Each crease's angle followed, its angle at the last moment reached (-180 to 180), how far it may fold in the step
+  // either way, and the most it has gone past flat in the step.
+  const fold = angles(m.tracks.map((t) => t[0].T)), raw = fold.slice();
+  const lo = new Float64Array(n), hi = new Float64Array(n), most = new Float64Array(n);
+  let first: { at: number; c: number; past: number } | undefined;
+  // Every crease moved on to its angle `a` in the frame T, at moment u of the step. A crease that has come open there
+  // is tearing's fault, not this one's: its two faces are not joined.
+  const reach = (a: Float64Array, T: Mat[], u: number) => {
+    for (let c = 0; c < n; c++) {
+      fold[c] += wrap(a[c] - raw[c]);
+      raw[c] = a[c];
+      const past = Math.abs(fold[c]) - 180;
+      if (past > most[c]) most[c] = past;
+      if (Math.max(fold[c] - hi[c], lo[c] - fold[c]) > PAST_FLAT && (!first || (first.at === u && past > first.past)) && edgeGap(m, T, creases[c].edge) <= MAX_GAP) first = { at: u, c, past };
+    }
+  };
+  // From the last moment reached, u0, on to the frame T at moment u of step k, looking halfway between first where a
+  // crease turns too far to follow.
+  const go = (k: number, u0: number, u: number, T: Mat[], halvings: number) => {
+    const a = angles(T);
+    if (halvings < MAX_HALVINGS && a.some((x, c) => Math.abs(wrap(x - raw[c])) > MAX_TURN)) {
+      const mid = (u0 + u) / 2;
+      go(k, u0, mid, frameAt(k, mid), halvings + 1);
+      go(k, mid, u, T, halvings + 1);
+      return;
+    }
+    reach(a, T, u);
+  };
+  const found = m.steps.map((step, k) => {
+    // The step's start, where the step before ended.
+    const start = frameAt(k, 0);
+    reach(angles(start), start, 0);
+    for (let c = 0; c < n; c++) { lo[c] = Math.min(-180, fold[c]); hi[c] = Math.max(180, fold[c]); most[c] = -Infinity; }
+    const began = Float64Array.from(fold, (x) => Math.abs(x) - 180);
+    first = undefined;
+    let u0 = 0;
+    for (const u of momentsOf(step)) { go(k, u0, u, frameAt(k, u), 0); u0 = u; }
+    const f = first as { at: number; c: number; past: number } | undefined;
+    return f && { at: f.at, crease: creases[f.c], past: f.past, most: most[f.c], began: began[f.c] };
+  });
+  creaseFaultsOf.set(m, found);
+  return found;
+}
+
+/** A crease fault, as the issue that names it. The face named first moves in the step. */
+function creaseIssue(m: Folded, k: number, c: CreaseFault): Issue {
+  const moves = (f: number) => m.tracks[f][k].chain.length > 0;
+  const [a, b] = moves(c.crease.f) || !moves(c.crease.g) ? [c.crease.f, c.crease.g] : [c.crease.g, c.crease.f];
+  const deg = (x: number) => (x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toPrecision(2));
+  const how = !moves(b) ? `Face ${b} stays still` : `Both move, on different joints`;
+  // A crease an earlier step left past flat: say so, as `past` and `most` count from flat, not from there.
+  const began = c.began > PAST_FLAT ? ` It began the step ${deg(c.began)}° past flat.` : '';
+  return {
+    kind: 'through', step: k, label: m.steps[k].label, at: c.at,
+    detail: `face ${a} turns past flat into face ${b}, about crease ${c.crease.edge}, which the two share: ${deg(c.past)}° past flat here, and ${deg(c.most)}° at most in this step.${began} ${how}. Two faces joined along a crease fold until they lie flat on each other, and no further`,
+  };
+}
+
+/**
  * The faults in a model, step by step. `moments` are the fractions of each step where paint order is
  * looked at. `o.steps` limits the check to those steps, by index, so one step can be looked at again
  * more closely; every step when it is left out.
@@ -374,16 +538,6 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
   const player = new Player(m);
   const issues: Issue[] = [];
   const D = defaultCamera.distance;
-  const edgeGap = (T: Mat[], i: number) => {
-    const e = m.edges[i];
-    let gap = 0;
-    for (const v of [e.a, e.b]) {
-      const [x, y] = m.verts[v];
-      const a = apply(T[e.faces[0]], x, y, 0), b = apply(T[e.faces[1]], x, y, 0);
-      gap = Math.max(gap, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
-    }
-    return gap;
-  };
   // Each face on its own sheet, where its transform puts it at z = 0.
   const sheets = m.faces.map((F) => ccw(F.map((v) => m.verts[v])));
   // For the crossing test: each face's middle on the sheet, how far its corners lie from it, and the faces it
@@ -424,22 +578,25 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
       }
     }
 
-    // Tearing: no crease may open at any moment. The frames are kept for paper through paper, below.
+    // Tearing: no crease may open at any moment the step is looked at (momentsOf). The frames are kept for paper
+    // through paper, below.
+    const us = momentsOf(step);
     const frames: Frame[] = [];
-    for (const u of TEAR_MOMENTS) {
+    for (const u of us) {
       const frame = player.evaluate(m.starts[k] + step.duration * u);
       frames.push(frame);
       let gap = 0, at = -1;
       m.edges.forEach((e, i) => {
         if (e.faces.length < 2) return;
-        const g = edgeGap(frame.T, i);
+        const g = edgeGap(m, frame.T, i);
         if (g > gap) { gap = g; at = i; }
       });
       if (gap > MAX_GAP) { issues.push({ kind: 'tear', step: k, label: step.label, at: u, detail: `crease ${at} opens by ${gap.toFixed(4)}` }); break; }
     }
 
-    // Paper through paper, by two tests. Paint heights play no part in either: faces are placed by `frame.T`,
-    // where stacked layers lie in one plane and only their layer order tells them apart.
+    // Paper through paper, by two tests, and a third for faces joined along a crease (creaseFaults). Paint heights
+    // play no part in any: faces are placed by `frame.T`, where stacked layers lie in one plane and only their layer
+    // order tells them apart.
     // The side test. Take every moving face that began the step flat, and every flat face on other joints that it
     // lay on or under then, whether that face stays still or moves too. Its layer says which side of that face it
     // is on, and it has to stay there. Each pair is looked at in the frame of the face lain on, which is then the
@@ -488,7 +645,10 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
     const cross = Int32Array.from(list);   // the pairs, as f, g, f, g ...
     // A pair's entries in the side test's list, or undefined.
     const listed = (p: number) => onList.get(cross[p] * nf + cross[p + 1]);
-    if (pairs.length || cross.length) {
+    // The first crease in the step that folds past flat, if one does (creaseFaults). It is named at its moment,
+    // unless one of the two tests above finds paper through paper before then.
+    const bent = creaseFaults(m, player)[k];
+    if (pairs.length || cross.length || bent) {
       // A pair whose faces no longer overlap has side 0. Apart, two faces can pass each other's edges and meet
       // again the other way round, as the two layers of a point do when a reverse fold opens it out flat and
       // turns it inside out. So the side is learnt again when they next overlap, once f is clearly on one side.
@@ -520,8 +680,9 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
       // Every face's placement at the moment looked at last: the step's start, then each moment in turn.
       let last = tr.map((t) => t.T);
       if (cross.length) { place(last); scan(cross, radius, at, together); }
-      through: for (let n = 0; n < TEAR_MOMENTS.length; n++) {
-        const u = TEAR_MOMENTS[n];
+      through: for (let n = 0; n < us.length; n++) {
+        const u = us[n];
+        if (bent && bent.at <= u) { issues.push(creaseIssue(m, k, bent)); break; }
         const frame = frames[n] ?? player.evaluate(m.starts[k] + step.duration * u);
         const prev = last;   // the moment before this one
         last = frame.T;
@@ -579,7 +740,7 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
         }
         // Pairs that have come to lie in one plane, where they overlap, lie on each other there. At the last moment
         // there is no later one to look at them in.
-        if (n === TEAR_MOMENTS.length - 1) continue;
+        if (n === us.length - 1) continue;
         for (const p of near.landed) {
           const f = cross[p], g = cross[p + 1];
           const lap = clipConvex(ccw(inFrame(frame.T, f, g).map((q) => [q[0], q[1]] as P2)), sheets[g]);

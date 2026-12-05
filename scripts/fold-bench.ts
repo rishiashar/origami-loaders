@@ -159,6 +159,12 @@ function explain(m: Folded, player: Player, i: Issue): { text: string; faces: nu
     const [a, b] = [m.verts[e.a], m.verts[e.b]];
     return { text: `${i.detail}. The crease runs ${pt(a)} to ${pt(b)} on the sheet, between ${e.faces.map((f) => `face ${f} at sheet ${pt(sheetOf(m, f))}`).join(' and ')}. One of them moved and the other did not, or they turned about different lines.`, faces: [...e.faces] };
   }
+  if (i.kind === 'through' && /turns past flat/.test(i.detail)) {
+    // A crease folded past flat: the two faces it names, in its order, and where the crease runs.
+    const e = m.edges[Number(/crease (\d+)/.exec(i.detail)?.[1])];
+    const faces = once([...i.detail.matchAll(/face (\d+)/g)].map((x) => Number(x[1])));
+    if (e) return { text: `${i.detail}. The crease runs ${pt(m.verts[e.a])} to ${pt(m.verts[e.b])} on the sheet, between ${faces.map((f) => `face ${f} at sheet ${pt(sheetOf(m, f))}`).join(' and ')}.`, faces };
+  }
   if (i.kind === 'order' && /painted back to front/.test(i.detail)) {
     const pairs = backToFront(m, player, i.step, i.at);
     if (pairs.length) {
