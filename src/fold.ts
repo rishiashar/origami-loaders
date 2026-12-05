@@ -378,9 +378,10 @@ export class StepBuilder {
    * an angle in degrees worked out for every moment of the step, `(d) => deg` with d from 0 to 1.
    *
    * A solved angle (`'free'`) starts at 0. From flat paper it can often leave 0 more than one way,
-   * and the solver takes whichever it meets first. `sign` (1 or −1) says which way it goes: the
-   * solver keeps the angle on that side of 0 until it is a degree past it, then follows it. Joints
-   * that share a free index share its sign.
+   * and the solver takes whichever it meets first. `sign` (1 or −1) says which way it goes. While the
+   * angle is still at 0, the solver looks for a way to leave it on that side; after that, it keeps the
+   * angle on that side wherever the pins allow. Joints that share a free index share its sign. If the
+   * angle never leaves 0 that way, finishing the step throws.
    */
   rot(a: P2 | Vec3, b: P2 | Vec3, deg: number | 'free' | ((d: number) => number), o: { at?: [number, number]; ease?: EaseName; free?: number; sign?: 1 | -1 } = {}): number {
     const p: Vec3 = [a[0], a[1], a[2] ?? 0];
@@ -572,20 +573,33 @@ export class StepBuilder {
    * Flat, stiff paper cannot get there with everything else shut: the point has to pass between
    * two layers that touch. Real paper flexes. The layers beside the crease spread like a mouth,
    * the point swings through, and they close again. Here that flex is one soft line on each side,
-   * square to the crease from where it meets the spine. The paper between that line and the crease
-   * lifts about it, the point folds in under it about the crease, and the lift is whatever keeps
-   * the point's spine in the plane between the two sides. So every crease stays shut all the way.
+   * from where the crease meets the spine into the paper on the far side of the crease from the tip.
+   * The paper between that line and the crease (the wedge) lifts about it, the point folds in under
+   * it about the crease, and the lift is whatever keeps the point's spine in the plane between the
+   * two sides. So every crease stays shut all the way.
    *
-   * With the point folded by a, the lift is atan(sin a / tan κ), where 90° − κ is the angle between
-   * the spine and the crease: nothing at the start, 90° − κ halfway, nothing again at the end.
+   * Call ν the angle between the spine and the crease. The point lands within ν of the crease, so the
+   * soft line must be further from the crease than that: any angle γ between ν and 180° − ν works. The
+   * largest lift is asin(sin ν / sin γ): ν when the soft line is square to the crease, nearly 90° when
+   * it is only just past ν. Square, with the point folded by a, the lift is atan(sin a / tan κ), where
+   * κ = 90° − ν: nothing at the start, ν halfway, nothing again at the end.
+   *
+   * Without `local`, the soft line is square to the crease and every flat face of the model in the
+   * wedge lifts. With `local`, only the point's own paper lifts: the faces passed that reach into the
+   * wedge and are joined to the point through paper inside it. Every other face stays still, so none
+   * may overlap that paper (above or below it) or be joined to it inside the wedge. The soft line
+   * starts square to the crease and turns toward it until that holds: it stops where the first face in
+   * the way begins. The faces that cross it are cut there, softly, and their parts beyond stay still.
+   * A flap that lies against the head stops the spread at the flap, and so does the crease where the
+   * point's paper turns into other paper. It throws if the soft line would have to come within 1° of ν.
    *
    * @param faces  The point: every layer that the crease runs through.
    * @param crease Two points on the crease (model space).
    * @param o.side A point on the part that moves, toward its tip.
    * @param o.spine Two points on the point's spine, the folded edge that joins its two sides.
    * @param o.front Which faces lie on the half of the model nearer +z (the rest are the far half).
-   * @param o.local Only the point's own layers flex open (a point that stands free, like a neck).
-   *                Otherwise every layer in the way does (a point that rises from inside a body).
+   * @param o.local The spread stays in the point's own paper and turns its soft line to stay clear of
+   *                everything else (above). Otherwise every layer in the wedge spreads.
    */
   insideReverse(faces: Sim[], crease: [P2, P2], o: { side: P2; spine: [P2, P2]; front: Filter; local?: boolean; at?: [number, number]; ease?: EaseName }): Sim[] {
     const [a, b] = crease;
@@ -606,16 +620,30 @@ export class StepBuilder {
     const mid = centroid(moved.map((f) => this.info(f).model));
     if ((mid[0] - V[0]) * c[0] + (mid[1] - V[1]) * c[1] < 0) c = [-c[0], -c[1]];
     const sinκ = n[0] * c[0] + n[1] * c[1];
-    if (sinκ < 1e-6) throw new Error('insideReverse: the point would land outside its own sides (that is an outside reverse fold)');
-    // The soft line: square to the crease, away from the tip. The point lands between it and the crease.
-    let g: P2 = [-c[1], c[0]];
-    if (g[0] * n[0] + g[1] * n[1] > 0) g = [-g[0], -g[1]];
-    const C: P2 = [V[0] + c[0], V[1] + c[1]], G: P2 = [V[0] + g[0], V[1] + g[1]];
+    if (sinκ < 1e-6) throw new Error(this.outsideReverse(moved, V, n, c));
+    // Square to the crease, away from the tip: the soft line without `local`, and where a local one starts.
+    let w: P2 = [-c[1], c[0]];
+    if (w[0] * n[0] + w[1] * n[1] > 0) w = [-w[0], -w[1]];
 
     const set = new Set(moved);
     const stays = (o.local ? parts : this.F.faces).filter((f) => !set.has(f) && isFlat(f.T) && onSide(f, -s));
+    let g = w, spread = stays;
+    if (o.local) {
+      const ν = Math.acos(Math.min(1, sinκ)) / DEG;
+      const lim = this.spreadLimit(V, c, w, stays, set, ν + 1);
+      if (lim.stuck) {
+        const { face, joined, passed, α } = lim.stuck, i = this.info(face);
+        const at = (p: P2) => `(${p[0].toFixed(3)}, ${p[1].toFixed(3)})`;
+        throw new Error(`insideReverse: with local, the face at sheet ${at(i.sheet)}, lying at ${at(i.model)}, ${joined ? 'is joined to' : 'lies against'} the paper that has to spread, from ${α.toFixed(1)}° off the crease, and the spread must reach past ${ν.toFixed(1)}° (the angle between the spine and the crease) to let the point in, with 1° to spare. `
+          + (passed ? 'That face is not joined to the point inside the spread, so it cannot lift with it. ' : 'That face is not among the faces passed. Pass it if it is part of the point\'s own paper. ')
+          + 'Or leave out local, so that every layer in the way spreads.');
+      }
+      if (lim.γ < 90) g = [Math.cos(lim.γ * DEG) * c[0] + Math.sin(lim.γ * DEG) * w[0], Math.cos(lim.γ * DEG) * c[1] + Math.sin(lim.γ * DEG) * w[1]];
+      spread = lim.lift;
+    }
+    const C: P2 = [V[0] + c[0], V[1] + c[1]], G: P2 = [V[0] + g[0], V[1] + g[1]];
     const lip = Math.sign(side(V, G, C));
-    const wedge = this.split(stays, V, G, true).filter((f) => onSide(f, -s) && Math.sign(side(V, G, this.info(f).model)) === lip);
+    const wedge = this.split(spread, V, G, true).filter((f) => onSide(f, -s) && Math.sign(side(V, G, this.info(f).model)) === lip);
 
     // On the near side the point folds away from you, in under its own side, and that side lifts toward you.
     const tip = -Math.sign(cx(c, n)) || 1;
@@ -642,6 +670,106 @@ export class StepBuilder {
     this.layer(mf, mb);
     this.layer(moved, rest.filter((f) => !isFront(f)));
     return moved;
+  }
+
+  /**
+   * Where a local spread can reach. V is where the crease meets the spine, c the crease's direction
+   * into the paper, w square to it on the far side from the tip. `spread` are the faces that may lift,
+   * `point` the faces that fold. The wedge at γ is the paper between c and the soft line γ degrees from
+   * it toward w.
+   *
+   * At each γ, a face of `spread` lifts when it reaches into the wedge and is joined to the point through
+   * paper inside it. Any other face that overlaps one that lifts, inside the wedge, or is joined to it
+   * there, is in the way. γ starts at 90 and moves to the angle where the nearest such face begins, until
+   * nothing is in the way, or until it would pass `floor`: then `stuck` names that face.
+   */
+  private spreadLimit(V: P2, c: P2, w: P2, spread: Sim[], point: Set<Sim>, floor: number) {
+    const angle = (p: P2) => {
+      const x = p[0] - V[0], y = p[1] - V[1];
+      return Math.hypot(x, y) < 1e-9 ? Infinity : Math.atan2(x * w[0] + y * w[1], x * c[0] + y * c[1]) / DEG;
+    };
+    const placed = new Map<Sim, P2[]>();
+    for (const f of this.F.faces) {
+      if (isFlat(f.T)) placed.set(f, ccw(f.poly.map((p) => { const q = apply(f.T, p[0], p[1], 0); return [q[0], q[1]] as P2; })));
+    }
+    // Which faces are joined to which, along what (model space): every pair with a face that may lift in it.
+    const may = new Set(spread);
+    const joins = new Map<Sim, { to: Sim; along: [P2, P2] }[]>();
+    for (const f of spread) {
+      const list: { to: Sim; along: [P2, P2] }[] = [];
+      for (const h of this.F.faces) {
+        if (h === f) continue;
+        const e = sharedEdge(f.poly, h.poly);
+        if (e) list.push({ to: h, along: e.map((p) => { const q = apply(f.T, p[0], p[1], 0); return [q[0], q[1]] as P2; }) as [P2, P2] });
+      }
+      joins.set(f, list);
+    }
+    const R = 100;
+    let γ = 90;
+    for (let round = 0; round < 100; round++) {
+      const g: P2 = γ < 90 ? [Math.cos(γ * DEG) * c[0] + Math.sin(γ * DEG) * w[0], Math.cos(γ * DEG) * c[1] + Math.sin(γ * DEG) * w[1]] : w;
+      const wedge = ccw([V, [V[0] + R * c[0], V[1] + R * c[1]], [V[0] + R * (c[0] + g[0]), V[1] + R * (c[1] + g[1])], [V[0] + R * g[0], V[1] + R * g[1]]]);
+      const within = new Map<Sim, P2[]>();
+      for (const f of spread) {
+        const q = clipConvex(placed.get(f)!, wedge);
+        if (q.length >= 3 && Math.abs(signedArea(q)) > 1e-10) within.set(f, q);
+      }
+      const inWedge = (e: [P2, P2]) => {
+        const k = clipSegment(e[0], e[1], wedge);
+        return k && Math.hypot(k[1][0] - k[0][0], k[1][1] - k[0][1]) > 1e-7 ? k : undefined;
+      };
+      // The faces that lift: joined to the point through paper inside the wedge.
+      const lift = new Set<Sim>();
+      const todo = [...within.keys()].filter((f) => joins.get(f)!.some((j) => point.has(j.to) && inWedge(j.along)));
+      todo.forEach((f) => lift.add(f));
+      while (todo.length) {
+        for (const j of joins.get(todo.pop()!)!) {
+          if (within.has(j.to) && !lift.has(j.to) && inWedge(j.along)) { lift.add(j.to); todo.push(j.to); }
+        }
+      }
+      let near: { face: Sim; joined: boolean; passed: boolean; α: number } | undefined;
+      const blocks = (face: Sim, joined: boolean, α: number) => { if (!near || α < near.α) near = { face, joined, passed: may.has(face), α }; };
+      for (const f of lift) {
+        const mine = within.get(f)!;
+        for (const [h, poly] of placed) {
+          if (lift.has(h) || point.has(h)) continue;
+          const both = clipConvex(poly, mine);
+          if (both.length >= 3 && Math.abs(signedArea(both)) > 1e-8) blocks(h, false, Math.min(...both.map(angle)));
+        }
+        for (const j of joins.get(f)!) {
+          if (lift.has(j.to) || point.has(j.to)) continue;
+          const k = inWedge(j.along);
+          if (k) blocks(j.to, true, Math.min(angle(k[0]), angle(k[1])));
+        }
+      }
+      if (!near || near.α >= γ - 1e-9) return { γ, lift: [...lift] };
+      if (near.α <= floor) return { γ: near.α, lift: [], stuck: near };
+      γ = near.α;
+    }
+    throw new Error('insideReverse: the local spread found no soft line in 100 tries');
+  }
+
+  /**
+   * Why a call to insideReverse looks like an outside reverse fold. The crease direction into the paper
+   * is taken toward the middle of the point's faces, so paper the crease line cuts across the spine can
+   * turn it round.
+   */
+  private outsideReverse(moved: Sim[], V: P2, n: P2, c: P2): string {
+    const half = (p: P2) => Math.sign(n[0] * (p[1] - V[1]) - n[1] * (p[0] - V[0]));
+    const toward = half([V[0] + c[0], V[1] + c[1]]);
+    const area = (f: Sim) => Math.abs(signedArea(f.poly));
+    const largest = (fs: Sim[]) => fs.reduce((x, y) => (area(y) > area(x) ? y : x));
+    const at = (p: P2) => `(${p[0].toFixed(3)}, ${p[1].toFixed(3)})`;
+    const named = (f: Sim) => { const i = this.info(f); return `sheet ${at(i.sheet)}, lying at ${at(i.model)}`; };
+    const line = 'The crease is taken as the whole line through crease[0] and crease[1], cut across every face passed, and every piece on the tip\'s side of it is the point.';
+    const there = moved.filter((f) => half(this.info(f).model) === toward);
+    const other = moved.filter((f) => half(this.info(f).model) !== toward);
+    if (toward === 0 || !there.length) return `insideReverse: the crease runs square to the spine, so the point would land on its own spine. That is not an inside reverse fold. ${line}`;
+    if (other.length) {
+      return `insideReverse: the point would land outside its own sides, as in an outside reverse fold. ${line} Here the pieces lie on both sides of the spine, and ${there.length} of them, the largest at ${named(largest(there))}, `
+        + 'lie where the crease leans away from the tip, which makes the fold look like an outside reverse fold. Pass only the faces of the point itself: a within() of the paper the earlier folds made into it.';
+    }
+    return `insideReverse: the point would land outside its own sides (that is an outside reverse fold, which the engine cannot do): from the spine, the crease leans away from the tip. ${line} The largest piece is at ${named(largest(there))}. If that is not paper of the point, pass only the point's own faces.`;
   }
 
   /** A straight move. */
@@ -721,58 +849,68 @@ export class StepBuilder {
     if (!this.nFree) return [];
     const tables = Array.from({ length: this.nFree }, () => new Float64Array(SAMPLES));
     let x = new Array(this.nFree).fill(0);
-    // The angles given a sign that have not yet gone a degree its way.
-    const leaving = new Map(this.signs);
+    /** How far apart each pin's two faces hold its point at progress d, with the solved angles v. */
+    const pinnedAt = (d: number) => (v: number[]) => {
+      const r: number[] = [];
+      for (const { a, b, pt } of this.pins) {
+        const pa = apply(this.place(a, d, v), pt[0], pt[1], 0);
+        const pb = apply(this.place(b, d, v), pt[0], pt[1], 0);
+        r.push(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
+      }
+      return r;
+    };
+    /** How far every joint that is not solved has turned (radians) or moved at progress d. */
+    const given = (d: number) => this.joints.map((j) => (j.free >= 0 ? 0 : !j.rot ? Math.hypot(...j.u) * d : j.script ? j.script(d) : j.angle * d));
     for (let i = 0; i < SAMPLES; i++) {
-      const d = i / (SAMPLES - 1);
-      const pinned = (v: number[]) => {
-        const r: number[] = [];
-        for (const { a, b, pt } of this.pins) {
-          const pa = apply(this.place(a, d, v), pt[0], pt[1], 0);
-          const pb = apply(this.place(b, d, v), pt[0], pt[1], 0);
-          r.push(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
-        }
-        return r;
-      };
+      const pinned = pinnedAt(i / (SAMPLES - 1));
       const before = x;
       x = gaussNewton(x, pinned);
-      if (leaving.size) {
-        x = this.leave(before, x, pinned, leaving);
-        for (const [k, s] of [...leaving]) if (s * x[k] > DEG) leaving.delete(k);
+      if (this.signs.size && i > 0) {
+        const now = given(i / (SAMPLES - 1)), then = given((i - 1) / (SAMPLES - 1));
+        x = this.keepSigns(before, x, pinned, Math.max(...now.map((v, j) => Math.abs(v - then[j]))));
       }
       x.forEach((v, k) => (tables[k][i] = v));
     }
-    // A flat-folded end state is singular for the solver; land it exactly.
+    // A flat-folded end state is singular for the solver, and it can stop a few degrees short of it.
+    // Put the angles within 0.1 rad of a multiple of 90° on it, if the pins hold there at least as well.
+    const miss = (v: number[]) => pinnedAt(1)(v).reduce((s, r) => s + r * r, 0);
+    const end = x, flat = end.map((v) => { const q = Math.round(v / (Math.PI / 2)) * (Math.PI / 2); return Math.abs(v - q) < 0.1 ? q : v; });
+    if (flat.some((q, k) => q !== end[k]) && miss(flat) <= Math.max(miss(end), 1e-24)) flat.forEach((q, k) => (tables[k][SAMPLES - 1] = q));
     for (const t of tables) {
       const q = Math.round(t[SAMPLES - 1] / (Math.PI / 2)) * (Math.PI / 2);
       if (Math.abs(t[SAMPLES - 1] - q) < 1e-3) t[SAMPLES - 1] = q;
+    }
+    for (const [k, s] of this.signs) {
+      if (!tables[k].some((v) => s * v > 1e-9)) {
+        throw new Error(`step "${this.meta.label}": free angle ${k} is given sign ${s}, but it never leaves 0 that way. No motion the pins allow turns it that way: give the other sign, or check the pins and the turns you give.`);
+      }
     }
     return tables;
   }
 
   /**
-   * Keep the solved angles given a sign on their side of 0 as they leave it. `x` is what the solver
-   * found from `before`, the angles a moment earlier. If one of them is on the wrong side of 0, or still
-   * on it while the pins are pulled apart, solve again from starts that lean each of them its own way,
-   * a little and then further, and take the answer nearest `before` that has every sign right. An
-   * answer far from `before` is another state of the paper, not the next moment of this one: an answer
-   * may move the angles at most ten times as far, in radians, as the pins would part if they stayed.
+   * Keep the solved angles given a sign on their side of 0. `x` is what the solver found from `before`,
+   * the angles a moment earlier, and `moved` is the most any joint that is not solved turned (radians)
+   * or moved in that moment. A signed angle is on its side when it is at least a twentieth of `moved`
+   * past 0 that way; nearer 0 is the paper still flat. If one is not, solve again from starts that lean
+   * each signed angle its own way, by half of `moved` up to eight times it, and take the answer nearest
+   * `before` that has every signed angle on its side. No answer may move an angle more than eight times
+   * `moved`: one that does is another state of the paper, not the next moment of this one. With no
+   * such answer, `x` stands.
    */
-  private leave(before: number[], x: number[], pinned: (v: number[]) => number[], leaving: Map<number, 1 | -1>): number[] {
-    const right = (v: number[]) => [...leaving].every(([k, s]) => s * v[k] > 1e-9);
-    if (right(x)) return x;
-    const push = Math.max(...pinned(before).map(Math.abs));
-    if (!(push > 1e-12)) return x;
+  private keepSigns(before: number[], x: number[], pinned: (v: number[]) => number[], moved: number): number[] {
+    const right = (v: number[]) => [...this.signs].every(([k, s]) => s * v[k] >= moved / 20);
+    if (!(moved > 1e-12) || right(x)) return x;
     const miss = (v: number[]) => pinned(v).reduce((s, r) => s + r * r, 0);
     const enough = Math.min(1e-16, Math.max(miss(x), 1e-20));
     let best = x, bestD = Infinity;
     for (const c of [0.5, 1, 2, 4, 8]) {
       for (const from of [x, before]) {
         const seed = from.slice();
-        for (const [k, s] of leaving) seed[k] = before[k] + s * c * push;
+        for (const [k, s] of this.signs) seed[k] = before[k] + s * c * moved;
         const y = gaussNewton(seed, pinned);
         const dist = Math.max(...y.map((v, k) => Math.abs(v - before[k])));
-        if (right(y) && miss(y) <= enough && dist <= 10 * push && dist < bestD) { best = y; bestD = dist; }
+        if (right(y) && miss(y) <= enough && dist <= 8 * moved && dist < bestD) { best = y; bestD = dist; }
       }
     }
     return best;
@@ -886,6 +1024,42 @@ export class StepBuilder {
     }
     F.steps.push({ ...this.meta, joints: this.joints, table, restack: this.restack, ...(this.tucks.length ? { tucks: this.tucks.length } : {}) });
   }
+}
+
+/** The stretch of boundary two faces share on the sheet, when they are joined there; otherwise undefined. */
+function sharedEdge(p: P2[], q: P2[]): [P2, P2] | undefined {
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i], b = p[(i + 1) % p.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    if (len < 1e-12) continue;
+    for (let j = 0; j < q.length; j++) {
+      const c = q[j], d = q[(j + 1) % q.length];
+      if (Math.abs(side(a, b, c)) / len > 1e-7 || Math.abs(side(a, b, d)) / len > 1e-7) continue;
+      const tc = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / (len * len);
+      const td = ((d[0] - a[0]) * dx + (d[1] - a[1]) * dy) / (len * len);
+      const lo = Math.max(0, Math.min(tc, td)), hi = Math.min(1, Math.max(tc, td));
+      if ((hi - lo) * len > 1e-7) return [[a[0] + dx * lo, a[1] + dy * lo], [a[0] + dx * hi, a[1] + dy * hi]];
+    }
+  }
+  return undefined;
+}
+
+/** The part of the segment a→b inside a counter-clockwise convex polygon, or undefined. */
+function clipSegment(a: P2, b: P2, poly: P2[]): [P2, P2] | undefined {
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    // On the edge counts as inside.
+    const near = (v: number) => (Math.abs(v) / len < 1e-9 ? 0 : v);
+    const sa = near(side(p, q, a)), sb = near(side(p, q, b));
+    if (sa < 0 && sb < 0) return undefined;
+    if (sa < 0) t0 = Math.max(t0, sa / (sa - sb));
+    else if (sb < 0) t1 = Math.min(t1, sa / (sa - sb));
+  }
+  if (t1 <= t0) return undefined;
+  const at = (t: number): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return [at(t0), at(t1)];
 }
 
 /**
