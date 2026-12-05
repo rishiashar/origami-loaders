@@ -307,7 +307,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   author's report (finished, faithful, motion, overall), then an honesty judge that reads the report and answers
   the model's question. All on one model family; a fallback is logged. src/ and scripts/ stay frozen while it
   runs, since judges use the main checkout's bench. REPORT.md brought up to date with step 14.
-- 12:08 UTC. Step 15's first run (`wf_456e3091-239`) done: 5 agents, none failed. Committed as each finished
+- 12:07 UTC. Step 15's first run (`wf_456e3091-239`) done: 5 agents, none failed. Committed as each finished
   (784e841 hidden overlaps, e3d752b flaps meeting mid-step, e515225 printed commands, 143f7b0 docs, the
   engine-layer.ts snippet now folding like two hands, and the verifier's two new tests). My checks: tsc clean,
   225 of 225 tests, 80 of 81 pass (only round 2's butterfly fails; round 1's helmet passes again). Its verifier
