@@ -9,6 +9,16 @@ import { inspect, MOMENTS, type Issue } from '../src/check';
 
 export interface Report { ok: boolean; text: string }
 
+/** n moments through a step, evenly spaced, the last at 0.999 as a step's end is drawn. */
+const grid = (n: number) => Array.from({ length: n }, (_, i) => (i + 1 === n ? 0.999 : (i + 1) / n));
+/** Where `check` looks at paint order: every fortieth of every step. These include src/check.ts's four MOMENTS. */
+const ORDER_MOMENTS = grid(40);
+/** The widest gap, in seconds, between the moments at which a step with a paint fault is looked at again. */
+const FINE_GAP = 0.005;
+/** How many times the gap at each end of a run of faulty moments is halved, to place the end more closely. */
+const EDGE_HALVINGS = 5;
+/** One frame at 60 Hz, in ms. A paint fault shorter than this may never be drawn: it is a note, not a problem. */
+const FRAME_MS = 1000 / 60;
 /** Half the loader's view box: the model is cut off beyond this. */
 const VIEW = 1.6;
 /** The whole loop, in seconds: at least LOOP_MIN, and at most LOOP_MAX or LOOP_PER_STEP for each diagram step, whichever is more. */
@@ -178,6 +188,62 @@ function linesOffPaper(m: Folded): string[] {
   return out;
 }
 
+/**
+ * Where a paint fault runs in step k, as unbroken runs from and to fractions of the step, and the issue at a
+ * moment in the middle of the longest run. The step is looked at again at least every 1/200 of it and every
+ * FINE_GAP seconds; the count is a multiple of 40, so every moment of ORDER_MOMENTS is among them. Faulty
+ * moments next to each other make a run. Each end of a run lies in the gap between its faulty moment and
+ * the clean one beside it (or the step's start or end); that gap is halved EDGE_HALVINGS times to place it.
+ * A gap in the fault shorter than the spacing can be missed, so "unbroken" is at that spacing.
+ */
+function orderRuns(m: Folded, k: number): { runs: { from: number; to: number }[]; longest: number; at: Issue } {
+  const n = 40 * Math.max(5, Math.ceil(m.steps[k].duration / (40 * FINE_GAP)));
+  const us = grid(n);
+  const faulty = (moments: number[]) => inspect(m, moments, { steps: [k] }).filter((i) => i.kind === 'order');
+  const fine = faulty(us);
+  const bad = new Set(fine.map((i) => i.at));
+  const spans: [number, number][] = [];   // index ranges into us
+  us.forEach((u, i) => {
+    if (!bad.has(u)) return;
+    const last = spans[spans.length - 1];
+    if (last && last[1] === i - 1) last[1] = i; else spans.push([i, i]);
+  });
+  // Both ends of every run, each between a faulty moment and a clean one, halved together.
+  const ends = spans.flatMap(([a, b]) => [{ bad: us[a], clean: a > 0 ? us[a - 1] : 0 }, { bad: us[b], clean: b < n - 1 ? us[b + 1] : 1 }]);
+  for (let h = 0; h < EDGE_HALVINGS; h++) {
+    const mids = ends.map((e) => (e.bad + e.clean) / 2);
+    const hit = new Set(faulty(mids).map((i) => i.at));
+    ends.forEach((e, i) => { if (hit.has(mids[i])) e.bad = mids[i]; else e.clean = mids[i]; });
+  }
+  const runs = spans.map((_, r) => ({ from: (ends[2 * r].bad + ends[2 * r].clean) / 2, to: (ends[2 * r + 1].bad + ends[2 * r + 1].clean) / 2 }));
+  let longest = 0;
+  runs.forEach((r, i) => { if (r.to - r.from > runs[longest].to - runs[longest].from) longest = i; });
+  const [a, b] = spans[longest];
+  const mid = us[Math.round((a + b) / 2)];
+  return { runs, longest, at: fine.find((i) => i.at === mid)! };
+}
+
+/**
+ * A paint fault, as `check` reports it: where it runs in the step and how long it lasts unbroken at the longest,
+ * then what is wrong at a moment in the middle of that. `problem` is false when it lasts less than one frame.
+ */
+function orderLine(m: Folded, player: Player, k: number): { problem: boolean; text: string } {
+  const { runs, longest, at } = orderRuns(m, k);
+  const pc = (u: number) => `${Math.round(u * 100)}%`;
+  const range = (from: number, to: number) => (pc(from) === pc(to) ? `at ${pc(from)}` : `from ${pc(from)} to ${pc(to)}`);
+  const L = runs[longest];
+  const ms = (L.to - L.from) * m.steps[k].duration * 1000;
+  const problem = ms >= FRAME_MS;
+  // Whole ms, except just under a frame, where they would round up to the frame's 17.
+  const shown = !problem && Math.round(ms) >= Math.round(FRAME_MS) ? ms.toFixed(1) : String(Math.round(ms));
+  const where = `${range(runs[0].from, runs[runs.length - 1].to)} of the step`;
+  const span = runs.length > 1 ? `, in ${runs.length} runs; the longest is ${shown} ms unbroken, ${range(L.from, L.to)}` : `, ${shown} ms unbroken`;
+  const frame = problem ? '' : `. That is shorter than one frame at 60 Hz (${Math.round(FRAME_MS)} ms), so at that rate a loop draws ${runs.length > 1 ? 'each run' : 'it'} in one frame at most, and some loops miss it`;
+  // The moment explained, with as many decimals as keep it inside the run, so `render --big` at it shows the fault.
+  const inside = [0, 1, 2].map((d) => (at.at * 100).toFixed(d)).find((p) => Number(p) / 100 >= L.from && Number(p) / 100 <= L.to) ?? (at.at * 100).toFixed(2);
+  return { problem, text: `ORDER  step ${k} "${m.steps[k].label}" ${where}${span}${frame}. At ${inside}%: ${explain(m, player, at)}` };
+}
+
 /** Everything `check` reports: the steps, the fold check, and the mistakes it does not catch. */
 export function check(make: () => Folded): Report {
   const t0 = performance.now();
@@ -197,13 +263,21 @@ export function check(make: () => Folded): Report {
   if (left.length) out.push('', 'Diagram steps left out on purpose:', ...left.map((l) => `       #${String(l.n).padEnd(3)} ${l.why}`));
 
   const problems: string[] = [];
-  const issues = inspect(m);
+  const brief: string[] = [];   // paint faults shorter than a frame: notes
+  const issues = inspect(m, ORDER_MOMENTS);
   const seen = new Set<string>();
   for (const i of issues) {
     const key = `${i.step}|${i.kind}`;
-    if (seen.has(key)) continue;   // one line per step and kind: the first moment it shows
+    if (seen.has(key)) continue;   // one line per step and kind
     seen.add(key);
-    problems.push(`${i.kind.toUpperCase()}  step ${i.step} "${i.label}" at ${Math.round(i.at * 100)}%: ${explain(m, player, i)}`);
+    if (i.kind === 'order') {
+      // Paint order: where the fault runs in the step, and whether it lasts a frame.
+      const o = orderLine(m, player, i.step);
+      (o.problem ? problems : brief).push(o.text);
+    } else {
+      // The other kinds: the first moment it shows.
+      problems.push(`${i.kind.toUpperCase()}  step ${i.step} "${i.label}" at ${Math.round(i.at * 100)}%: ${explain(m, player, i)}`);
+    }
   }
   m.steps.forEach((s, k) => {
     if (s.joints.length && !m.tracks.some((tr) => tr[k].chain.length)) {
@@ -218,7 +292,7 @@ export function check(make: () => Folded): Report {
   const twice = left.filter((l) => m.steps.some((s) => s.diagram === l.n));
   if (twice.length) problems.push(`LEFT OUT  ${twice.map((l) => `#${l.n}`).join(', ')} ${twice.length > 1 ? 'are' : 'is'} named in compile({ leftOut }) and also carried by a step (${twice.map((l) => m.steps.map((s, k) => (s.diagram === l.n ? k : -1)).filter((k) => k >= 0).join(', ')).join('; ')}). A diagram step is in the model or left out, not both.`);
 
-  const notes: string[] = [];
+  const notes: string[] = [...brief];
   // Faces left standing off the table. fold() and split() skip them, so later folds pass them by.
   let before = new Set<number>();
   m.steps.forEach((s, k) => {
@@ -270,7 +344,7 @@ export function check(make: () => Folded): Report {
 
   out.push('');
   if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p));
-  else out.push('The fold check passes: no crease comes apart, no fold undoes itself, no layer is drawn over one nearer the eye, no flap goes through the paper it lies on. It does not know what the model should look like: render it and compare with the diagram.');
+  else out.push('The fold check passes. At 40 moments in every step, no crease comes apart, no flap goes through the paper it lies on, and no layer is drawn over one nearer the eye for a frame or longer. No fold undoes itself. A fault shorter than a fortieth of its step can fall between the moments. It does not know what the model should look like: render it and compare with the diagram.');
   out.push('', ...notes.map((p) => '  ' + p));
   return { ok: problems.length === 0, text: out.join('\n') };
 }

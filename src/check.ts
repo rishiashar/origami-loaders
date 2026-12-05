@@ -87,7 +87,12 @@ function depthAt(p0: Vec3, n: Vec3, sx: number, sy: number, D: number): number {
   return (n[0] * p0[0] + n[1] * p0[1] + n[2] * (p0[2] - D)) / den;
 }
 
-export function inspect(m: Folded, moments = MOMENTS): Issue[] {
+/**
+ * The faults in a model, step by step. `moments` are the fractions of each step where paint order is
+ * looked at. `o.steps` limits the check to those steps, by index, so one step can be looked at again
+ * more closely; every step when it is left out.
+ */
+export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly number[] } = {}): Issue[] {
   const player = new Player(m);
   const issues: Issue[] = [];
   const D = defaultCamera.distance;
@@ -124,6 +129,7 @@ export function inspect(m: Folded, moments = MOMENTS): Issue[] {
   };
 
   m.steps.forEach((step, k) => {
+    if (o.steps && !o.steps.includes(k)) return;
     // Joints that cancel: a face moves during the step but ends exactly where it began,
     // without any out-and-back easing to explain it.
     const outAndBack = step.joints.some((j) => j.ease === 'breathe' || j.ease === 'flap');

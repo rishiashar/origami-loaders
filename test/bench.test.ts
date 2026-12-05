@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Folder } from '../src/index';
+import { inspect } from '../src/check';
 import { check, where } from '../scripts/fold-bench';
 
 /** A square folded in half, bottom up, then held: diagram steps 1 and 3, with 2 left out unless told otherwise. */
@@ -58,6 +59,50 @@ describe('check', () => {
     const r = check(half({ top: 1.2 }));
     expect(r.text).toContain('LINE  step 1 "Fold the top down": joint 0 turns paper about a line that does not touch it.');
     expect(r.text).toContain('the paper it turns is 0.200 away at its nearest');
+  });
+});
+
+/**
+ * A square folded in half, then lifted by its crease to 100° and laid back down. The turn rises and falls
+ * evenly over the part w of the step centred on c, so the packet stands past upright, more than 90°, from
+ * c - w/20 to c + w/20. While it does, its two layers are painted inside out: the player stacks a packet that
+ * leaves the table and lands the same side up along z, so past upright the layer that should be in front is
+ * drawn behind. The model has a paint fault exactly that long, and nothing else the check finds.
+ */
+const lifted = (c: number, w: number) => () => {
+  const F = new Folder({ rx: -20 });
+  F.step({ diagram: 1, label: 'Fold in half', duration: 1 }, (s) => { s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 }); });
+  F.step({ diagram: 2, label: 'Lift it and lay it back', duration: 1 }, (s) => {
+    s.attach(s.select(), s.rot([-1, 0], [1, 0], (d) => Math.max(0, 100 * (1 - Math.abs((2 * (d - c)) / w)))));
+  });
+  F.step({ diagram: 3, label: 'Finished', duration: 1 });
+  return F.compile();
+};
+const orderLine = (text: string) => text.split('\n').find((l) => l.includes('ORDER  '));
+
+describe('check and a paint fault that lasts a moment', () => {
+  it('finds a 40 ms fault the package\'s four moments miss, says where it runs and how long, and fails it', () => {
+    const make = lifted(0.4, 0.4);   // past upright from 38% to 42% of a 1 s step
+    expect(inspect(make())).toEqual([]);
+    const r = check(make);
+    expect(r.ok).toBe(false);
+    const line = orderLine(r.text);
+    expect(r.text).toContain('1 problem:');
+    expect(line).toMatch(/^ {2}ORDER {2}step 1 "Lift it and lay it back" from 38% to 42% of the step, 40 ms unbroken\. At 40%: a packet's layers are painted inside out/);
+  });
+
+  it('notes a fault shorter than one frame at 60 Hz, and passes', () => {
+    const r = check(lifted(0.601, 0.1));   // past upright from 59.6% to 60.6%: 10 ms
+    expect(r.ok).toBe(true);
+    expect(r.text).toContain('The fold check passes.');
+    const line = orderLine(r.text);
+    expect(line).toMatch(/^ {2}ORDER {2}step 1 "Lift it and lay it back" from 60% to 61% of the step, 10 ms unbroken\. That is shorter than one frame at 60 Hz \(17 ms\), so at that rate a loop draws it in one frame at most, and some loops miss it\. At 60\.5%: a packet's layers are painted inside out/);
+  });
+
+  it('inspect looks at only the steps it is given', () => {
+    const m = lifted(0.4, 0.4)();
+    expect(inspect(m, [0.4], { steps: [1] }).map((i) => [i.kind, i.step])).toEqual([['order', 1]]);
+    expect(inspect(m, [0.4], { steps: [0, 2] })).toEqual([]);
   });
 });
 
