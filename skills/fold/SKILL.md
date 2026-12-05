@@ -22,15 +22,21 @@ node scripts/fold.mjs render <model.ts> --out <dir> --beside <scratch>/diagram  
 node scripts/fold.mjs render <model.ts> --out <scratch dir>    # sheet.png: every step. final.png: the finished model
 node scripts/fold.mjs render <model.ts> --out <dir> --strip "<label>"       # one step as a row of frames
 node scripts/fold.mjs render <model.ts> --out <dir> --big "<label>@0.999"   # one moment, large
+node scripts/fold.mjs render <model.ts> --out <dir> --big "20@0.34" --mark 45,27   # that moment, faces 45 and 27 outlined and numbered
 node scripts/fold.mjs dump   <model.ts> <step> [--at 0.5]      # every face: where it came from, where it lies
 node scripts/fold.mjs stack  <model.ts> <step> <x,y>           # the layers under one point, top first
 node scripts/fold.mjs where  <model.ts> <step> <x,y> ...       # where points of the sheet lie in the model
+node scripts/fold.mjs log    <model.ts>                        # the model's check and render runs: how many failed, and where
 node scripts/fold.mjs measure <picture> row|col <n>            # the dark lines along one row of pixels
 node scripts/fold.mjs zoom   <picture> --box x,y,w,h           # a crop, enlarged, with a pixel ruler
 ```
 
 `<step>` is a step's number in check's list (the first column) or the start of its label. Use the number
 when labels repeat ("Turn over").
+
+A problem that names faces ends with a line `To see it: node scripts/fold.mjs render ...`: the moment the
+check found, with those faces outlined. It has no `--out`: add `--out <scratch dir>`, as for every render, then
+run it and open the picture.
 
 Always pass `--out` a folder outside the repository. Open the pictures with your Read tool. Scratch files, downloaded diagrams and renders never go in the repository.
 
@@ -39,12 +45,12 @@ Always pass `--out` a folder outside the repository. Open the pictures with your
 1. **Follow a real diagram, step for step, in its order.** Your memory of a crane is a picture of the result, not the order of the folds. The order decides which layers wrap which, and that decides how every later fold can move.
 2. **Traditional models only, or the designer's own request.** A living designer's model is theirs to publish. If you cannot confirm the model is traditional, say so before writing code.
 3. **One step at a time: add, check, render, look, compare.** A mistake often shows up steps later, somewhere else. If you added one step since the last clean look, the cause is in that step. If you added five, it could be anywhere.
-4. **The check passing is not the model being right.** The check proves no crease comes apart, no layer is drawn over a nearer one, and no flat flap goes through the paper it lies on. It does not know what the model looks like. A flap folded behind instead of in front, with no paper there to stop it, passes every check. Only the picture beside the diagram's picture tells you.
+4. **The check passing is not the model being right.** The check looks at 40 moments in every step. At none of them may a crease come apart or a flat flap go through paper it lay on, and no layer may be drawn over a nearer one for a frame (17 ms) or longer. A fault shorter than a fortieth of its step can fall between those moments. It does not know what the model looks like. A flap folded behind instead of in front, with no paper there to stop it, passes every check. Only the picture beside the diagram's picture tells you.
 5. **Never fake a fold with a swing or a roll.** A point turned in the plane about a pivot, or rolled over whole, moves paper where paper cannot go, and its crease tears part way. Every fold has a real motion: use it (`reference/folds.md`), or rule 8.
 6. **A fold carries every layer joined there.** `s.fold` cuts along the whole infinite line. A flap that is one sheet with the layer behind it, joined along an edge the fold crosses, folds with it or the crease between them opens.
 7. **Name faces by where they came from on the sheet.** `f.sheet` never changes. Face objects go stale at the next cut and model positions change with every fold. A selector written on sheet regions still means the same paper ten steps later.
-8. **Say what the engine cannot do. Do not fake it.** There is no exact motion yet for a cut (scissors), an outside reverse fold from a straight point, a sink, a crimp, curved paper, or a model that ends inflated or as a box. A fake teaches everyone watching a fold that does not exist. Fold as far as the diagram goes honestly, stop at the last step before the first one the engine cannot do, and report it. Do not fold later steps around it, even ones the engine could do: they belong to a model that has had that step. A flat model whose last step only opens it out into 3D may leave that step out. Declare every step left out on purpose with `F.compile({ leftOut: { 7: 'why' } })` and say so in the header.
-9. **A step that fails the check never stays in the model with later steps folded on top of it.** The check is not a hurdle to clear at the end. If you cannot make a step pass, the model ends at the step before it, and your report says which step and why. A model with a failing step in the middle is rejected however good the rest is.
+8. **Say what the engine cannot do. Do not fake it.** There is no exact motion yet for a cut (scissors), an outside reverse fold from a straight point, a sink, a crimp, curved paper, or a model that ends inflated or as a box. A fake teaches everyone watching a fold that does not exist. Fold as far as the diagram goes honestly, stop at the last step before the first one the engine cannot do, and report it. Do not fold later steps around it, even ones the engine could do: they belong to a model that has had that step. A flat model whose last step only opens it out into 3D may leave that step out. Declare every step left out on purpose with `F.compile({ leftOut: { 7: 'why' } })` and say so in the header, as frog.ts, swan.ts and whale.ts do.
+9. **A step that fails the check never stays in the model with later steps folded on top of it.** The check is not a hurdle to clear at the end. If you cannot make a step pass, the model ends at the step before it, and your report says which step and why. A model with a failing step in the middle is rejected however good the rest is. `check` names the first failing step and the steps built on it, and `render` stamps every frame after it "Built on failing step K" in red.
 
 ## Phase 1: Find the diagram
 
@@ -151,15 +157,15 @@ Find the entry by what you see in the picture.
 
 Find out where the paper is before changing a number. Never guess twice: if a second try at `toward`, `side` or `where` does not fix it, `dump` the step. The full playbook for everything the bench reports: `reference/bench.md`.
 
-**A step that will not pass.** Rule 9: it never stays in the model with later steps on top. Try what this table says, then the reference file. If it still fails, delete the step and everything after it, end the model at the step before, and report the step and what you tried.
+**A step that will not pass.** Rule 9: it never stays in the model with later steps on top. After its problems, `check` prints `First failing step: K "<label>"` and the steps built on it. Fix step K before you touch any later step: a fault there can cause the problems after it. Try what this table says, then the reference file. After five check or render runs in a row fail at the same step, the bench adds a line that asks three questions: is step K-1 right, is step K the fold the diagram names, and is a solved angle on the wrong one of its two ways? Answer each one, by looking, before you change another number. `log <model.ts>` counts your runs. If the step still fails, delete it and everything after it, end the model at the step before, and report the step and what you tried.
 
 | What you see | Reach for |
 | --- | --- |
 | A type error, or the model fails while it is built | The file and line the bench prints. Fix it before anything else |
-| TEAR at some % of a step | It names the crease and the two sheet points it joins: one moved and the other did not. Add the missing part to `where`, or drive both from one angle. `render --strip` to see when it opens. A tear on a part far from a reverse fold: its spread ran on into that part, so pass only the layers that open and `local: true` |
-| ORDER, or the wrong flap in front | Read how the pair moves. One moving through still paper, or two on different joints, is paper through paper: change the motion. Two that do not move against each other (neither moves, or the same joints): the cause is something else moving in this step, so strip it first; `s.layer` there can pass the check with the motion still wrong (`bench.md`). The wrong flap in front at the end of a step: `stack <step> <x,y>` inside the overlap (+z first, so after a turn-over the viewer sees its bottom), then `s.layer`; if it changes nothing, swap its arguments. A collapse beside a flap folded flat earlier: `folds.md`, "A collapse beside a flap already folded flat" |
+| TEAR at some % of a step | It names the crease and the two faces it joins, with their sheet points: one moved and the other did not. Add the missing part to `where`, or drive both from one angle. `render --strip` to see when it opens. A tear on a part far from a reverse fold: its spread ran on into that part, so pass only the layers that open and `local: true` |
+| ORDER, or the wrong flap in front | ORDER says where in the step the fault runs and how long. It fails the check from one frame (17 ms) up; shorter, it is a note. Run its `To see it` line, then read how the pair moves. One moving through still paper, or two on different joints, is paper through paper: change the motion. If the step also has a THROUGH line, fix that one first: it names the two layers that pass through each other. Two that do not move against each other (neither moves, or the same joints): the cause is something else moving in this step, so strip it first; `s.layer` there can pass the check with the motion still wrong (`bench.md`). The wrong flap in front at the end of a step: `stack <step> <x,y>` inside the overlap (+z first, so after a turn-over the viewer sees its bottom), then `s.layer`; if it changes nothing, swap its arguments. A collapse beside a flap folded flat earlier: `folds.md`, "A collapse beside a flap already folded flat" |
 | LINE | A fold's line runs off the paper it folds: the points are wrong, or `where` picked other paper. `where` the line's ends |
-| THROUGH | A flap went into the layer it lies on. A fold: the other `toward`. A wag: `ease: 'breathe'`, away from that layer, not `flap`. A flap that must end behind that layer: turn it the open way and land it with `s.tuck` or `s.layer` |
+| THROUGH | A flap went into a layer it lay on or under when the step began. That layer may be moving too ("which also moves"). A fold: the other `toward`. A wag: `ease: 'breathe'`, away from that layer, not `flap`. A flap that must end behind that layer: turn it the open way and land it with `s.tuck` or `s.layer`. Two parts that both move: stagger them with `at` so one is out of the way first, or take the other way of a solved angle |
 | IDLE: the fold moved no paper | `dump` the step before. The `where` matched nothing, the line misses the paper where it lies now, or the faces are tilted |
 | CANCEL | The same faces turned twice about one line. A crease is fold, then `s.attach(moved, s.hinge(a, b, side, -toward, 180))` |
 | TILT | An earlier step did not end flat. `dump` lists the creases part way open, with their angle |
@@ -223,4 +229,4 @@ Open each at the moment named.
 | `reference/engine.md` | When you need a call's exact arguments or behaviour |
 | `reference/view.md` | Phase 5, and whenever FRAME or SIZE is noted |
 | `reference/bench.md` | Whenever the check reports a problem or the picture is wrong |
-| `examples/*.ts` | The ten finished models. Read the one nearest yours before Phase 3: boat and fox are the shortest; frog has a waterbomb base and squash; crane a bird base, petal folds and reverse folds; whale a rabbit ear; swan pulls; plane a crease and unfold |
+| `examples/*.ts` | The ten finished models. Read the one nearest yours before Phase 3: boat and fox are the shortest; frog has a waterbomb base and squash; crane a bird base, petal folds and reverse folds; whale a rabbit ear; swan pulls; plane a crease and unfold. Frog, swan and whale declare the diagram steps they leave out, each with its reason |

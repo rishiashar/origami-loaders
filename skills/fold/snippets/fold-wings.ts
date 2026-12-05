@@ -42,7 +42,8 @@ export function buildWings() {
   });
 
   // The wings stand free now, 90 degrees from the body on either side, so they have room to beat
-  // both ways: ease 'flap' swings past rest in both directions and ends where it began. As on crane.ts.
+  // both ways: ease 'flap' swings past rest in both directions and ends where it began. crane.ts beats
+  // its wings with the same ease, through rot, and holds each upstroke past the spread to under 2°.
   F.step({ diagram: 4, label: 'Beat the wings', duration: 1.2, ease: 'linear' }, (s) => {
     s.attach(front, s.hinge(...WING, OUT, 1, BEAT, { ease: 'flap' }));
     s.attach(back, s.hinge(...WING, OUT, -1, BEAT, { ease: 'flap' }));

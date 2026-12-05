@@ -6,6 +6,9 @@ import { Folder } from 'origami-loaders';
  * moment and overlap in the middle (x from -0.2 to 0.2). Nothing in the motion
  * says which lands on top, so the step says it: the left flap over the right.
  * Each side of layer() is a list of faces or a filter; this uses filters.
+ * This shows the call only. Folded at the same moment, the two flaps pass through each other on
+ * the way down, which paper cannot do; the check does not see it here, as each flap is one face.
+ * In a model, stagger two hands with `at` (bench-two-hands.ts): the later one lands on top.
  */
 export function buildLayerDemo() {
   const F = new Folder({ rx: -20, ty: 0.6, tz: 0.4, o: 0 });

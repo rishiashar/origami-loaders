@@ -31,9 +31,11 @@ makes it the white one. A diagram that starts "white side up" is written one of 
 Pick one. Both together put the colour up again. Do not fix a wrong colour by flipping every `toward`:
 that turns every valley into a mountain.
 
-**What the check does not see.** It finds creases that come apart, folds that cancel, layers painted
-in the wrong order, and a flat flap that goes through still paper it lies on. It does not see two moving
-parts pass through each other, or anything pass through a tilted part, and it does not know the diagram.
+**What the check does not see.** At 40 moments a step, it finds creases that come apart, layers painted
+in the wrong order for a frame or longer, and a flat flap that goes through paper it lay on when the step
+began, still or moving; and folds that cancel. It does not see two parts pass through each other when they
+did not lie on each other at the step's start (two flaps folded in from both sides at once), anything pass
+through a tilted part, or a fault between its moments, and it does not know the diagram.
 Several mistakes below pass it. Each of those says what to look at instead: a `render --strip` of the
 step, or `stack` at a named point.
 
@@ -392,8 +394,10 @@ lies at the start of the step. It is the same for a flap of one layer and a flap
 When the diagram draws the two as two steps, write two steps (`fold-to-point.ts`).
 
 **Mistake:** two flaps that overlap when they land, both on the whole step: they pass through each
-other on the way down and the check reports ORDER. Stagger them so the first is down before the second
-passes over it (`bench-two-hands.ts`).
+other on the way down. On a creased sheet the check reports ORDER; on an uncreased one it can miss it
+(`bench.md`, ORDER). Stagger them so the first is down before the second passes over it
+(`bench-two-hands.ts`). Check too that the first lands clear of the second's crease: a flap that lands
+across it lies on paper the second fold lifts, and the check does not see that paper go up through it.
 
 ### A fold that must carry the layers joined behind it
 
@@ -798,8 +802,8 @@ that direction one of two ways. They are the same hinge:
 - the fold's own side point and the opposite `toward` (the snippet), or
 - a point where the part lies now and the fold's own `toward` (`view-show.ts`).
 
-**Mistakes:** the check reports the first three as THROUGH when the part lies flat on paper that stays
-still, and says nothing when either is tilted or moving. Render the show step with `--strip` and look.
+**Mistakes:** the check reports the first three as THROUGH when the part lies flat on paper when the step
+starts, still or moving, and says nothing when either is tilted then. Render the show step with `--strip` and look.
 Both changes at once, a point where the part lies now and the opposite `toward`: they cancel, and the
 part swings into the model. `ease: 'flap'` on a part that lies flat: `flap` swings to both sides of rest,
 so half the swing takes the part through the model. A part with other layers lying on the side it opens
@@ -826,10 +830,13 @@ s.attach(back, s.hinge(...WING, OUT, -1, BEAT, { ease: 'flap' }));
 
 Snippet: `fold-wings.ts`. The opening step's pose turns the view (`ry: 90`) to look down on the wings.
 The check notes TILT on that step. That is right here: no fold comes after it, only hinges.
-Finished: plane.ts (82°), crane.ts (95°, and it beats its wings with `flap` in the outro).
+Finished: plane.ts (82°), crane.ts (95°). The crane beats its wings in the outro with the `flap` ease
+through `rot`, and holds each upstroke past the spread to under 2°: a wing that stands that many layers up
+and turns further up is drawn with its root in the wrong order against the body (its comment says so).
 
 **Mistakes:** opening with the same `toward` as the wing fold: each wing swings on through the body and
-comes out the other side, white side up. The check reports THROUGH.
+comes out the other side, white side up. The check reports THROUGH: in `fold-wings.ts` the two wings pass
+through each other, at 10%.
 And a plain `fold` after the wings open: they are tilted, and `fold` skips faces that are not flat. Open
 the wings after the last fold.
 

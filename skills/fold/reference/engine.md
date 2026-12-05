@@ -196,8 +196,8 @@ s.attach(flap, s.hinge(...FLAP, [-1, 1], -1, 30, { ease: 'breathe' }));     // a
 `sidePt` is a point on the paper the hinge turns, where that paper lies **now**, at the start of the
 step. After a fold, a flap lies on the side it landed on, so the side point to open it again is on that
 side, not where the flap was before it folded (`view-show.ts`). The wrong side turns the flap the other
-way, into the paper it lies on: the check reports THROUGH when that paper is flat and still, and nothing
-when it moves.
+way, into the paper it lies on: the check reports THROUGH when that paper is flat when the step starts,
+whether it stays still or moves, and nothing when it is tilted.
 
 The mistake: `sidePt` on the line gives a turn of 0 and nothing moves, without an error.
 
@@ -370,6 +370,13 @@ s.fold([-0.2, -1], [-0.2, 1], { side: [-1, 0], toward: 1 });
 s.fold([0.2, -1], [0.2, 1], { side: [1, 0], toward: 1 });
 s.layer((f) => f.sheet[0] < -0.2, (f) => f.sheet[0] > 0.2);   // the left flap over the right
 ```
+
+The two folds in the snippet run at the same moment, so the flaps pass through each other on the way
+down, which paper cannot do. The check passes it: each flap is one face, the case where `bench.md` (ORDER)
+says the check can miss a crossing. The snippet shows the call only. In a model, two hands are staggered
+and the later one lands on top by itself; `layer` is for paper that lands in one plane at once without
+crossing on the way, such as the two halves of each of the whale's ears as they lie down (whale.ts), or
+a packet that turns inside out.
 
 A filter says "everything except the tucked corner" in one line, and it still names the right paper
 if a later fold in the same step cuts it. A list works too: `s.layer(left, right)` with the faces two
@@ -594,7 +601,8 @@ the two creases next to the driven one turn further than it; `'behind'`, less fa
   they differ on the way there: in what passes what, and in which layer ends on top. The default depends
   on which crease you drive. Leave the argument out, run the check and strip the step, and if either
   shows paper through paper, pass the other one. In `fold-fish-base-folded.ts` the default is right and
-  `'behind'` gives THROUGH at 25% and ORDER at 50%. In `fold-windmill-base.ts` the default is right too;
+  `'behind'` gives THROUGH at 25% and ORDER from 48% to 57% of the step, on both edge-in steps. In
+  `fold-windmill-base.ts` the default is right too;
   `'behind'` passes the check on the first end, and only the strip shows it wrong: the strip passes in
   front of the corners, and they end white side out.
 

@@ -15,7 +15,11 @@
 - `rot(a, b, 'free', { sign: 1 | -1 })` says which way a solved angle leaves 0. From flat paper a collapse can often fold more than one way, and without a sign the solver can take one the paper does not, such as a plain fold where a squash was meant. A step whose angle never turns the way it is told throws. Solved angles that end within 0.1 rad of a multiple of 90° end exactly on it when the pins hold there at least as well, so a solved collapse ends flat.
 - `insideReverse` with `local: true` keeps the spread in the point's own paper: the soft line turns toward the crease until it clears every other face, and the rest of the model stays still. Where it cannot, it throws and names the face in the way. The outside reverse fold error says the crease is taken as the whole line, and names the piece on the wrong side.
 - `compile({ leftOut: { 2: 'why' } })` records the diagram steps a model leaves out on purpose, each with its reason. The type is `LeftOut`.
-- The fold check finds two more faults. THROUGH: a flap that lies flat on a layer and swings into it, such as a fold turned the wrong way or a wing beat on a wing with paper against it. ORDER also reports a flap of several layers painted inside out.
+- The fold check finds two more faults. THROUGH: a flap that lies flat on, or under, a layer and goes through it, whether that layer stays still or moves too, such as a fold turned the wrong way, a wing beat on a wing with paper against it, or two flaps that swing through each other. ORDER also reports a flap of several layers painted inside out.
+- `inspect(model, moments, { steps })` checks only the steps named, by index, so one step can be looked at again at more moments.
+- Four steps drew a far layer over a nearer one for part of the step: the plane opening its wings, the frog folding its sides to the centre and squashing out its back legs (drawn inside out for a moment), and the crane flying off. None does now, at any of 200 moments a step. The finished models look as they did.
+- The crane's wings, as it flies off, beat down from where they spread and rise less than 2° above it. Any higher, their roots were drawn in the wrong order against the body.
+- The whale's steps carry origami.me's numbers, 3 to 9 where they were 2 to 8, so `currentStep` and `ol-step` give the step of their diagram. The frog, swan and whale name the diagram steps they leave out, each with its reason.
 
 ## 0.1.2
 

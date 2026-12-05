@@ -276,7 +276,11 @@ A turn-over is taught as a lesson step (it has a `pose`), so give it a label: "T
   the last fold. Give the show and the outro the number of the last step folded, even when later steps
   are left out: numbered with a left-out step, `render --beside` shows the show as that step's model. Numbers may skip (the frog goes 3, 4, 5, 7, 9) when the source pictures more steps than
   the model folds, and the first may be above 1 (the frog's intro is diagram 3, after cutting the
-  rectangle). The lesson does not show the number; it is in its `ol-lesson-step` event.
+  rectangle). Name each number you skip in `compile({ leftOut })` with the reason, as frog.ts does for
+  1, 2, 6, 8, 11 and 14 to 16. `check` lists them under "Diagram steps left out on purpose:", and a
+  number that is named there and also carried by a step is a `LEFT OUT` problem. The check does not
+  look for a skipped number left unnamed. The lesson does not show the number; it is in its
+  `ol-lesson-step` event.
 - **`index`** in `currentStep` counts every engine step from 0, intro included.
 
 ## Lessons: where teaching stops
