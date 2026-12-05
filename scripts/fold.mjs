@@ -7,11 +7,13 @@
 //   node scripts/fold.mjs dump   <model.ts> <step> [--at 0.5]    every face at one moment
 //   node scripts/fold.mjs stack  <model.ts> <step> <x,y>         the layers under one point of the model, top first
 //   node scripts/fold.mjs where  <model.ts> <step> <x,y> ...     where points of the sheet are in the model
+//   node scripts/fold.mjs log    <model.ts>                      the model's check and render runs, from the log
 //   node scripts/fold.mjs new    <path/name.ts> [--diamond] [--white-up]    a starting file
 //   node scripts/fold.mjs measure <picture> row|col <n> [--dark 80]         the dark runs along one row or column
 //   node scripts/fold.mjs zoom   <picture> [--box x,y,w,h] [--scale k] [--out <file>]   an enlarged crop with a pixel ruler
 //
 // The working loop: diagram once, then for each step check, and render --out <dir> --beside <diagram dir> --step <N>.
+// A step that fails is fixed before the next is added (SKILL.md rule 9).
 //
 // <model.ts> exports a function that returns `F.compile()` (default export, or one named build…),
 // and imports the engine from 'origami-loaders', as a model outside this repo would.
@@ -21,6 +23,23 @@
 // check also type-checks the model file, because a misspelt option is ignored when the model runs.
 // A model names the diagram steps it leaves out on purpose in F.compile({ leftOut: { 2: 'why' } }): check lists them,
 // and --beside shows them as left out, not missing.
+//
+// The gate. After its problems, check names the first failing step and the steps built on it: "First failing step:
+// 20 "Push the bottom edge up". Clean up to step 19. Steps 21 to 28 are built on it." A failing step is one with a
+// TEAR, THROUGH, ORDER, CANCEL or IDLE problem; SHEET, DIAGRAM and LEFT OUT belong to no step. When five check or
+// render runs in a row, as the log has them, have failed at the same step (same number and label), check and render
+// say what to look at before trying more numbers. render runs the check once and stamps every frame of a later step
+// "Built on failing step 20" in red, on sheet.png, final.png, strips, big frames and beside.png's rows alike.
+//
+// The log. Every check and render run appends one line of JSON to a log outside the repository: $FOLD_LOG if it is
+// set (an evaluation gives each author one), otherwise <system temp folder>/fold-log/<model name>-<hash of its
+// path>.jsonl. A line holds time (when the run began, ISO, UTC), file (the model's absolute path), hash (the first
+// 16 hex digits of the SHA-256 of its text), command ('check' or 'render'), ok (the check passed; for check, with
+// no type error either), first (the first failing step as { step, label, diagram }, or null), problems (by step:
+// [{ step, label, kinds }], step null for the model's own), and for check typeErrors; error when the model did not
+// build. A line is written at once when its run ends, so runs at the same time do not mix their lines; log sorts
+// them by time. check and render end with the log's path. log prints, for one model, its check and render runs,
+// how many failed, the first failing step of each, and the time from the first run to the last.
 //
 // render options:
 //   --out <dir>            where the pictures go (default: out/ beside the model)
@@ -35,7 +54,15 @@
 //                          With --strip, --big or --beside --step, only those pictures are drawn. Without them:
 //                          sheet.png, every step's end side by side, and final.png, the finished model large.
 //                          --step, --strip and --big take a step's number in check's list as well as its label.
+//   --mark 45,27           outline these faces on every frame drawn, each in its own colour with its number inside
+//                          it; repeat for more. The numbers are the faces check, dump, stack and where name.
 //   --look paper|ink|graphite|blueprint    --front "#E4685A"    --size 260    --cols 6
+//
+// A check problem that names faces (ORDER, THROUGH, TEAR, CANCEL) ends with a line "To see it: node scripts/fold.mjs
+// render <model> --big "20@0.34" --mark 57,53": the moment the check found it (for CANCEL, a strip of the whole
+// step), with those faces outlined. stack and where end with the same command for the faces they name. --mark lays
+// an SVG with the loader's own view box over the frame and draws each face's outline where the renderer's own
+// layout puts it, on top of everything, so a face hidden under others is outlined too.
 //
 // where prints, for each sheet point at the end of the step (or --at): the face it is on, its place in the model
 // (x, y, z) and on screen, its layer and which way it faces. On a crease it names the faces on both sides; it also
@@ -145,7 +172,8 @@ function typeErrors(file) {
 }
 
 async function text(cmd, file, o) {
-  const b = await bench(file);
+  let b;
+  try { b = await bench(file); } catch (e) { fail(failed(e)); }
   try {
     const r = b.run(cmd, o);
     console.log(r.text);
@@ -156,7 +184,119 @@ async function text(cmd, file, o) {
   } finally { b.done(); }
 }
 
-async function render(file, args) {
+// ---- the log: one line of JSON for every check and render run ----
+
+const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+
+/**
+ * Where a model's runs are logged: $FOLD_LOG when it is set (one file for every model, as an evaluation gives each
+ * author), otherwise a file for this model under the system temp folder. Never inside the repository.
+ */
+function logFile(file) {
+  const p = process.env.FOLD_LOG ? resolve(process.env.FOLD_LOG) : join(tmpdir(), 'fold-log', `${basename(file, extname(file))}-${sha256(file).slice(0, 8)}.jsonl`);
+  if (inRepo(p)) fail(`The run log would be ${p}, inside the repository. The log lives outside it: set FOLD_LOG to a file outside, for example FOLD_LOG=/tmp/fold-work/log.jsonl.`);
+  return p;
+}
+
+/** The runs of one model in a log, oldest first. A line that does not parse (one another process is still writing) is skipped. */
+function runsOf(log, file) {
+  if (!existsSync(log)) return [];
+  return readFileSync(log, 'utf8').split('\n').flatMap((line) => {
+    try { const r = JSON.parse(line); return r?.file === file ? [r] : []; } catch { return []; }
+  });
+}
+
+/**
+ * A run about to start: the time, the model file's path and a hash of its text as it is now, and the command.
+ * `end` adds what the run found and appends it to the log as one line, written at once, so the lines of runs
+ * in other processes at the same time do not mix.
+ */
+function startRun(file, command) {
+  const log = logFile(file);
+  const earlier = runsOf(log, file);
+  const run = { time: new Date().toISOString(), file, hash: sha256(readFileSync(file)).slice(0, 16), command };
+  return {
+    log, earlier,
+    end(found) {
+      mkdirSync(dirname(log), { recursive: true });
+      appendFileSync(log, JSON.stringify({ ...run, ...found }) + '\n');
+    },
+    /** Where the log is, said once per run. */
+    where: (arg) => `Log: ${log}, run ${earlier.length + 1} of this model. Its runs: node scripts/fold.mjs log ${arg}`,
+  };
+}
+
+/** check: type errors, then the fold check; the run goes in the log. */
+async function checkRun(file, arg) {
+  const run = startRun(file, 'check');
+  const errs = typeErrors(file);
+  if (errs.length) console.log(`${errs.length} type error${errs.length > 1 ? 's' : ''}. Fix ${errs.length > 1 ? 'them' : 'it'} first: a misspelt option is ignored when the model runs, so the paper does something you did not write.\n${errs.map((l) => '  ' + l).join('\n')}\n`);
+  let b, r;
+  try {
+    b = await bench(file);
+    r = b.run('check', { earlier: run.earlier, model: arg });
+  } catch (e) {
+    console.error(failed(e));
+    run.end({ ok: false, first: null, problems: [], typeErrors: errs.length, error: failed(e).split('\n')[0] });
+    console.log(`\n${run.where(arg)}`);
+    process.exitCode = 1;
+    return;
+  } finally { b?.done(); }
+  console.log(r.text);
+  const ok = r.ok && !errs.length;
+  run.end({ ok, first: r.first, problems: r.problems, typeErrors: errs.length });
+  console.log(`\n${run.where(arg)}`);
+  process.exitCode = ok ? 0 : 1;
+}
+
+/** "2026-12-05T06:01:12.345Z" as "2026-12-05 06:01:12". */
+const clock = (iso) => iso.replace('T', ' ').replace(/\.\d+Z$/, '');
+/** A time between two runs, in words. */
+function span(ms) {
+  if (ms < 10000) return `${(ms / 1000).toFixed(1)} s`;
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ${s % 60} s`;
+  return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+}
+const runs = (n) => `${n} run${n === 1 ? '' : 's'}`;
+
+/** log: how many check and render runs a model has had, how many failed, the first failing step of each, and how long. */
+function showLog(arg) {
+  if (!arg) fail('Which model? Give the path to its file, for example: node scripts/fold.mjs log evals/cup/model.ts');
+  const file = resolve(arg);
+  const log = logFile(file);
+  // A line goes in when its run ends, so runs that overlapped can be out of order: sort them by when they began.
+  const all = runsOf(log, file).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  if (!all.length) {
+    console.log(`No runs of ${file} in ${log}.${process.env.FOLD_LOG ? '' : ' FOLD_LOG is not set: a run made with it set is logged there instead.'}`);
+    return;
+  }
+  const failedAt = (r) => r.error ? `did not build: ${r.error}`
+    : r.first ? `fails at step ${r.first.step} "${r.first.label}"`
+    : r.ok ? 'passes'
+    : `fails at no step: ${[...(r.typeErrors ? [`${r.typeErrors} type error${r.typeErrors > 1 ? 's' : ''}`] : []), ...(r.problems ?? []).flatMap((p) => p.kinds)].join(', ')}`;
+  const out = [`${file}: ${runs(all.length)} in ${log}`];
+  for (const command of ['check', 'render']) {
+    const rs = all.filter((r) => r.command === command);
+    if (rs.length) out.push(`  ${command.padEnd(7)} ${runs(rs.length)}, ${rs.filter((r) => !r.ok).length} failed`);
+  }
+  const t0 = clock(all[0].time), t1 = clock(all[all.length - 1].time);
+  const between = t0.slice(0, 10) === t1.slice(0, 10) ? `${t0} to ${t1.slice(11)}` : `${t0} to ${t1}`;
+  out.push(`  From the first run to the last: ${span(Date.parse(all[all.length - 1].time) - Date.parse(all[0].time))} (${between} UTC).`);
+  const versions = new Set(all.map((r) => r.hash)).size;
+  out.push(`  ${versions} version${versions === 1 ? '' : 's'} of the file's text.`, '', 'Every run, oldest first:');
+  all.forEach((r, i) => out.push(`  ${String(i + 1).padStart(4)}  ${clock(r.time)}  ${r.command.padEnd(7)} ${r.hash.slice(0, 8)}  ${failedAt(r)}`));
+  const tally = new Map();
+  for (const r of all.filter((x) => !x.ok)) {
+    const key = r.first ? `step ${r.first.step} "${r.first.label}" (diagram ${r.first.diagram})` : 'no failing step';
+    tally.set(key, (tally.get(key) ?? 0) + 1);
+  }
+  if (tally.size) out.push('', 'Runs that failed, by their first failing step:', ...[...tally].map(([k, n]) => `  ${k}: ${runs(n)}`));
+  console.log(out.join('\n'));
+}
+
+async function render(file, args, arg) {
   const out = resolve(flag(args, '--out', join(dirname(file), 'out')));
   const look = flag(args, '--look', 'paper');
   const front = flag(args, '--front', '#E4685A');
@@ -179,16 +319,38 @@ async function render(file, args) {
   const extra = dir ? [] : flags(args, '--step').map((t) => spec(t, 0.5));
   const asked = [...strips, ...bigs, ...extra];
   if (asked.some((a) => a.label === undefined)) fail('--strip, --big and --step each take a step: its number in check\'s list, or its label (or the start of it).');
+  // Faces to outline, with their numbers, on every frame drawn: --mark 45,27 (repeat it for more).
+  const marked = flags(args, '--mark');
+  const bad = marked.findIndex((v) => !/^\d+(,\d+)*$/.test(v ?? ''));
+  if (bad >= 0) fail(`--mark takes face numbers, as check, dump, stack and where print them, separated by commas: for example --mark 45,27, not "${marked[bad] ?? ''}".`);
+  const mark = [...new Set(marked.flatMap((v) => v.split(',').map(Number)))];
 
-  const b = await bench(file);
-  let steps, leftOut;
+  // The fold check, once: every frame of a step after the first failing step is stamped. The run goes in the log
+  // when its pictures are drawn, or when its model does not build; a step label or face that is not in the model
+  // is not a run.
+  const run = startRun(file, 'render');
+  let b, verdict, steps, leftOut;
+  try {
+    b = await bench(file);
+    verdict = b.run('check', { earlier: run.earlier, model: arg });
+  } catch (e) {
+    b?.done();
+    console.error(failed(e));
+    run.end({ ok: false, first: null, problems: [], error: failed(e).split('\n')[0] });
+    console.log(`\n${run.where(arg)}`);
+    process.exit(1);
+  }
   try {
     const o = b.run('outline', { find: asked.map((a) => a.label) });
     steps = o.steps;
     leftOut = o.leftOut;
     asked.forEach((a, i) => { a.k = o.found[i]; });
+    b.run('marks', { faces: mark, times: [] });
   } catch (e) { b.done(); fail(failed(e)); }
+  // The bench's files go now. It stays loaded, so the outlines of marked faces are still worked out by it below.
   b.done();
+  const after = verdict.first ? verdict.first.step : Infinity;
+  const stamp = (k) => (k > after ? `Built on failing step ${after}` : '');
 
   const bundle = await build({
     stdin: { contents: `import { registerModel } from 'origami-loaders';\nimport * as M from ${JSON.stringify(file)};\n${PICK}\nregisterModel('wip', make);`, resolveDir: root, loader: 'ts' },
@@ -213,11 +375,44 @@ async function render(file, args) {
       l.style.cssText = `display:block;width:${px}px;height:${px}px;--ol-bg:${bg};--ol-front:${front}`;
       document.body.append(l);
     }, [look, px, bg, front]);
+    // A frame of a step built on a failing step gets a red line of words along its foot. A page with no such
+    // frame gets no element for it, so its pictures are as they were.
+    if (moments.some(({ k }) => stamp(k))) {
+      await page.evaluate((px) => {
+        const st = document.createElement('div');
+        st.id = 'stamp';
+        st.style.cssText = `position:fixed;left:0;right:0;bottom:0;padding:${Math.round(px / 90)}px 6px;background:rgba(255,255,255,0.85);color:#c00;font:bold ${Math.max(12, Math.round(px / 22))}px system-ui,sans-serif;text-align:center;white-space:nowrap;overflow:hidden`;
+        document.body.append(st);
+      }, px);
+    }
+    // The moment each frame shows, as the loader is seeked to it.
+    const times = moments.map(({ k, u }) => steps[k].start + steps[k].duration * Math.min(u, 0.9999));
+    // Faces asked for with --mark: an SVG with the loader's own view box laid exactly over it, under the stamp, takes
+    // their outlines at each moment as the bench lays the frame out. A render without --mark gets no such element.
+    const outlines = mark.length ? b.run('marks', { faces: mark, times }) : null;
+    if (outlines) {
+      await page.evaluate(() => {
+        const r = document.getElementById('l').getBoundingClientRect();
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.id = 'marks';
+        svg.setAttribute('viewBox', '-1.6 -1.6 3.2 3.2');
+        svg.style.cssText = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;pointer-events:none`;
+        document.body.insertBefore(svg, document.getElementById('stamp'));
+      });
+    }
     await page.waitForTimeout(250);
     const shots = [];
-    for (const { k, u } of moments) {
+    for (const [i, { k, u }] of moments.entries()) {
       const s = steps[k];
-      await page.evaluate(([t, c]) => { document.getElementById('l').seek(t); const cap = document.getElementById('cap'); if (cap) cap.textContent = c; }, [s.start + s.duration * Math.min(u, 0.9999), `${k}. ${s.label}${u < 0.99 ? ` · ${Math.round(u * 100)}%` : ''}`]);
+      await page.evaluate(([t, c, why, drawn]) => {
+        document.getElementById('l').seek(t);
+        const cap = document.getElementById('cap');
+        if (cap) cap.textContent = c;
+        const st = document.getElementById('stamp');
+        if (st) { st.textContent = why; st.style.visibility = why ? 'visible' : 'hidden'; }
+        const mk = document.getElementById('marks');
+        if (mk) mk.innerHTML = drawn;
+      }, [times[i], `${k}. ${s.label}${u < 0.99 ? ` · ${Math.round(u * 100)}%` : ''}`, stamp(k), outlines ? markSvg(mark, outlines[i], px) : '']);
       await page.waitForTimeout(40);
       shots.push(await page.screenshot());
     }
@@ -258,6 +453,73 @@ async function render(file, args) {
   if (dir && rows.length) for (const n of rows) await besideStep(browser, steps, leftOut, shoot, dir, out, Number(n));
   else if (dir) await beside(browser, steps, leftOut, shoot, dir, out);
   await browser.close();
+  if (mark.length) console.log(`Outlined, with their numbers, on every frame drawn: ${mark.map((f, i) => `face ${f} in ${MARK_COLOURS[i % MARK_COLOURS.length][0]}`).join(', ')}.`);
+  if (verdict.gate) {
+    const last = steps.length - 1;
+    console.log(`\n${verdict.gate}`);
+    if (last > after) console.log(`Every frame of ${last > after + 1 ? `steps ${after + 1} to ${last}` : `step ${last}`} is stamped "${stamp(last)}" in red. The problems: node scripts/fold.mjs check ${arg}`);
+  }
+  if (verdict.hint) console.log(verdict.hint);
+  run.end({ ok: verdict.ok, first: verdict.first, problems: verdict.problems });
+  console.log(`${verdict.gate ? '' : '\n'}${run.where(arg)}`);
+}
+
+/** Colours of the faces --mark outlines, in the order it names them: dark and strong against the paper's red and cream. */
+const MARK_COLOURS = [['blue', '#1f5bff'], ['green', '#0a8a3a'], ['violet', '#8e2fd0'], ['black', '#111111'], ['teal', '#00808c'], ['magenta', '#d0007d'], ['brown', '#7a4a12'], ['navy', '#0b2a6f']];
+
+/** Whether point q lies inside the convex polygon poly, either way round. */
+function inConvex(poly, [x, y]) {
+  let sign = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+    const c = Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+    if (c && sign && c !== sign) return false;
+    sign ||= c;
+  }
+  return true;
+}
+
+/**
+ * The marked faces at one moment, as SVG in the loader's view box: each outline in its colour over a white edge,
+ * then each face's number in the same colour. `list` is what the bench's marks() gives for the moment. A number
+ * goes inside its face when it fits there and covers no number already placed, a line up or down if need be.
+ * Otherwise it goes beside the face, joined to the face's middle by a thin line, so it does not hide a small face.
+ */
+function markSvg(faces, list, px) {
+  const unit = 3.2 / px;   // view-box units in one pixel
+  const line = Math.max(1.5, px / 300);
+  const font = Math.max(11, Math.round(px / 36)) * unit;
+  const colour = (i) => MARK_COLOURS[i % MARK_COLOURS.length][1];
+  const n4 = (v) => v.toFixed(4);
+  const edge = (poly, stroke, width, more = '') => `<polygon points="${poly.map(([x, y]) => `${n4(x)},${n4(y)}`).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" vector-effect="non-scaling-stroke"${more}/>`;
+  const placed = [];
+  const free = (b) => b.x0 >= -1.6 && b.x1 <= 1.6 && b.y0 >= -1.6 && b.y1 <= 1.6 && !placed.some((p) => p.x0 < b.x1 && b.x0 < p.x1 && p.y0 < b.y1 && b.y0 < p.y1);
+  const leaders = [], numbers = [];
+  list.forEach(({ outline, inside: c }, i) => {
+    const w = (String(faces[i]).length * 0.62 + 0.4) * font, h = 1.1 * font;
+    const box = ([x, y]) => ({ x, y, x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 });
+    const fits = (b) => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].every((q) => inConvex(outline, q));
+    let at = [0, 1, -1, 2, -2].map((s) => box([c[0], c[1] + s * h])).find((b) => fits(b) && free(b));
+    if (!at) {
+      // Beside the face: below, above, right, left and the corners of its box, a little way out, then further.
+      const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const tries = [];
+      for (const gap of [0.6 * h, 1.8 * h, 3 * h]) {
+        const dx = w / 2 + gap, dy = h / 2 + gap;
+        tries.push([c[0], y1 + dy], [c[0], y0 - dy], [x1 + dx, c[1]], [x0 - dx, c[1]], [x1 + dx, y1 + dy], [x0 - dx, y1 + dy], [x1 + dx, y0 - dy], [x0 - dx, y0 - dy]);
+      }
+      at = tries.map(box).find(free) ?? box(c);
+      const end = [Math.min(Math.max(c[0], at.x0), at.x1), Math.min(Math.max(c[1], at.y0), at.y1)];
+      if (Math.hypot(end[0] - c[0], end[1] - c[1]) > 0) {
+        const seg = `x1="${n4(c[0])}" y1="${n4(c[1])}" x2="${n4(end[0])}" y2="${n4(end[1])}" stroke-linecap="round" vector-effect="non-scaling-stroke"`;
+        leaders.push(`<line ${seg} stroke="#fff" stroke-opacity="0.8" stroke-width="${line + 1.5}"/><line ${seg} stroke="${colour(i)}" stroke-width="${Math.max(1, line / 2)}"/>`);
+      }
+    }
+    placed.push(at);
+    numbers.push(`<text x="${n4(at.x)}" y="${n4(at.y)}" font-size="${n4(font)}" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${colour(i)}" stroke="#fff" stroke-width="${n4(0.22 * font)}" stroke-linejoin="round" paint-order="stroke">${faces[i]}</text>`);
+  });
+  return [...list.map((f) => edge(f.outline, '#fff', line + 2, ' stroke-opacity="0.8"')), ...list.map((f, i) => edge(f.outline, colour(i), line)), ...leaders, ...numbers].join('');
 }
 
 /** Diagram steps to a picture, a few rows each, so every picture stays readable at about 1600 px wide. */
@@ -873,26 +1135,21 @@ async function zoom(file, args) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (cmd === 'check') {
-  const file = modelPath(args[0]);
-  const errs = typeErrors(file);
-  if (errs.length) console.log(`${errs.length} type error${errs.length > 1 ? 's' : ''}. Fix ${errs.length > 1 ? 'them' : 'it'} first: a misspelt option is ignored when the model runs, so the paper does something you did not write.\n${errs.map((l) => '  ' + l).join('\n')}\n`);
-  await text('check', file);
-  if (errs.length) process.exitCode = 1;
-}
+if (cmd === 'check') await checkRun(modelPath(args[0]), args[0]);
+else if (cmd === 'log') showLog(args[0]);
 else if (cmd === 'dump') {
   if (!args[1]) fail('Which step? Give its index or the start of its label: node scripts/fold.mjs dump model.ts "Fold in half"');
   await text('dump', modelPath(args[0]), { step: args[1], at: at(args) });
 } else if (cmd === 'stack') {
   const xy = (args[2] ?? '').split(',').map(Number);
   if (!args[1] || xy.length !== 2 || xy.some(Number.isNaN)) fail('Usage: node scripts/fold.mjs stack model.ts <step> <x,y>   for example: stack model.ts "Fold in half" 0.2,-0.5');
-  await text('stack', modelPath(args[0]), { step: args[1], x: xy[0], y: xy[1], at: at(args) });
+  await text('stack', modelPath(args[0]), { step: args[1], x: xy[0], y: xy[1], at: at(args), model: args[0] });
 } else if (cmd === 'where') {
   const rest = args.slice(2).filter((a, i, all) => a !== '--at' && all[i - 1] !== '--at');
   const points = rest.map((a) => a.split(',').map(Number));
   if (!args[1] || !points.length || points.some((p) => p.length !== 2 || p.some(Number.isNaN))) fail('Usage: node scripts/fold.mjs where model.ts <step> <x,y> [<x,y> ...]   sheet points, for example: where model.ts "Fold in half" 0.5,0.5 -1,0');
-  await text('where', modelPath(args[0]), { step: args[1], points, at: at(args) });
-} else if (cmd === 'render') await render(modelPath(args[0]), args.slice(1));
+  await text('where', modelPath(args[0]), { step: args[1], points, at: at(args), model: args[0] });
+} else if (cmd === 'render') await render(modelPath(args[0]), args.slice(1), args[0]);
 else if (cmd === 'measure') await measure(args[0], args.slice(1));
 else if (cmd === 'zoom') await zoom(args[0], args.slice(1));
 else if (cmd === 'diagram') await diagram(args[0], args.slice(1));
@@ -906,6 +1163,6 @@ else if (cmd === 'new') {
   writeFileSync(p, TEMPLATE(name, { diamond: args.includes('--diamond'), whiteUp: args.includes('--white-up') }));
   console.log(`${p}\nIts diagram numbers are 0: set each from the diagram (check refuses a 0). Next: node scripts/fold.mjs check ${args[0]}`);
 } else {
-  console.log('Usage: node scripts/fold.mjs diagram <url> | check|render|dump|stack|where|new <model.ts> … | measure|zoom <picture> …   (see the top of scripts/fold.mjs)');
+  console.log('Usage: node scripts/fold.mjs diagram <url> | check|render|dump|stack|where|log|new <model.ts> … | measure|zoom <picture> …   (see the top of scripts/fold.mjs)');
   process.exitCode = cmd ? 1 : 0;
 }
