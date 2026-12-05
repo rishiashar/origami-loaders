@@ -24,13 +24,16 @@
  * - tear:  two faces that share a crease drift apart. Paper never does this,
  *   so every crease is checked at many moments of every step, with no
  *   exceptions.
- * - through: a face that lay on a layer which stays still comes out on that
- *   layer's far side: a flap turned the wrong way, or a wing that beats down
- *   through the body it rests on. Paper cannot pass through paper.
+ * - through: a face that lay on, or under, another layer comes out on that
+ *   layer's far side, whether the layer stays still or moves too: a flap
+ *   turned the wrong way, a wing that beats down through the body it rests
+ *   on, two flaps that swing through each other. Paper cannot pass through
+ *   paper. Two faces that move apart may meet again the other way round, so
+ *   their side is learnt again when they next overlap.
  */
 import { apply, mul, type Mat, type Vec3 } from './math';
 import { ccw, centroid, clipConvex, signedArea, type P2 } from './geom';
-import { jointMatrix, type Folded } from './fold';
+import { invRigid, jointMatrix, type Folded } from './fold';
 import { Player } from './player';
 import { defaultCamera, layoutFrame } from './scene';
 
@@ -128,6 +131,9 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
     return toEye > 0 ? { near: high, far: low } : { near: low, far: high };
   };
 
+  // Each face on its own sheet, where its transform puts it at z = 0.
+  const sheets = m.faces.map((F) => ccw(F.map((v) => m.verts[v])));
+
   m.steps.forEach((step, k) => {
     if (o.steps && !o.steps.includes(k)) return;
     // Joints that cancel: a face moves during the step but ends exactly where it began,
@@ -210,32 +216,56 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
       if (gap > MAX_GAP) { issues.push({ kind: 'tear', step: k, label: step.label, at: u, detail: `crease ${at} opens by ${gap.toFixed(4)}` }); break; }
     }
 
-    // Paper through paper. Take every moving face that began the step lying on, or under, a face
-    // that stays where it is. Its layer says which side of that face it is on, and it has to stay there.
+    // Paper through paper. Take every moving face that began the step flat, and every flat face on other
+    // joints that it lay on or under then, whether that face stays still or moves too. Its layer says which
+    // side of that face it is on, and it has to stay there. Each pair is looked at in the frame of the face
+    // lain on, which is then the plane z = 0 of its own sheet however it moves; two faces that both move are
+    // looked at both ways, each in the other's frame. Paint heights play no part: faces are placed by
+    // `frame.T`, where stacked layers lie in one plane and only their layer order tells them apart.
     const tr = m.tracks.map((t) => t[k]);
+    const joints = tr.map((t) => t.chain.join());
     const lying = (f: number) => ccw(m.faces[f].map((v) => { const p = apply(tr[f].T, m.verts[v][0], m.verts[v][1], 0); return [p[0], p[1]] as P2; }));
-    const still = tr.map((t, f) => (!t.chain.length && isFlat(t.T) ? lying(f) : undefined));
-    const pairs: { f: number; g: number; sign: number; where: P2[] }[] = [];
-    tr.forEach((t, f) => {
-      if (!t.chain.length || !isFlat(t.T)) return;
-      const poly = lying(f);
-      still.forEach((under, g) => {
-        if (!under || t.z0 === tr[g].z0) return;
-        const where = clipConvex(poly, under);
-        if (where.length >= 3 && Math.abs(signedArea(where)) > THROUGH_AREA) pairs.push({ f, g, sign: t.z0 > tr[g].z0 ? 1 : -1, where: ccw(where) });
+    const flat = tr.map((t, f) => (isFlat(t.T) ? lying(f) : undefined));
+    const pairs: { f: number; g: number; side: number; on: boolean }[] = [];
+    tr.forEach((a, f) => {
+      if (!a.chain.length || !flat[f]) return;
+      tr.forEach((b, g) => {
+        if (!flat[g] || joints[g] === joints[f] || a.z0 === b.z0) return;
+        const where = clipConvex(flat[f]!, flat[g]!);
+        if (where.length < 3 || Math.abs(signedArea(where)) <= THROUGH_AREA) return;
+        // The side of g's own sheet that f lies on: that sheet's +z is the model's -z when g lies face down.
+        pairs.push({ f, g, side: Math.sign(a.z0 - b.z0) * Math.sign(b.T[10]), on: a.z0 > b.z0 });
       });
     });
     if (pairs.length) {
+      // A pair whose faces no longer overlap has side 0. Apart, two faces can pass each other's edges and meet
+      // again the other way round, as the two layers of a point do when a reverse fold opens it out flat and
+      // turns it inside out. So the side is learnt again when they next overlap, once f is clearly on one side.
+      const sides = pairs.map((p) => p.side);
+      const met = pairs.map(() => -1);   // when the side was learnt again; -1 while it is the one from the start
       through: for (const u of TEAR_MOMENTS) {
         const frame = player.evaluate(m.starts[k] + step.duration * u);
-        for (const { f, g, sign, where } of pairs) {
-          const part = beyond(m.faces[f].map((v) => apply(frame.T[f], m.verts[v][0], m.verts[v][1], 0)), sign, THROUGH_DEPTH);
-          if (part.length < 3) continue;
-          // Only over the patch where the two lay together: a flap folded right over lands on the far side of
-          // its crease, on top of whatever is there, and that is not through anything.
-          const inter = clipConvex(ccw(part), where);
-          if (inter.length < 3 || Math.abs(signedArea(inter)) < THROUGH_AREA) continue;
-          issues.push({ kind: 'through', step: k, label: step.label, at: u, detail: `face ${f} passes through face ${g}, which it lay ${sign > 0 ? 'on' : 'under'} when the step began` });
+        for (let i = 0; i < pairs.length; i++) {
+          const { f, g, on } = pairs[i];
+          const M = mul(invRigid(frame.T[g]), frame.T[f]);
+          const P = m.faces[f].map((v) => apply(M, m.verts[v][0], m.verts[v][1], 0));
+          // Only paper over g counts: a flap folded right over lands past g's edge, and that is not through g.
+          const over = (poly: P2[]) => {
+            if (poly.length < 3) return 0;
+            const inter = clipConvex(ccw(poly), sheets[g]);
+            return inter.length < 3 ? 0 : Math.abs(signedArea(inter));
+          };
+          if (over(P.map((p) => [p[0], p[1]] as P2)) < THROUGH_AREA) { sides[i] = 0; continue; }
+          if (sides[i] === 0) {
+            const above = over(beyond(P, -1, THROUGH_DEPTH)), below = over(beyond(P, 1, THROUGH_DEPTH));
+            sides[i] = above > THROUGH_AREA && below < THROUGH_AREA ? 1 : below > THROUGH_AREA && above < THROUGH_AREA ? -1 : 0;
+            if (sides[i]) met[i] = u;
+            continue;
+          }
+          if (over(beyond(P, sides[i], THROUGH_DEPTH)) < THROUGH_AREA) continue;
+          const how = met[i] < 0 ? `which it lay ${on ? 'on' : 'under'} when the step began` : `which it met again at ${Math.round(met[i] * 100)}% of the step, after the two had moved apart`;
+          const also = tr[g].chain.length ? `${met[i] < 0 ? '' : ','} and which also moves, on different joints` : '';
+          issues.push({ kind: 'through', step: k, label: step.label, at: u, detail: `face ${f} passes through face ${g}, ${how}${also}` });
           break through;
         }
       }

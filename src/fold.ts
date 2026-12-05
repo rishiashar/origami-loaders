@@ -133,7 +133,8 @@ export function jointMatrix(j: Joint, d: number, free: number): Mat {
   return rotation(j.p, j.u, j.free >= 0 ? free : j.script ? j.script(d) : j.angle * d);
 }
 
-function invRigid(T: Mat): Mat {
+/** The inverse of a rigid transform: rotation (or reflection) and translation, no scale. */
+export function invRigid(T: Mat): Mat {
   const r = [T[0], T[4], T[8], 0, T[1], T[5], T[9], 0, T[2], T[6], T[10], 0];
   r[3] = -(r[0] * T[3] + r[1] * T[7] + r[2] * T[11]);
   r[7] = -(r[4] * T[3] + r[5] * T[7] + r[6] * T[11]);
