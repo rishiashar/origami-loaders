@@ -320,6 +320,8 @@ export class StepBuilder {
   /** Which tuck carries a face. Kept through cuts, like its joints. */
   private tucked = new Map<Sim, number>();
   private nFree = 0;
+  /** Which way each solved angle given a `sign` leaves zero, by its free index. */
+  private signs = new Map<number, 1 | -1>();
   private restack?: [number, number];
 
   constructor(private F: Folder, private meta: StepMeta) {}
@@ -374,14 +376,27 @@ export class StepBuilder {
   /**
    * A rotation about the axis a→b (right-handed): by `deg`, by a solved angle, or by
    * an angle in degrees worked out for every moment of the step, `(d) => deg` with d from 0 to 1.
+   *
+   * A solved angle (`'free'`) starts at 0. From flat paper it can often leave 0 more than one way,
+   * and the solver takes whichever it meets first. `sign` (1 or −1) says which way it goes: the
+   * solver keeps the angle on that side of 0 until it is a degree past it, then follows it. Joints
+   * that share a free index share its sign.
    */
-  rot(a: P2 | Vec3, b: P2 | Vec3, deg: number | 'free' | ((d: number) => number), o: { at?: [number, number]; ease?: EaseName; free?: number } = {}): number {
+  rot(a: P2 | Vec3, b: P2 | Vec3, deg: number | 'free' | ((d: number) => number), o: { at?: [number, number]; ease?: EaseName; free?: number; sign?: 1 | -1 } = {}): number {
     const p: Vec3 = [a[0], a[1], a[2] ?? 0];
     const q: Vec3 = [b[0], b[1], b[2] ?? 0];
     let free = -1;
     if (deg === 'free') {
       free = o.free ?? this.nFree;
       this.nFree = Math.max(this.nFree, free + 1);
+      if (o.sign !== undefined) {
+        if (o.sign !== 1 && o.sign !== -1) throw new Error(`rot: sign is 1 or -1, the way the solved angle leaves 0 (got ${o.sign})`);
+        const had = this.signs.get(free);
+        if (had !== undefined && had !== o.sign) throw new Error(`rot: free angle ${free} is given sign ${had} on one joint and ${o.sign} on another. Joints that share a free index turn by the same angle: give them one sign, or turn one joint's axis round.`);
+        this.signs.set(free, o.sign);
+      }
+    } else if (o.sign !== undefined) {
+      throw new Error(`rot: sign is for a solved angle ('free'). A turn you give goes the way its own sign says.`);
     }
     const script = typeof deg === 'function' ? (d: number) => deg(d) * DEG : undefined;
     this.joints.push({
@@ -706,9 +721,11 @@ export class StepBuilder {
     if (!this.nFree) return [];
     const tables = Array.from({ length: this.nFree }, () => new Float64Array(SAMPLES));
     let x = new Array(this.nFree).fill(0);
+    // The angles given a sign that have not yet gone a degree its way.
+    const leaving = new Map(this.signs);
     for (let i = 0; i < SAMPLES; i++) {
       const d = i / (SAMPLES - 1);
-      x = gaussNewton(x, (v) => {
+      const pinned = (v: number[]) => {
         const r: number[] = [];
         for (const { a, b, pt } of this.pins) {
           const pa = apply(this.place(a, d, v), pt[0], pt[1], 0);
@@ -716,7 +733,13 @@ export class StepBuilder {
           r.push(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
         }
         return r;
-      });
+      };
+      const before = x;
+      x = gaussNewton(x, pinned);
+      if (leaving.size) {
+        x = this.leave(before, x, pinned, leaving);
+        for (const [k, s] of [...leaving]) if (s * x[k] > DEG) leaving.delete(k);
+      }
       x.forEach((v, k) => (tables[k][i] = v));
     }
     // A flat-folded end state is singular for the solver; land it exactly.
@@ -725,6 +748,34 @@ export class StepBuilder {
       if (Math.abs(t[SAMPLES - 1] - q) < 1e-3) t[SAMPLES - 1] = q;
     }
     return tables;
+  }
+
+  /**
+   * Keep the solved angles given a sign on their side of 0 as they leave it. `x` is what the solver
+   * found from `before`, the angles a moment earlier. If one of them is on the wrong side of 0, or still
+   * on it while the pins are pulled apart, solve again from starts that lean each of them its own way,
+   * a little and then further, and take the answer nearest `before` that has every sign right. An
+   * answer far from `before` is another state of the paper, not the next moment of this one: an answer
+   * may move the angles at most ten times as far, in radians, as the pins would part if they stayed.
+   */
+  private leave(before: number[], x: number[], pinned: (v: number[]) => number[], leaving: Map<number, 1 | -1>): number[] {
+    const right = (v: number[]) => [...leaving].every(([k, s]) => s * v[k] > 1e-9);
+    if (right(x)) return x;
+    const push = Math.max(...pinned(before).map(Math.abs));
+    if (!(push > 1e-12)) return x;
+    const miss = (v: number[]) => pinned(v).reduce((s, r) => s + r * r, 0);
+    const enough = Math.min(1e-16, Math.max(miss(x), 1e-20));
+    let best = x, bestD = Infinity;
+    for (const c of [0.5, 1, 2, 4, 8]) {
+      for (const from of [x, before]) {
+        const seed = from.slice();
+        for (const [k, s] of leaving) seed[k] = before[k] + s * c * push;
+        const y = gaussNewton(seed, pinned);
+        const dist = Math.max(...y.map((v, k) => Math.abs(v - before[k])));
+        if (right(y) && miss(y) <= enough && dist <= 10 * push && dist < bestD) { best = y; bestD = dist; }
+      }
+    }
+    return best;
   }
 
   finish(): void {

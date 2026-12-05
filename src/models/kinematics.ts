@@ -19,42 +19,92 @@ export function turn(from: P2 | Vec3, to: P2 | Vec3, deg: number, p: Vec3): Vec3
   return apply(R, p[0], p[1], p[2]);
 }
 
-/** Degrees to turn `from` about the crease o → e (right-handed) so it lands on `to`. */
-export function angleAbout(o: P2 | Vec3, e: P2 | Vec3, from: Vec3, to: Vec3): number {
+/**
+ * Degrees to turn `from` about the crease o → e (right-handed) so it lands on `to`: between −180 and
+ * 180, so a turn that ends on half a turn can come back as either. Given `near`, the turn within half
+ * a turn of `near` instead. Pass the angle of the moment before, so the angle stays continuous as it
+ * passes ±180, or a fixed angle in the middle of the range it runs through: for a flap that turns from
+ * 0 to 180, `near` 90 keeps the end at 180, never −180.
+ */
+export function angleAbout(o: P2 | Vec3, e: P2 | Vec3, from: Vec3, to: Vec3, near?: number): number {
   const u = unit(sub(v3(e), v3(o)));
   const flat = (p: Vec3) => { const r = sub(p, v3(o)); const k = dot(r, u); return sub(r, [u[0] * k, u[1] * k, u[2] * k]); };
   const r0 = flat(from), t = flat(to);
-  return (Math.atan2(dot(u, cross(r0, t)), dot(r0, t)) * 180) / Math.PI;
+  const a = (Math.atan2(dot(u, cross(r0, t)), dot(r0, t)) * 180) / Math.PI;
+  return near === undefined ? a : a - 360 * Math.round((a - near) / 360);
 }
 
 /**
- * Follow a root of f(x) = 0 as a parameter runs from 0 to 1, starting at x0:
- * a table of x at evenly spaced parameter values, each found near the last
- * (scan a window for a sign change, then bisect). For one-degree-of-freedom
- * folds where the angle of one crease decides another's.
+ * Follow a root of f(t, x) = 0 as t runs from 0 to 1, starting at x0: a table of x at evenly spaced
+ * values of t, each found near the last, read back with straight lines between them. For
+ * one-degree-of-freedom folds where the angle of one crease decides another's.
+ *
+ * Each sample scans `window` either side of the last root, `step` apart, for a change of sign, and
+ * bisects it. Where a flap lands flat the root is often double: f touches zero there and does not
+ * change sign. So where the scan finds no change of sign, it looks for a point where |f| dips to zero
+ * between two higher points, and takes that. Of the roots found, it keeps the one nearest the last
+ * that `ok` accepts.
+ *
+ * At t = 1, a root within 0.06° of a multiple of 90° is put exactly on it, if f is zero there too.
+ * So a fold whose tracked angle lands flat ends exactly flat. A root that ends anywhere else is
+ * left where it is.
+ *
+ * Throws where no root near the last one passes `ok`: the motion has no solution at that moment.
  */
 export function track(f: (t: number, x: number) => number, x0: number, o: { samples?: number; window?: number; step?: number; ok?: (t: number, x: number) => boolean } = {}): (t: number) => number {
   const n = o.samples ?? 181, win = o.window ?? 30, step = o.step ?? 0.25;
   const xs = new Float64Array(n);
   xs[0] = x0;
+  /** How near zero f must be to count as zero: a billionth of the largest |f| in the window. */
+  let zero = 0;
+  /** x moved onto the multiple of 90° beside it, if that is within 0.06° and f is zero there too. */
+  const onFlat = (t: number, x: number) => {
+    const q = 90 * Math.round(x / 90);
+    return Math.abs(x - q) < 0.06 && Math.abs(f(t, q)) <= Math.max(Math.abs(f(t, x)), zero) ? q : x;
+  };
   for (let i = 1; i < n; i++) {
     const t = i / (n - 1), prev = xs[i - 1];
     let best = prev, bestD = Infinity;
+    const take = (x: number) => {
+      if (o.ok && !o.ok(t, x)) return;
+      if (Math.abs(x - prev) < bestD) { bestD = Math.abs(x - prev); best = x; }
+    };
+    const xg: number[] = [], fg: number[] = [];
     for (let d = -win; d < win; d += step) {
       const a = prev + d, b = a + step;
       const fa = f(t, a), fb = f(t, b);
+      xg.push(a); fg.push(fa);
       if (fa === 0 || fa * fb < 0) {
         let lo = a, hi = b, flo = fa;
         for (let k = 0; k < 40; k++) {
           const mid = (lo + hi) / 2, fm = f(t, mid);
           if (flo * fm <= 0) hi = mid; else { lo = mid; flo = fm; }
         }
-        const x = (lo + hi) / 2;
-        if (o.ok && !o.ok(t, x)) continue;
-        if (Math.abs(x - prev) < bestD) { bestD = Math.abs(x - prev); best = x; }
+        take((lo + hi) / 2);
       }
     }
+    zero = 1e-9 * Math.max(...fg.map(Math.abs));
+    if (bestD === Infinity) {
+      // A double root: |f| dips to zero between two grid points without f changing sign.
+      for (let k = 1; k < fg.length - 1; k++) {
+        const [l, m, r] = [fg[k - 1], fg[k], fg[k + 1]];
+        if (l * m <= 0 || m * r <= 0 || Math.abs(m) > Math.abs(l) || Math.abs(m) > Math.abs(r)) continue;
+        // Where |f| stops falling and starts to rise: bisect on the sign of its slope.
+        const h = step * 1e-4, slope = (x: number) => Math.abs(f(t, x + h)) - Math.abs(f(t, x - h));
+        let lo = xg[k - 1], hi = xg[k + 1];
+        for (let it = 0; it < 60; it++) { const mid = (lo + hi) / 2; if (slope(mid) < 0) lo = mid; else hi = mid; }
+        const x = onFlat(t, (lo + hi) / 2);
+        if (Math.abs(f(t, x)) <= zero) take(x);
+      }
+    }
+    if (bestD === Infinity) {
+      throw new Error(`track: no root of f within ${win} of ${+prev.toFixed(4)} at t = ${+t.toFixed(4)}${o.ok ? ' that ok accepts' : ''}. The motion has no solution there: check f, or start it from another root.`);
+    }
     xs[i] = best;
+  }
+  if (n > 1) {
+    const end = onFlat(1, xs[n - 1]);
+    if (!o.ok || o.ok(1, end)) xs[n - 1] = end;
   }
   return read(xs);
 }
@@ -68,12 +118,17 @@ const read = (xs: Float64Array) => (t: number) => {
 };
 
 /**
- * An angle in degrees worked out moment by moment, made into one smooth turn. `angleAbout` answers
- * between −180° and 180°, so an angle that passes half a turn, or ends on it, jumps by 360°.
+ * An angle in degrees worked out moment by moment, made into one smooth turn read from a table.
  * This samples f at evenly spaced moments from 0 to 1, moves each sample by whole turns until it is
  * within half a turn of the one before, and reads the table back with straight lines between samples.
- * The first sample is f(0) as it comes. Give the result to `s.rot`, with the step's ease applied
- * first: `(d) => g(eases.inOut(d))`.
+ * The first sample is f(0) as it comes.
+ *
+ * `s.rot` calls its function for every face it carries at every frame, and a turn 360° on is the same
+ * turn, so a script that jumps by 360° looks no different. Use this when the angle is slow to work out
+ * (it is worked out `samples` times, once), or when you do sums with it, such as half of it or a
+ * difference, where a 360° jump would show. `angleAbout` answers between −180° and 180°, so an angle
+ * from it that passes half a turn, or ends on it, jumps. Give the result to `s.rot` with the step's
+ * ease applied first: `(d) => g(eases.inOut(d))`.
  */
 export function tabulate(f: (u: number) => number, o: { samples?: number } = {}): (u: number) => number {
   const n = o.samples ?? 181;
@@ -91,10 +146,12 @@ export type Turns = [number, number, number, number];
 
 export interface Vertex {
   /**
-   * The turn at every crease once creases[crease] has turned `deg`.
+   * The turn at every crease once creases[crease] has turned `deg`. The driven crease's turn is `deg`
+   * as given, and the crease across from it turns by exactly as much.
    * `others` picks between the two ways a vertex folds: the two creases next to the driven one run
    * 'ahead' of it (they turn further at every moment) or stay 'behind' it. Left out, it is 'ahead'
-   * where the driven crease can turn that way, and 'behind' where it cannot.
+   * where the driven crease can turn that way, and 'behind' where it cannot. Where two creases lie on
+   * one line, that never gives the plain fold on that line (see `vertex`).
    */
   turns(crease: number, deg: number, others?: 'ahead' | 'behind'): Turns;
   /** The same for a turn that changes through the step: four functions of the step's progress, one for each crease's `s.rot`. */
@@ -122,19 +179,29 @@ export interface Vertex {
  * B and C meet on creases[2]; no joint is needed there. `drive(i, deg)` gives the four as functions of
  * the step's progress, for a `deg` that is one: `const t = vertex(V, creases).drive(0, rise)`.
  *
- * From flat a vertex can fold two ways. In both, creases across from each other turn by the same amount,
- * and one pair runs ahead of the other: tan(half the turn) of one pair is a fixed multiple of the other's.
- * `others` says which pair is ahead (see `turns`). Where two creases lie on one line, one of the two ways
- * moves nothing but the paper on that line, the last fold again: this never picks it unless asked.
- * A numerical solver started from flat does pick it, which is why this is worked out in closed form.
+ * The two ways. Creases across from each other always turn by the same amount. From the start a vertex
+ * can fold two ways, and in each one pair of creases turns further than the other at every moment
+ * between the start and the end. `others` says which (see `turns`). Unless one of them is a plain fold
+ * (below), both ways driven all the way (to ±180°) put every panel in the same place. They differ on the
+ * way there, so in what passes what and in which layer ends on top.
  *
- * How it is worked out: open the vertex flat, with corners α₀…α₃ between the creases. It folds flat only if
- * α₀ + α₂ = α₁ + α₃ = 180°. Turn one crease direction end for end and the four directions make a figure
- * on the sphere whose opposite sides are equal. A diagonal cuts it into two triangles with the same three
- * sides, lying on opposite sides of the diagonal or on the same side: the two ways. Napier's analogies for
- * one triangle give, for the pair {p, p + 2} that stays behind:
+ * Where two creases lie on one line at the start, as in every squash, one of the two ways is a plain fold
+ * on that line: the panels on either side of it turn as one, and the other two creases stay shut. Left
+ * out, `others` never gives it. A solver started here (`'free'` angles and `pin`) does take it when the
+ * turn it is driven by is one of the two creases on that line, wherever the pin is (test/vertex.test.ts).
+ *
+ * How it is worked out. The paper lies flat at the start, so every turn is about a line in the plane, and
+ * a turn about a crease's other end is the same turn the other way. Take each crease by whichever end
+ * makes the four an open sheet: corners α₀…α₃ (αₖ from crease k to crease k + 1) that add up to 360°.
+ * The four fold flat together only if α₀ + α₂ = α₁ + α₃ = 180°. Hold S. A carries crease 1 to R₀c₁ and C
+ * carries crease 2 to R₃⁻¹c₂, where Rₖ turns ρₖ about cₖ. B fits between them only if those two make B's
+ * corner α₁. With a = tan(ρ₀/2) and b = tan(ρ₃/2) that one condition is
+ *   a² sin(α₀ + α₁) − 2ab sin α₀ + b² sin(α₀ − α₁) = 0,
+ * so a/b is one of two constants, sin((α₀ − α₁)/2) / sin((α₀ + α₁)/2) or cos((α₀ − α₁)/2) / cos((α₀ + α₁)/2):
+ * the two ways. The same holds from every crease. Written for the pair {p, p + 2} that stays behind:
  *   tan(ρₚ/2) = sin((αₚ − αₚ₊₁)/2) / sin((αₚ + αₚ₊₁)/2) · tan(ρₚ₊₁/2),  ρₚ₊₂ = −ρₚ,  ρₚ₊₃ = ρₚ₊₁.
- * test/vertex.test.ts checks this against the four rotations composed directly.
+ * This is Theorem 6 of Akitaya et al., "Rigid Foldability is NP-Hard" (arXiv:1812.01160), with sector k
+ * from crease k to k + 1. test/vertex.test.ts checks it against the four turns composed directly.
  *
  * Throws when the four creases cannot fold flat together from where the paper lies.
  */
@@ -171,22 +238,28 @@ export function vertex(V: P2, creases: readonly [P2, P2, P2, P2]): Vertex {
   const { flip, α } = laid;
   if (Math.abs(α[0] + α[2] - Math.PI) > EPS) {
     const corners = α.map((a) => `${+(a / RAD).toFixed(3)}°`).join(', ');
-    throw new Error(`vertex: the four creases at ${where} cannot fold flat together. Opened out, the corners between them are ${corners}; corners across from each other must add up to 180°.`);
+    const cross = Math.abs(Math.sin(at[0] - at[2])) < EPS && Math.abs(Math.sin(at[1] - at[3])) < EPS
+      ? ' They lie on two lines that cross, and the paper can fold on one of them at a time, not both. A reverse fold\'s own four creases are this case: use `insideReverse`.'
+      : '';
+    throw new Error(`vertex: the four creases at ${where} cannot fold flat together. Opened out, the corners between them are ${corners}; corners across from each other must add up to 180°.${cross}`);
   }
   /** tan(ρₚ/2) = pace(p) · tan(ρₚ₊₁/2) in the way where creases p and p + 2 stay behind. 0 when they do not turn at all. */
   const pace = (p: number) => {
     const a = α[p % 4], b = α[(p + 1) % 4];
     return Math.abs(a - b) < EPS ? 0 : Math.sin((a - b) / 2) / Math.sin((a + b) / 2);
   };
-  /** The angle whose half-tangent is m times that of r, followed smoothly through half a turn. */
-  const scaled = (m: number, r: number) => {
+  /** The turn in degrees whose half-tangent is m times that of `deg`, followed smoothly past half a turn: ±180 exactly where `deg` is. */
+  const scaled = (m: number, deg: number) => {
     if (m === 0) return 0;
-    const c = Math.cos(r / 2), s = m * Math.sin(r / 2);
-    return Math.abs(c) < 1e-12 ? Math.sign(s) * Math.PI : 2 * Math.atan2(s, c);
+    const h = (deg * RAD) / 2, c = Math.cos(h), s = m * Math.sin(h);
+    return Math.abs(c) < 1e-12 ? Math.sign(s) * 180 : (2 * Math.atan2(s, c)) / RAD;
   };
+  // Worked in degrees about the creases as opened out, so the driven turn and the one across from it
+  // come back exactly as given.
   const turns = (i: number, deg: number, others?: 'ahead' | 'behind'): Turns => {
     if (i !== 0 && i !== 1 && i !== 2 && i !== 3) throw new Error(`vertex: crease ${i} is not one of the four: give 0, 1, 2 or 3`);
-    const r = flip[i] * deg * RAD, ρ = [0, 0, 0, 0];
+    if (others !== undefined && others !== 'ahead' && others !== 'behind') throw new Error(`vertex: \`others\` is 'ahead' or 'behind', or left out (got ${JSON.stringify(others)})`);
+    const r = flip[i] * deg, ρ = [0, 0, 0, 0];
     if ((others ?? (pace(i) ? 'ahead' : 'behind')) === 'ahead') {
       if (!pace(i)) throw new Error(`vertex: creases[${i}] at ${where} cannot turn with the creases next to it ahead: that way it stays shut while they fold on one line. Leave \`others\` out.`);
       const q = scaled(1 / pace(i), r);
@@ -195,7 +268,7 @@ export function vertex(V: P2, creases: readonly [P2, P2, P2, P2]): Vertex {
       const q = scaled(pace(i + 3), r);
       ρ[(i + 3) % 4] = q; ρ[i] = r; ρ[(i + 1) % 4] = -q; ρ[(i + 2) % 4] = r;
     }
-    return ρ.map((x, k) => (x === 0 ? 0 : (flip[k] * x) / RAD)) as Turns;
+    return ρ.map((x, k) => (x === 0 ? 0 : flip[k] * x)) as Turns;
   };
   return {
     turns,

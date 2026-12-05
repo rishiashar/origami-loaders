@@ -49,7 +49,9 @@ export function buildSquashFlap() {
     const q = (p: Part) => s.select((f) => part(f.sheet) === p);
     // The creases in the order the paper joins the panels: stays, CENTRE, page, FOLD, right, EDGE, left, FOLD, stays.
     // The page lies to the right of V → CENTRE, where the second fold put it, so a negative turn about it
-    // lifts it toward +z, toward you, and over to the right (engine.md, rot).
+    // lifts it toward +z, toward you, and over to the right (engine.md, rot). FOLD is in the list twice:
+    // two creases on one line, so the other way this vertex folds is a plain fold on FOLD, and vertex()
+    // never takes it. No third argument.
     const t = vertex(V, [CENTRE, FOLD, EDGE, FOLD]).drive(0, (d) => -180 * eases.inOut(d));
     const page = s.rot(V, CENTRE, t[0]);
     s.attach(q('page'), page);

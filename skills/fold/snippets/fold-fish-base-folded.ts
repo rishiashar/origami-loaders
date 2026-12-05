@@ -72,6 +72,9 @@ export function buildFishBaseFolded() {
 
   // Seen from +z again. The kite flap is to the left of V → T on the left side, so a positive turn about
   // V → T brings it toward you; on the right side it is to the right, so the turn is negative: -σ·180.
+  // No two of the four creases lie on one line, so the vertex folds two real ways. Left out, the third
+  // argument is 'ahead': V → P and V → O turn further than V → T. With 'behind' the ear's upper half
+  // passes through the paper it lies on, and the check says THROUGH.
   const edgeIn = (diagram: number, σ: number, label: string) =>
     F.step({ diagram, label, duration: 1.2 }, (s) => {
       s.split(s.select((f) => f.flat && f.sheet[1] > 0 && σ * f.sheet[0] > 0 && part(f.sheet) !== 'earUp'), T, V(σ));   // rot does not cut
