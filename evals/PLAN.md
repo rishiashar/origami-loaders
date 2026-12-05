@@ -240,4 +240,12 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - 03:10 UTC. The owner: "You gotta also tell me and explain in very simple words what you actually did."
   Standing rule: every message to the owner says, in plain everyday words, what was actually done and what it
   means, not only status and file names. The morning report gets a short plain-words summary at the top.
+- 04:05 UTC. Hourly check: the fixes run is in its last agent, `verify`. `engine:reverse` finished:
+  `insideReverse` with `local: true` now lifts only the point's own paper and cuts the faces that cross the
+  bend softly, the line worked out from the geometry; a scratch parrot passes with `local: true` and a scratch
+  seal passes with the snout crease where the diagram draws it; all 26 finished pictures unchanged. Its code
+  went into fc3dde6. The skill agent's second pass finished and is committed (docs only). The verifier has
+  touched two lines in `scripts/`, left uncommitted for it.
+  For round 3: the skill now teaches the butterfly's steps 7, 8 and 15, so the butterfly is no longer an
+  unseen test. Round 3 uses only models from the twelve in `docs/research/corpus.md` that no round has used.
 
