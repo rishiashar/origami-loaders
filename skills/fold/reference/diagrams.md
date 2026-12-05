@@ -70,6 +70,16 @@ Origami.me.`), and one line a step with the step's picture files and the start o
 2. Read `steps.md`: each step's full words. Where the words and the drawing disagree, the drawing wins.
 3. Open a step's own `step-NN.png` when you measure a proportion or cannot read an arrow, and its
    `photo-NN.*` when the drawing leaves the layers unclear: the photo is real paper.
+4. Where a step has a video, open its `video-NN.png` before you decide which layers move: 12 frames,
+   evenly spaced, each with its time. The kimono's step 8 squash could not be read from the drawing and
+   the photo; the video showed it. `photo-NN.jpg` is only the video's first frame.
+5. Look in every step for a scissors symbol or the word "cut", now, before any code. A model with a cut
+   is not pure folding: the engine has no cut, so the model ends at the step before it (`SKILL.md`,
+   rule 8). If the cut comes early, choose another model.
+
+When the site answers with a bot check, the command waits 15, 30 and 60 s and tries again after each,
+saying so each time. The whole run can take nearly two minutes: do not give it a short timeout. After
+four tries it prints `Tried 4 times over 105 s.` and asks you to wait a minute and run it again.
 
 What each file is, and what the command does on a page it cannot read exactly: `bench.md`, "The diagram".
 
@@ -104,7 +114,7 @@ what the paper looks like after the move, which settles most doubts.
 | X-ray line | Fine dotted line | An edge or crease hidden behind paper, or where a fold will land. Some diagrams draw a fold line that runs on behind a flap this way. |
 | Fold arrow | Curved arrow, full solid head | Move this paper over to where the head points, in front (valley). |
 | Fold behind | Curved arrow, half or hollow head, going behind | The same, behind the model (mountain). |
-| Fold and unfold | Arrow with a head at each end (often one solid, one hollow) | Make the crease, then return the paper. The paper is flat again; only the crease stays. |
+| Fold and unfold | Arrow with a head at each end (often one solid, one hollow) | Make the crease, then return the paper. The paper is flat again; only the crease stays. The arrow's tail is the corner that moves; the head it reaches first is where that corner goes. |
 | Turn over | Arrow looping round on itself | Flip the whole model left to right (or top to bottom if drawn so). |
 | Rotate | Two curved arrows in a circle, maybe with "90" or "1/4" | Turn the model in its own plane. The paper does not fold. |
 | Repeat | Arrow with one short stroke across it per repeat | Do the same move here (once per stroke). Often "repeat behind". |
@@ -114,6 +124,7 @@ what the paper looks like after the move, which settles most doubts.
 | Open | Two small arrows pointing apart, or a hollow arrow into a pocket | Separate layers before the next move. |
 | Equal | Small matching marks on two lengths or two angles | These lengths (or angles) are the same. Use it to compute, not measure. |
 | Circled points | Circles on two points | Bring these two points together. |
+| Scissors | A small pair of scissors on a line, often with a solid line to cut along | Cut the paper. The engine cannot: the model stops before this step. |
 
 Line styles vary. On origami.me (Nick Robinson's drawings) a valley line is long dashes and a mountain line
 is a long dash then two dots. A fold line may be drawn only where it crosses the flap, as a short mark: on
@@ -138,10 +149,13 @@ swan step 7 it is one dash across the point.
 | Rabbit ear | Two edges fold in to a crease, the point between them stands up and folds to one side. | whale.ts. |
 | Petal fold | Lift one layer of a point up along a crease, the sides fold in. | crane.ts. |
 | Sink | A point is pushed down into the model, inside out. | Not possible yet. Say so. |
+| Cut, scissors | The paper is cut. | Not possible. The model ends at the step before. |
+| Write, draw or decorate | Nothing folds. | Leave it out: `F.compile({ leftOut: { 5: 'writes the fortunes' } })`. A turn-over in the same step is still a step. |
+| Open it in your hand, play with it | The finished model opens into 3D. | Leave the last step out the same way, with the reason. |
 | Inflate, shape, curve | Paper curves or opens into 3D. | Not possible. Every step ends flat. |
 | No exact reference point | The designer leaves it to you. | Measure it off the drawing (below). |
 
-The two that were got wrong here, both more than once:
+The three that were got wrong here, each more than once:
 
 - **Pull is not a reverse fold.** In a reverse fold the point turns inside out between its own layers, and
   the step has a push arrow or the words "reverse fold". In a pull the point was folded back over the body
@@ -149,6 +163,9 @@ The two that were got wrong here, both more than once:
   step 9 is a pull: a hollow arrow lifting the neck, and a mountain line at its base.
 - **A mountain fold of a folded model is a plain fold.** Swan step 8 draws a mountain line down the middle
   with a fold-behind arrow: the whole model folds in half, both layers together. It does not tuck anything.
+- **In a fold and unfold, the arrow still names the corner that moves.** The fortune teller folded the
+  opposite corner onto it, twice. The crease is the same and the check passes, but the hand is not the
+  diagram's. Put the fold's `side` on the corner at the arrow's tail.
 
 ## Measuring a proportion off a diagram
 
@@ -156,49 +173,73 @@ First look for an exact reference. "To the center crease", "to the top corner", 
 horizontal line", equal marks: each is geometry, so compute it. Measure only when the step text says there
 is no reference, or the drawing shows a position the text does not name.
 
-Then measure on the drawing for that step, against edges in the same picture:
+**Each picture has its own scale.** The pictures of one diagram are often not drawn to one scale, and a
+picture can change scale from one step to the next. Take each picture's scale from something in it whose
+length you know in model units: the sheet's edge, a diagonal, a fold made earlier at a known place. Never
+carry a scale over from another picture. When two pictures disagree about a position, the later one and
+the photo decide.
 
-1. Open the PNG with Read and pick a row or column of pixels that crosses the fold line and the two ends you
-   measure from.
-2. Find the dark pixels on it. Save this as `/tmp/fold-work/measure.py` (it needs Pillow):
+Then measure on the drawing for that step, against lengths in the same picture. The bench has the tools,
+with nothing to install:
 
-   ```python
-   import sys
-   from PIL import Image
-   img = Image.open(sys.argv[1]).convert('L')
-   axis, at = sys.argv[2], int(sys.argv[3])          # row 250: scan across at y = 250; col 156: scan down at x = 156
-   n = img.width if axis == 'row' else img.height
-   dark = [i for i in range(n) if img.getpixel((i, at) if axis == 'row' else (at, i)) < 80]
-   runs, start = [], None
-   for i, d in enumerate(dark):
-       if start is None: start = d
-       if i + 1 == len(dark) or dark[i + 1] != d + 1:
-           runs.append((start, d)); start = None
-   print(runs)
+1. **Find the lines along one row or column of pixels.** Pick a row that crosses the fold line and the two
+   ends you measure from, and run `measure`:
+
+   ```
+   $ node scripts/fold.mjs measure step-03.png row 250
+   step-03.png, 500 x 500 pixels. Dark runs (grey below 80, 0 is black, 255 white) across row y = 250, x from 0 to 499:
+       137 to 137
+       193 to 194   middle 193.5
+       372 to 372
+       376 to 376
+
+   A line is the middle of its run. Lines that meet at a point make a wide run: take its end, not its middle.
    ```
 
-3. Run it and take the middle of each run as the line's position. On swan step 7, the neck lies along
+   That is the cup's step 3. `col 156` scans down at x = 156 instead. `--dark 120` counts lighter greys as
+   lines too, for faint drawings. A transparent pixel counts as white.
+
+2. **Read a proportion by eye, or check which run is which line,** with `zoom`:
+
+   ```
+   $ node scripts/fold.mjs zoom step-03.png --box 120,200,80,60
+   step-03-zoom-120-200-80-60.png
+   step-03.png pixels 120 to 199 across and 200 to 259 down, each drawn 15 x 15. ...
+   ```
+
+   It writes the box enlarged, pixels kept square, with a ruler on all four edges in the picture's own pixel
+   numbers: a tick marks the left or top edge of its pixel. Without `--box` it zooms the whole picture;
+   `--scale k` sets the enlargement, `--out <file>` the file. The file's name starts with `step-`, so a later
+   `diagram` run into the same folder deletes it.
+
+3. **Work out the fraction** of a length in the same picture. On the swan's step 7 the neck lies along
    y = 250 with its tip on the left:
 
    ```
-   $ python3 -I measure.py step-7.png row 250
-   [(25, 34), (64, 79), (154, 158), (180, 193), (198, 205), (227, 467), (469, 470)]
-   $ python3 -I measure.py step-7.png row 215
-   [(62, 65), (154, 158), (181, 191), (468, 470)]
+   $ node scripts/fold.mjs measure step-07.png row 250
+   step-07.png, 500 x 500 pixels. Dark runs (grey below 80, 0 is black, 255 white) across row y = 250, x from 0 to 499:
+        25 to 34    middle 29.5
+        64 to 79    middle 71.5
+       154 to 158   middle 156
+       180 to 193   middle 186.5
+       198 to 205   middle 201.5
+       227 to 467   middle 347
+       469 to 470   middle 469.5
    ```
 
-   The tip is at x = 26 (the left end of the first run; lines meeting at a point make a wide run), the fold
-   mark at 156, the neck's base at 469. (156 − 26) / (469 − 26) = 0.29 of the neck from its tip.
+   The tip is at x = 25 (the left end of the first run: lines meeting at a point make a wide run), the
+   fold mark at 156, the neck's base at 469. (156 − 25) / (469 − 25) = 0.295 of the neck from its tip.
 
-4. Write it as a named constant, with what was measured, on which step, and the pixel numbers. Then the next
-   person can check it. From `snippets/diagrams-source.ts`:
+4. **Write it as a named constant**, with what was measured, on which step, and the pixel numbers. Then the
+   next person can check it. From `snippets/diagrams-source.ts`:
 
    ```ts
    /**
     * How much of the neck folds back for the head, as a fraction of the neck from its tip.
-    * Measured on origami.me's step 7 diagram (500 px wide): the tip is at x = 26, the neck's base at
-    * x = 469, the fold mark at x = 156. (156 − 26) / (469 − 26) = 0.29. The step text says there is
-    * no exact reference point, so this is the diagram's choice, not a rule.
+    * Measured on origami.me's step 7 diagram (500 px wide) with `fold.mjs measure step-07.png row 250`:
+    * the tip is at x = 25, the neck's base at x = 469, the fold mark at x = 156.
+    * (156 − 25) / (469 − 25) = 0.295, written to two decimals. The step text says there is no exact
+    * reference point, so this is the diagram's choice, not a rule.
     */
    const HEAD = 0.29;
    ```
@@ -207,8 +248,8 @@ Then measure on the drawing for that step, against edges in the same picture:
 
 Cautions, each from a real case:
 
-- **Measure a fraction of a length in the same picture**, never raw pixels. Each step is drawn at its own
-  scale.
+- **Measure a fraction of a length in the same picture**, never raw pixels, and never with a scale taken
+  from another picture.
 - **Image y runs down; model y runs up.** And the drawing shows the model as it lies now (after turns and
   rotations), so map the picture's directions onto model space before you use the number.
 - **Teaching drawings can be stretched.** origami.me's beginner guide says its technique drawings are
@@ -223,7 +264,9 @@ The header comment is where the next person learns where the folds came from. Wr
 1. What the model is, and that it is traditional (or the designer, if they gave permission).
 2. The source: site, page title, URL.
 3. The credit line exactly as the page gives it.
-4. Which steps you followed, and every step you left out, merged or changed, with the reason.
+4. Which steps you followed, and every step you left out, merged or changed, with the reason. Declare the
+   left-out ones in the code as well, `F.compile({ leftOut: { 2: 'a pinch, only a reference point' } })`,
+   so `check` and `render --beside` show them as left out, not missing.
 5. Which numbers are measured (and name the constants) and which are exact.
 6. The sheet coordinates, and which side faces the viewer at the start.
 
@@ -242,7 +285,8 @@ From `snippets/diagrams-source.ts`:
 
 Give each step's `diagram:` the step number on the source, so a reader can put the two side by side
 (`F.step({ diagram: 7, label: 'Fold the tip back for the head', ... })`). Two engine steps for one diagram
-step share the number. A skipped number shows the step was left out.
+step share the number. A number left out of every step must be in `leftOut`, with the reason. The show and
+the outro carry the number of the last step folded.
 
 ## Before you write any code
 
@@ -250,5 +294,6 @@ step share the number. A skipped number shows the step was left out.
 - You have every step's text and drawing in `/tmp`, and you have looked at each drawing.
 - For each step you know the verb (fold, crease, pull, reverse, squash) and which layers move.
 - You know which numbers are exact and which you will measure.
-- You know which steps the engine cannot do (sink, outside reverse, inflate), and you have said so instead
-  of faking them.
+- You know which steps the engine cannot do (a cut, sink, outside reverse, inflate), and you have said so
+  instead of faking them. The model ends at the step before the first of them.
+- You know which steps fold nothing (writing on the paper, opening it in the hand), to leave out.

@@ -97,6 +97,7 @@ Worked out so far, each exact (no crease opens at any moment):
 | Waterbomb base | frog.ts | sides turn θ, the top comes down γ = 2·atan(tan(θ/2)/√2) |
 | Rabbit ear (fish base) | whale.ts | flap turns θ, ear found with `track` so its spine stays on the centre line |
 | Squash | frog.ts `squash()` | the middle triangle turns to keep its two creases 45° apart |
+| Any four creases about one point (a squash, a pocket flattened, the folded fish base) | `vertex()`, `fold-squash-flap.ts`, `fold-fish-base-folded.ts` | closed form: give one crease's turn, get the other three |
 | Pull (a point folded back, pulled up) | swan.ts `pull()` | the wedge turns over, the point opens to keep its spine between the two sides |
 | Inside reverse fold | engine `insideReverse` | layers lift by atan(sin a / tan κ) along a soft line while the point folds by a |
 | Petal fold (bird base) | crane.ts | free angles and `pin`: the engine solves them |
@@ -109,13 +110,24 @@ Worked out so far, each exact (no crease opens at any moment):
   exact motion for that yet.
 - **A pull only works on a point that is already folded back** over the model, with the model folded in
   half around it. The pivot is where the old crease meets the spine.
+- **Four creases about one point is `vertex()`, not a derivation.** Three round-2 authors (goldfish,
+  kimono, parrot) each spent most of a session working out one squash by hand. `vertex(V, creases)` does
+  it in one line (`folds.md`, "Squash fold").
+- **A collapse made after its neighbours are flat may need them to lift.** If every sign and branch of a
+  collapse puts paper through paper, and the diagram folded a neighbouring part flat first, the motion
+  that paper takes lifts that part a little while the collapse passes and lays it down again. Held flat,
+  the collapse has no clean path. The butterfly's step 8 was this, and its author shipped it failing
+  (`folds.md`, "A collapse whose neighbours must lift").
+- **A step that fails the check ends the model.** Never fold more steps on top of it. The butterfly's
+  author ran the check 33 times with one failure showing, kept folding, and the model was rejected.
 - **A flick, flap or wag of a finished part is a hinge about its own crease**, a few degrees out and back
   (`ease: 'breathe'` or `'flap'`). Never a swing in the plane.
 
 ## Time
 
 - **Paper folds when something happens, in about a second.** A step is 0.6 to 1.4 s. A whole loop is 8 to
-  25 s. Nothing folds on a slow clock.
+  25 s, or 1.4 s for each diagram step when that is more (`view.md`, "Durations"). Nothing folds on a slow
+  clock.
 - The first step is the intro (`phase: 'intro'`): the sheet arrives. The last is the outro
   (`phase: 'outro'`): the model leaves. Between the last fold and the outro the model does its own small
   show (the boat rocks, the heart beats, the frog hops). `progress` 0 to 1 covers everything between intro
@@ -143,6 +155,10 @@ Worked out so far, each exact (no crease opens at any moment):
 
 ## What the engine cannot do yet (say so, do not fake it)
 
+- A cut. A scissors symbol means the model is not pure folding; the model ends at the step before it.
 - An outside reverse fold from a straight point.
 - Sinks, and anything that needs paper to curve rather than hinge (a soft line stands in for one flex).
 - Models that end as a box or are inflated: every step must end flat, except a final pose that opens hinges.
+
+When one of these sits in the middle of the diagram, stop at the step before it. Do not fold the later
+steps around it.

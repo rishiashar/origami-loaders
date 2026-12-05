@@ -1,29 +1,12 @@
-import { Folder, type Face, type Filter, type P2 } from 'origami-loaders';
+import { Folder, within, type Face, type Filter } from 'origami-loaders';
 
 /**
  * FaceInfo, Filter and select(). The square [-1, 1]², coloured side toward you.
  * A face is known by where it came from on the sheet (f.sheet), which never changes.
  * Face objects do change: every cut replaces a face with two new ones. So a fold's
- * result is remembered as sheet polygons, and later steps test faces against them.
+ * result is remembered with within(), exported by the package: a filter that keeps the faces' sheet
+ * polygons and matches every face whose f.sheet lies in one of them, however later folds cut it.
  */
-
-/** Is p inside the convex polygon? (Either winding.) */
-function inside(poly: readonly P2[], p: P2): boolean {
-  let sgn = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i], b = poly[(i + 1) % poly.length];
-    const c = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
-    if (Math.abs(c) < 1e-9) continue;
-    if (sgn && Math.sign(c) !== sgn) return false;
-    sgn = Math.sign(c);
-  }
-  return true;
-}
-/** Everything these faces were, wherever later folds cut it. */
-const within = (faces: readonly Face[]): Filter => {
-  const polys = faces.map((f) => f.poly);
-  return (f) => polys.some((poly) => inside(poly, f.sheet));
-};
 
 export function buildSelectDemo() {
   const F = new Folder({ rx: -20, ty: 0.6, tz: 0.4, o: 0 });

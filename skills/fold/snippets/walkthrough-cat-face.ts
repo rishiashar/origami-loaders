@@ -1,9 +1,11 @@
 import { Folder, type P2, type Filter } from 'origami-loaders';
 
 /**
- * Cat face, traditional. Folded from origami.me/cat-face (8 steps): a triangle, its side corners
- * down to the bottom, those flaps up and out as ears, the top corner down, turned over, the bottom
- * corner up as a white muzzle with a coloured nose, the last corner up and tucked away.
+ * Cat face, traditional: the finished model of reference/walkthrough.md. The cat face is taught here
+ * in full, so it is not an unseen model to test the skill with.
+ * Folded from origami.me/cat-face (8 steps): a triangle, its side corners down to the bottom, those
+ * flaps up and out as ears, the top corner down, turned over, the bottom corner up as a white muzzle
+ * with a coloured nose, the last corner up and tucked away.
  * When finished the ears twitch.
  *
  * Step 8 is a tuck (s.tuck): the corner rises toward the viewer and is drawn under the muzzle

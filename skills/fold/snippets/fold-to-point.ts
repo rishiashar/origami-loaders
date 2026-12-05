@@ -2,6 +2,8 @@ import { Folder, intersect, type Filter, type P2 } from 'origami-loaders';
 
 /**
  * A fold given by what lands where: "fold the corner to the dot on the far edge". The traditional cup.
+ * This file is the cup itself, its first folds nearly complete, so the cup is not an unseen model to test
+ * the skill with. Its diagram numbers are its own: they do not follow origami.me's cup.
  * The square as a diamond, corners (0, ±1) and (±1, 0), white side up (colourDown), seen from +z:
  * a fold toward you is toward: 1.
  *

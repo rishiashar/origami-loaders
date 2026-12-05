@@ -10,6 +10,8 @@
 - `tuck` folds a flap into a pocket: it turns like any fold and ends under the pocket's front layer, and it is drawn sliding under that layer on the way.
 - `layer` takes a filter as well as a list of faces, so a layer order can be named by where the paper came from.
 - `within` and `inside` are exported: `within(moved)` is a filter for everything a fold moved, and it still holds after later folds cut those faces.
+- `vertex(V, creases)` is exported: give how far one of four creases that meet at a point has turned, and it gives how far each of the others has, exactly. A squash, or a pocket opened and pressed flat, is a few lines with it. `tabulate` is exported too: it turns an angle worked out moment by moment into one smooth turn, with no jump of 360°.
+- `compile({ leftOut: { 2: 'why' } })` records the diagram steps a model leaves out on purpose, each with its reason. The type is `LeftOut`.
 - The fold check finds two more faults. THROUGH: a flap that lies flat on a layer and swings into it, such as a fold turned the wrong way or a wing beat on a wing with paper against it. ORDER also reports a flap of several layers painted inside out.
 
 ## 0.1.2

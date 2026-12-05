@@ -1,8 +1,9 @@
 # The bench: check, look, inspect
 
 The bench is one script, `scripts/fold.mjs`. It builds your model file with the engine and tells you what
-the paper does. Run it from the repository root. Every command but `diagram` takes the path to a model
-file: a `.ts` file that imports from `'origami-loaders'` and exports a function that returns `F.compile()`.
+the paper does. Run it from the repository root. Every command but `diagram`, `measure` and `zoom` takes
+the path to a model file: a `.ts` file that imports from `'origami-loaders'` and exports a function that
+returns `F.compile()`.
 
 ```sh
 node scripts/fold.mjs diagram https://origami.me/cup/ --out /tmp/cup/diagram   # the diagram's steps and pictures
@@ -11,16 +12,21 @@ node scripts/fold.mjs check  evals/cup/model.ts            # steps, problems, no
 node scripts/fold.mjs render evals/cup/model.ts --out /tmp/cup   # pictures to look at
 node scripts/fold.mjs dump   evals/cup/model.ts "Fold the" --at 0.5   # every face at one moment
 node scripts/fold.mjs stack  evals/cup/model.ts 3 0.2,-0.5 # the layers under one point
+node scripts/fold.mjs where  evals/cup/model.ts 3 0,0 0.5,0.5   # where sheet points lie in the model
+node scripts/fold.mjs measure /tmp/cup/diagram/step-03.png row 250   # the dark lines along one row of pixels
+node scripts/fold.mjs zoom   /tmp/cup/diagram/step-03.png --box 120,200,80,60   # a crop, enlarged, with a ruler
 ```
 
-- `<step>` is a step's index (`3`), its whole label, or the start of its label, any case (`"fold the top"`). A
-  start that fits several steps is refused and the steps it fits are listed: give more of the label, or the index.
+- `<step>` is a step's number in check's list (the first column, `3`), its whole label, or the start of its
+  label, any case (`"fold the top"`). A start that fits several steps is refused and the steps it fits are
+  listed: give more of the label, or the number. `--strip`, `--big` and `--step` take the same. Use the
+  number when labels repeat ("Turn over").
 - `--at` is how far through the step, from 0 to 1. The default is 0.999, the end of the step. `--at 50` is
   refused: write `--at 0.5`.
 - The bench picks the default export, else the first export whose name starts with `build`, else the first
   exported function.
 - `check` exits 1 when it finds a problem or a type error, and 0 otherwise. The notes (`TILT`, `FRAME`,
-  `SIZE`) do not change the exit code, so read them.
+  `SIZE`, `LOOP`, `LINE`) do not change the exit code, so read them.
 
 ## The working loop
 
@@ -29,10 +35,13 @@ of the messages is clear.
 
 1. **Add one step.** Copy the diagram's step number into `diagram` and its words into `label`, so the
    bench's output lines up with the diagram.
-2. **`check`.** Fix every problem before going on. A tear in step 4 makes every later step wrong.
-3. **`render --out <scratch dir>`, then open `sheet.png` with your Read tool.** Look at the new step's
-   picture beside the diagram's picture of the same step: which flap is in front, which colour shows, where
-   the points are. `check` cannot tell you any of that. (Without `--out`, pictures go to `out/` beside the
+2. **`check`.** Fix every problem before going on. A tear in step 4 makes every later step wrong. A step
+   you cannot make pass ends the model: delete it and every step after it, and report it (`SKILL.md`,
+   rule 9). Never fold on top of a failing step.
+3. **`render --out <scratch dir> --beside <diagram dir> --step <N>`, N the diagram step you added, then open
+   `beside-step-NN.png` with your Read tool.** Look at your model beside the diagram's picture of the same
+   step: which flap is in front, which colour shows, where the points are. `check` cannot tell you any of
+   that. For a small detail, `--big "<label>@0.999"`. (Without `--out`, pictures go to `out/` beside the
    model, which puts them in your repository.)
 4. **If the step moves more than one part, `render --strip "<label>"`.** Look at the frames in between.
    Paper that passes through paper, or a point that swings in the plane, shows there and nowhere else.
@@ -42,9 +51,23 @@ of the messages is clear.
 ## Starting a model: `new`
 
 `node scripts/fold.mjs new evals/cup/model.ts` writes a file with a function named from the folder
-(`buildCup`), an intro step, one fold, a hold and an outro. It refuses to overwrite a file. The file it
-writes passes `check` as it stands, so you start from a working model. `snippets/bench-start.ts` is that
-file. Its one fold shows the arguments every fold needs:
+(`buildCup`), an intro step, one fold, a hold and an outro. It refuses to overwrite a file.
+
+- `--diamond` starts from the diamond with corners (0, ±1) and (±1, 0) (`const DIAMOND: P2[]`, passed to
+  `new Folder`).
+- `--white-up` ends with `return F.compile({ colourDown: true });`, for a diagram that starts white side up.
+- Every `diagram:` it writes is 0, and `check` refuses a 0 (the DIAGRAM problem below): set each to the
+  number of the diagram's step that the step folds. The diagram's step 1 may be the bare sheet or already
+  the first fold, so the intro is not always diagram 1.
+
+```
+$ node scripts/fold.mjs new /tmp/lily/lily.ts --diamond --white-up
+/tmp/lily/lily.ts
+Its diagram numbers are 0: set each from the diagram (check refuses a 0). Next: node scripts/fold.mjs check /tmp/lily/lily.ts
+```
+
+With the numbers set, the file passes `check`. `snippets/bench-start.ts` is such a file, on the square. Its
+one fold shows the arguments every fold needs:
 
 ```ts
 F.step({ diagram: 2, label: 'Fold in half', duration: 0.8 }, (s) => {
@@ -55,10 +78,10 @@ F.step({ diagram: 2, label: 'Fold in half', duration: 0.8 }, (s) => {
 ## Reading `check`
 
 ```
-4 steps, 2 faces in the finished model, 3.5 s a loop, built in 2 ms
+4 steps, 2 faces in the finished model, 3.5 s a loop, built in 4 ms
 
   0  #1   Start with a square                    0.70 s  the view changes  [intro]
-  1  #2   Fold in half                           0.80 s  1 of 2 faces move
+  1  #2   Fold in half                           0.80 s  50% of the paper moves
   2  #2   Finished                               1.20 s  holds
   3  #2   Away                                   0.80 s  the view changes  [outro]
 
@@ -66,11 +89,20 @@ The fold check passes: no crease comes apart, no fold undoes itself, no layer is
 the eye, no flap goes through the paper it lies on. It does not know what the model should look like:
 render it and compare with the diagram.
 
+  LOOP  the whole loop is 3.5 s. It should be 8 s at least and 25.0 s at most. ...
   SIZE  finished, the model is 2.00 wide and 0.88 tall on screen, centred at (0.00, 0.44), in a frame 3.2 across. ...
 ```
 
-- Each row is a step: index, `#` diagram number, label, duration, and what moves. "1 of 2 faces move"
-  counts the faces of the **finished** model, so the second number is the same on every row.
+- Each row is a step: its number (the one `<step>` takes), `#` diagram number, label, duration, and what
+  moves: the share of the sheet's area that turns in that step, `all`, or `under 1%`. A fold you meant for
+  one small flap that reads `50% of the paper moves` ran on into other paper.
+- Diagram steps the model leaves out on purpose (`F.compile({ leftOut })`) follow the list:
+
+  ```
+  Diagram steps left out on purpose:
+         #2   a pinch, used only as a reference point
+         #7   opens the cup into 3D
+  ```
 - Problems come first, one line per step and kind, at the first moment the problem shows. Notes follow.
 - A pass means the paper holds together and the painter draws the layers it was given in a consistent
   order. It does **not** mean the layers are the right ones, the right side of the paper shows, or the
@@ -173,11 +205,26 @@ move".
 ### ORDER: a far layer is drawn over a near one
 
 ```
-ORDER  step 2 "Fold both sides in" at 75%: 1 overlap(s) painted back to front, e.g. face 2 drawn over
-nearer face 3 (face 2 is at sheet (0.650, 0.500); face 3 is at sheet (-0.650, -0.500))
+ORDER  step 20 "Push the bottom edge up" at 25%: 3 overlaps painted back to front, the largest first:
+    face 57 (sheet (0.403, -0.542)) is drawn over face 53 (sheet (0.639, -0.583)), which is nearer the eye.
+    They overlap by 0.016 on screen. Both move in this step, on different joints (face 57 on 0, face 53 on 3).
+    ...
 ```
 
-Broken by creasing the sheet across the middle, then folding both sides in at the same moment, on lines
+That is the butterfly's step 8, from the second round of test models. It lists up to three pairs, the
+largest overlap on screen first, then `and N more`. Each pair ends with how the two faces move:
+
+- `They move together in this step (the same joints), and share an edge.` One rigid piece: the painter
+  sorted it wrong, not paper through paper. Say the order with `s.layer`.
+- `They move together in this step (the same joints).` The same, unless they pass through a third face.
+- `Face X moves in this step; face Y stays still.` A flap moving through still paper: the other `toward`,
+  stagger it, or `s.tuck`.
+- `Both move in this step, on different joints (...)`. Two parts moving through each other: the motion is
+  wrong. A collapse made after its neighbours were folded flat often needs a neighbour to lift
+  (`folds.md`, "A collapse whose neighbours must lift").
+- `Neither face moves in this step.` The order was wrong before the step: look at the step before.
+
+The smallest broken case: crease the sheet across the middle, then fold both sides in at the same moment, on lines
 0.6 apart, with flaps 0.7 wide:
 
 ```ts
@@ -210,6 +257,8 @@ The other ORDER is about one packet of layers that turns as one:
 ORDER  step 2 "Fold the side corners up to the top" at 50%: a packet's layers are painted inside out: ...
 ```
 
+This line ends with the same sentence on how the faces move.
+
 - **On the paper:** a flap of two or more layers turns over, and for part of the turn its inner layer is
   drawn over its outer one. A flap coloured on both outer faces flashes white.
 - **Why it is the engine's fault, not yours:** layers that turn together keep their order along the
@@ -217,6 +266,19 @@ ORDER  step 2 "Fold the side corners up to the top" at 50%: a packet's layers ar
   does this for every fold that ends flat. If you see this message, the packet ends in an order that is not
   the reverse of how it started (an `s.layer` that splits it, or a fold that ends standing). Run `stack` at
   the end of the step and say what you see when you report it.
+
+### DIAGRAM and LEFT OUT: diagram numbers
+
+```
+DIAGRAM  step 0 "Start with a diamond" (#0), step 1 "Fold in half" (#0), ...: a diagram number is the number
+of the diagram's step this step folds, 1 or more. Set each one from the diagram.
+LEFT OUT  #3 is named in compile({ leftOut }) and also carried by a step (2). A diagram step is in the model
+or left out, not both.
+```
+
+DIAGRAM fires for any step, intro and outro included, whose `diagram` is not a whole number of 1 or more:
+the file `new` writes, until you set the numbers. LEFT OUT fires when a number is both left out and carried
+by a step: take it out of one.
 
 ### THROUGH: a flap goes through the paper it lies on
 
@@ -299,8 +361,43 @@ because it cut and turned the flat paper and left the standing corner behind.
 
 Always printed: width, height and centre of the last step before the outro, in the 3.2-wide frame. The larger
 of width and height should be 1.8 to 2.4 (a tall narrow model is sized by its height), and the centre near
-(0, 0). When it is not, the note ends with the `s`, `tx` and `ty` to write in the pose the model ends in.
-Those offsets already allow for the new scale, so write all three as given.
+(0, 0). When it is not, the note says what to write. The crane's:
+
+```
+To get there, set s to 2.39, tx to -0.15 and ty to -1.46 in the pose it ends in. These are the values to
+write, not amounts to add, and the tx and ty are for that s: a different s needs different ones. It ends
+with s: 1.70, tx: 0.00, ty: -0.90 now. The last step to set any of them is step 27 "Spread the wings";
+write them in its pose, or in a later step's.
+```
+
+Write all three as given. When only the centre is off it says `set tx to A and ty to B in the pose it ends
+in, and keep s at S`. The values are for the pose as it stands, turn-overs and `rz` included.
+
+### LOOP: how long the loop is (a note)
+
+```
+LOOP  the whole loop is 25.5 s. It should be 8 s at least and 25.0 s at most. The bound used: 25 s (or 1.4 s
+for each diagram step in the model when that is more; this one has 14, 19.6 s). Shorten the steps, the
+crease-and-unfold pairs first, or the show.
+```
+
+The loop is 8 s to 25 s, or to 1.4 s for each distinct diagram number among the model's steps when that is
+more. The boat, crane, envelope, fox and heart in `examples/` get this note; it does not fail `check`. How
+to fit a long diagram: `view.md`, "Durations".
+
+### LINE: a fold's line misses the paper it turns (a note)
+
+```
+LINE  step 1 "Fold the top down": joint 0 turns paper about a line that does not touch it. The line runs
+through model (1.000, 1.200) at 0° (from +x, turning toward +y); the paper it turns is 0.200 away at its
+nearest, at model (1.000, 1.000). A fold's line lies on the paper it folds: check the line's points, and
+that the filter picks the paper you meant.
+```
+
+Broken by folding on y = 1.2, above the paper. The check passes such a fold: the paper turns about a line
+in the air. The points are wrong (often the sheet position of a line that has since moved), or `where`
+picked other paper. It looks only at turns about lines in the model's plane, and at paper that lies flat
+when the step begins. Find where the paper lies with `where`.
 
 ## Errors before the check runs
 
@@ -369,6 +466,24 @@ Creases made by this step: 2 folded flat, 0 lying open.
 layers a `where` filter has to tell apart, and which layer is on top where the picture looks wrong. "No flat
 paper there" means the point misses the paper; `dump` shows where the faces are.
 
+`where <step> <x,y> [<x,y> ...] [--at u]` goes the other way: from points of the flat sheet to where they lie
+now. Use it to find where a corner went, so you can write a fold line or `side` point there.
+
+```
+$ node scripts/fold.mjs where skills/fold/examples/boat.ts 1 0,0 0,-0.5 1.2,0
+Step 1 "Fold in half diagonally" at 100%. Model x, y, z are the model's own space, z with the layer height;
+screen x, y are the loader's frame, -1.6 to 1.6, y up.
+Sheet (0.000, 0.000): on a crease, between face 2 and face 5.
+  face 2: model (0.000, 0.000, 0.000), screen (0.00, 0.00), layer 0, facing down
+  face 5: model (0.000, 0.000, 0.001), screen (0.00, 0.00), layer 1, facing up
+Sheet (0.000, -0.500): on face 5: model (0.000, -0.500, 0.001), screen (0.00, -0.48), layer 1, facing up.
+Sheet (1.200, 0.000): off the sheet. No face covers it.
+```
+
+It also says when a point is on the sheet's edge, where creases meet, on a crease that has come open
+(`The faces are d apart here`), or on a line that lies flat at that step: a crease made earlier and lying
+open, or a line a later step folds.
+
 ## The diagram: `diagram`
 
 ```sh
@@ -383,14 +498,23 @@ It downloads the page and writes, into a folder that must be outside the reposit
 | `diagram.png` | every step's line drawing on one sheet, numbered, with the finished model last |
 | `step-01.png` ... | each step's drawing (a step with two has `step-10.png` and `step-10b.png`) |
 | `photo-01.jpg` ... | the photo or clip frame of real paper, where the page has one |
+| `video-08.mp4`, `video-08.png` | a step's video, and with ffmpeg 12 frames from it, evenly spaced, each numbered and captioned with its time. A second video under one step is `video-08b.mp4`; `video-finished.mp4` is the finished model's; `video-other-1.mp4` is one under no step |
 | `finished.png`, `finished-photo.*` | the finished model |
-| `steps.json`, `page.html` | the same steps for `render --beside`, and the page as downloaded |
+| `steps.json`, `page.html` | the same steps for `render --beside` (each with `videos: [{ "file", "frames" }]`, frames null without ffmpeg), and the page as downloaded |
 
 It prints one line a step, so a step with `NO DIAGRAM` or a number out of order shows at once. It reads
 origami.me's pages, and any page whose steps sit under "Step N" headings. On a page with neither it guesses
 from "Step N" in the text, prints `GUESSED`, and every picture then needs checking against the page. It
-exits 1 when a step has no drawing or a download failed. If the site answers with a bot check, wait a
-minute and run it again. If the host is blocked, have it allowed (`CLAUDE.md`); do not read a copy elsewhere.
+exits 1 when a step has no drawing or a download failed. `steps.md` names each step's video
+(`Video: video-08.mp4 (frames: video-08.png)`, or `(no sheet of frames)` without ffmpeg), and the console
+prints `Videos: step 8: video-08.mp4.` A VideoPress player is looked up at public-api.wordpress.com; if
+that host is blocked, the video is listed under the downloads that failed.
+
+If the site answers with a bot check, it waits 15, 30 and 60 s, trying again after each and saying so:
+`The site answered with a bot check ("Bot Verification"), not the page. Waiting 15 s, then trying again
+(1 of 3).` After four tries it prints `Tried 4 times over 105 s.` and asks you to wait a minute and run it
+again. A run can take nearly two minutes: do not give it a short timeout. If the host is blocked, have it
+allowed (`CLAUDE.md`); do not read a copy elsewhere.
 
 ## Looking: `render`
 
@@ -400,19 +524,30 @@ the paths of the PNG files. Open them with your Read tool.
 | Command | Writes |
 | --- | --- |
 | `render m.ts` | `sheet.png`: every step at its end, captioned, 6 to a row; `final.png`: the finished model, 720 px |
-| `render m.ts --step "Fold@0.5"` | adds that moment to `sheet.png` (repeat the flag for more) |
+| `render m.ts --step "Fold@0.5"` | without `--beside`: adds that moment to `sheet.png` (repeat the flag for more) |
 | `render m.ts --strip "Fold" --frames 8` | `strip-<k>.png`: one step from 0% to its end (repeat `--strip` for more steps) |
 | `render m.ts --big "Fold@0.5"` | `big-<k>-50.png`: one moment at 720 px (repeat for more) |
 | `render m.ts --beside <diagram dir>` | also `beside.png`: a row for each diagram step, with the diagram's picture of the fold, its picture of the result, and the model at the end of the step that has that `diagram` number |
+| `render m.ts --beside <diagram dir> --step 8` | only `beside-step-08.png`: diagram step 8 alone, 1408 px wide. Its full words; each of its pictures in its own cell; its result (the next step's first picture); then the model at the end of every model step whose `diagram` is 8, in order, captioned `Model <k>: <label>`. Repeat `--step` for more |
 
 `--beside` takes the folder `diagram` wrote. A long model is cut into `beside-1.png`, `beside-2.png` and so
-on, four steps each. It also lists the diagram steps no model step names, and the model steps whose
-`diagram` number is not on the page. This is the picture to look at after every step: the middle and right
-columns should show the same paper.
+on, four steps each, and the command prints which diagram steps each holds
+(`beside-1.png    diagram steps 1, 2, 3, 4`). It also lists the diagram steps no model step names (red, "not
+in the model"), the ones left out on purpose (grey, with the reason), and the model steps whose `diagram`
+number is not on the page.
 
-With `--strip` or `--big`, only those pictures are drawn: `sheet.png` and `final.png` are left as they were, so
-run a plain `render` again after a change. `<k>` is the step's index, which is not the diagram's number: each
-path is printed with its step's label and diagram number beside it.
+Look at `beside-step-NN.png` after every step: the model's cell and the result should show the same paper.
+Look at every `beside-N.png` for the final proof. With `--beside`, `--step` takes only a diagram step's
+number: `--step 8`, never a label.
+
+```
+$ node scripts/fold.mjs render evals/round2/cup/cup.ts --out /tmp/cup/out --beside /tmp/cup/diagram --step 3
+/tmp/cup/out/beside-step-03.png    diagram step 3: model step 2
+```
+
+With `--strip`, `--big` or `--beside --step`, only those pictures are drawn: `sheet.png` and `final.png` are
+left as they were, so run a plain `render` again after a change. `<k>` is the step's number in check's list,
+which is not the diagram's number: each path is printed with its step's label and diagram number beside it.
 
 Other options: `--out <dir>`, `--look paper|ink|graphite|blueprint`, `--front "#E4685A"` (the coloured
 side), `--size 260` (pixels per frame), `--cols 6`. The outro's frame in `sheet.png` is usually blank: the

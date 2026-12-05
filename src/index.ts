@@ -16,7 +16,7 @@ export { paperTexture } from './texture';
 // Geometry the models are written with, for writing your own.
 export { side, intersect, inside, type P2 } from './geom';
 export { apply, rotation, type Mat, type Vec3 } from './math';
-export { v3, sub, dot, cross, unit, turn, angleAbout, track } from './models/kinematics';
+export { v3, sub, dot, cross, unit, turn, angleAbout, track, tabulate, vertex, type Turns, type Vertex } from './models/kinematics';
 
 defineOrigamiLoader();
 defineOrigamiLesson();

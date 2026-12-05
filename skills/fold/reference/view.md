@@ -31,7 +31,9 @@ turned by `spin`, then moved by `tx, ty, tz`. What follows from that order:
   after the tilt, so it turns the tilted table too. Use it for motion seen on screen: the plane's
   circling flight, the frog's nose rising as it hops.
 - **Seen from behind, `rz` turns the other way on screen.** With `ry: 180`, a positive `rz` turns the
-  picture clockwise. Render and look before you trust a sign.
+  picture clockwise. Render and look before you trust a sign. After a turn-over, the SIZE note's `tx` and
+  `ty` are still right as given: they are worked out for the pose as it stands, `ry` and `rz` included.
+  Write them as they are; do not mirror them.
 - **Offsets come after scale.** A part whose box is centred at model (cx, cy) shows near screen
   (s·cx + tx, s·cy + ty). To centre it: `tx = -s·cx`, `ty = -s·cy`. Use the centre of the paper's box,
   not its centroid: a triangle left by folding the square on its diagonal still has the box
@@ -176,7 +178,21 @@ through the paper and out of sight, and `check` still passes. Render every show 
 | The show | 2 to 4 in all | |
 | Outro | 0.5 to 1.2 | A flight path up to 2.1. |
 
-A whole loop runs 4.4 s (envelope) to 25.5 s (crane). Under about 0.4 s a step reads as a jump, and
+**The loop's length.** 8 s at least. At most 25 s, or 1.4 s for each distinct diagram number among the
+model's steps when that is more: a 21-step diagram may run 29.4 s. `check` adds a LOOP note outside those
+bounds and says which bound it used. To fit a long diagram, in this order:
+
+- Shorten the crease-and-unfold pairs: down to 0.5 s for the fold and 0.35 s for the unfold.
+- Put two creases that do not cross in one step, as two hands, and unfold them together.
+- Shorten the show to about 2 s.
+- A diagram step that folds four corners at once, against the rule of two hands a step: two engine steps
+  with the same `diagram` number, two opposite corners each. Four staggered hands in one step
+  (`[0, 0.55]`, `[0.15, 0.7]`, `[0.3, 0.85]`, `[0.45, 1]`) only when the loop is still too long.
+
+Never speed up the folds the model is about: a collapse or a squash still takes 1.2 s.
+
+A whole loop of the finished models runs 4.4 s (envelope) to 25.5 s (crane); five of them get the LOOP
+note, from before it existed. Under about 0.4 s a step reads as a jump, and
 over 1.5 s one fold reads as slow motion, because a hand folds paper in about a second. A step that only cuts (`split`) can take 0.01 s, as the
 pleat's first step does, but see Lessons below.
 
@@ -190,9 +206,13 @@ The loader's view box is -1.6 to 1.6 on both axes, 3.2 across. Paper outside it 
   end of the last fold. Aim for the larger side 1.8 to 2.4 across and a centre near (0, 0). The
   finished models end between 1.5 (crane) and 2.46 (boat) across on their larger side; the crane, frog,
   heart, fox and plane are below 1.8.
-- **Scale up as the paper gets smaller.** Put the new `s`, `tx`, `ty` on the fold step that makes the
-  paper smaller, so the view closes in while the paper folds. A step that only changes the view is taught
-  as a lesson step of its own (see Lessons). Snippet `view-frame.ts`:
+- **Scale up as the paper gets smaller, during the fold that makes it smaller.** Put the new `s`, `tx`,
+  `ty` on that fold step, so the view closes in while the paper folds. Not in the step before: the paper
+  is still its old size there, so it grows past the frame, and a step that only changes the view is taught
+  as a lesson step of its own (see Lessons). Not in the step after: the small model sits small for a
+  whole step first. The one reason to change the view before a fold is a fold that makes the paper
+  bigger (an unfold, wings opening): close out in that fold's own step or earlier, never after it, or the
+  paper runs off while it opens. Snippet `view-frame.ts`:
 
   ```ts
   F.step({ diagram: 2, label: 'Fold the bottom edge up', duration: 0.8, pose: { s: 1.4, ty: -0.7 } }, (s) => { ... });
@@ -253,7 +273,8 @@ A turn-over is taught as a lesson step (it has a `pose`), so give it a label: "T
 - **`diagram`** is the number of the matching picture on the paper diagram. Several steps share one
   number: a crease and its unfold, both halves of a symmetric step, the show, the outro. `stepCount` is
   the largest `diagram` of any step, intro and outro included, so never number the show or outro past
-  the last fold. Numbers may skip (the frog goes 3, 4, 5, 7, 9) when the source pictures more steps than
+  the last fold. Give the show and the outro the number of the last step folded, even when later steps
+  are left out: numbered with a left-out step, `render --beside` shows the show as that step's model. Numbers may skip (the frog goes 3, 4, 5, 7, 9) when the source pictures more steps than
   the model folds, and the first may be above 1 (the frog's intro is diagram 3, after cutting the
   rectangle). The lesson does not show the number; it is in its `ol-lesson-step` event.
 - **`index`** in `currentStep` counts every engine step from 0, intro included.

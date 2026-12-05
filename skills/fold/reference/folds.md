@@ -58,8 +58,10 @@ step, or `stack` at a named point.
 | Preliminary (square) base | `fold-preliminary-base.ts` | crane.ts |
 | Waterbomb base | `fold-waterbomb-base.ts` | frog.ts |
 | Fish base, rabbit ear | `fold-fish-base.ts` | whale.ts |
+| Fish base by a folding sequence | `fold-fish-base-folded.ts` | |
 | Bird base, petal fold | `fold-petal.ts` | crane.ts |
-| Squash fold | `fold-squash.ts` | frog.ts |
+| Squash fold, a pocket flattened the other way | `fold-squash-flap.ts` (`fold-squash.ts` is the frog's) | frog.ts |
+| A collapse whose neighbours must lift | none yet | |
 | Pull | `fold-pull.ts` | swan.ts |
 | Inside reverse fold | `fold-inside-reverse.ts` | crane.ts |
 | Mountain fold of a model folded in half | `fold-mountain-in-half.ts` | whale.ts, boat.ts |
@@ -118,7 +120,8 @@ const LEFT_LANDS = intersect(RIGHT, TOP, LEFT, halfway(LEFT))!;   // the mark: w
 s.fold(...creaseOnto(LEFT, LEFT_LANDS), { side: LEFT, toward: 1 });
 ```
 
-Snippet: `fold-to-point.ts` (the traditional cup). Two rules give the crease of nearly every plain fold:
+Snippet: `fold-to-point.ts`. It is the traditional cup, folded nearly to the end, so the cup is not an
+unseen model to test the skill with, and its diagram numbers are not origami.me's. Two rules give the crease of nearly every plain fold:
 
 - **A point onto a point:** the crease runs through the middle of the two points, square to the line
   between them. `creaseOnto` is not an engine call; copy it from the snippet.
@@ -155,7 +158,15 @@ Snippet: `fold-crease.ts`. Unfold with a hinge on the same line, the same side p
 line. A fold with the same `side` finds nothing there to move (IDLE). A fold with the other `side` turns
 both layers over together, and the check passes it: only the picture shows the paper did not open. And
 keeping `moved` across a step that cuts it: the face objects go stale (`lessons.md`). A pinch is not a
-motion: compute the point it marks and leave the step out.
+motion: compute the point it marks and leave the step out with `F.compile({ leftOut: { 2: 'a pinch' } })`.
+And folding the wrong corner: the crease is the same either way, so the check and the end picture pass,
+but the motion is not the diagram's. The arrow still names the corner that moves; its head is where that
+corner goes before it comes back. Put `side` on the arrow's tail (`diagrams.md`).
+
+**Many creases.** A diagram that creases six lines before the first real fold spends a third of the loop
+on them at the usual pace. A crease pair may be as short as 0.5 s for the fold and 0.35 s for the unfold.
+Two creases that do not cross may fold in one step as two hands (`at: [0, 0.7]`, `at: [0.3, 1]`) and
+unfold in one step. Two that cross may not: the second line would cut paper the first is still moving.
 
 ### Turn the paper over
 
@@ -259,6 +270,12 @@ s.fold(line[0], line[1], { side: corner, toward: 1, at: i ? [0.3, 1] : [0, 0.7] 
 
 Snippet: `fold-blintz.ts`. Finished: envelope.ts, one corner per step.
 
+**Four corners in one diagram step.** Two hands fold two corners at a time. Write two engine steps with
+the same `diagram` number, opposite corners together, as the snippet does. All four in one engine step
+also works when they do not overlap (every fold acts on the paper as it lies at the start of the step),
+with four staggered windows such as `[0, 0.55]`, `[0.15, 0.7]`, `[0.3, 0.85]`, `[0.45, 1]`; use it only
+when the loop is too long for two steps.
+
 **Mistake:** a line that misses a midpoint. The corner then misses the centre and the flaps overlap or
 gap. Check: the corner's mirror image across your line must be the centre point.
 
@@ -334,6 +351,20 @@ For a model with many parts, write one function from a sheet point to a name and
 `sector()` in frog.ts, `region()` in whale.ts. To remember "everything this fold moved" past later cuts,
 keep `within(moved)`, an engine export: `fold-pull.ts`, swan.ts. To see which layers lie at a point and
 where each came from, run `stack <file> <step> x,y`.
+
+**Name the paper on both sides of the line, and let `side` choose.** A `where` says which layers take
+part in this fold: the flap and the paper it is hinged to, on both sides of this step's own line. `side`
+then picks the piece that moves. Do not try to name only the moving piece with a region of the sheet
+whose edge is this step's line: the line has not cut the paper yet when the filter runs, so a face that
+reaches across it is judged by its middle, and the filter takes the whole face or misses it. The samurai
+helmet's horn fold is the case: name the front flap (`f.sheet[1] < 0`), not "the horn", which this very
+fold makes.
+
+**Top layer or the whole stack: the photo's colours decide.** The words often do not say. Work out what
+each choice shows. In the cat face (`walkthrough-cat-face.ts`, step 6) the bottom corner folds up after a
+turn-over. Folded through every layer, the colour would show on the muzzle; folded on the top layer
+only, the white back of that layer comes up as a white muzzle. The diagram draws a white muzzle and the
+photo shows one, so the `where` names the top layer only. Write that reasoning in a comment above the fold.
 
 **Mistakes:** filtering on `f.model`. It is where the face lies now, and it changes with every fold. And
 no `where` at all: the line runs on through every layer on that side.
@@ -490,6 +521,38 @@ turn and says with `s.layer` which half ends on top. Finished: whale.ts.
 **Mistake:** building the ear as two plain folds. The ear's halves are joined along its spine and must meet
 back to back at every moment, which two independent folds cannot do.
 
+### Fish base by a folding sequence
+
+**Diagram:** a kite from the bottom corner, turn over, fold the bottom corner up to the top (in half on the
+horizontal diagonal), turn over, then "fold the top edge to the centre line; the flap underneath swings
+down", one side, then the other. Then the back corner comes down. The seal is folded this way.
+**Paper:** as each top edge folds in, the kite flap folded under it cannot stay: it swings down and out
+into an ear pointing at the bottom.
+
+Each "edge in" is one vertex at V, where the kite creases cross the horizontal diagonal. Four creases meet
+there, in the order the paper joins the panels: V → T (the top edge's flap turns in about it: the driven
+turn), V → P (the bottom kite crease, running on past the diagonal: the upper half of the ear rides on
+the edge flap across it), the horizontal diagonal across the ear (the two halves of the ear meet there),
+and V → O (the lower half of the ear hangs on the paper behind across it).
+
+```ts
+s.split(s.select((f) => f.flat && f.sheet[1] > 0 && σ * f.sheet[0] > 0 && part(f.sheet) !== 'earUp'), T, V(σ));
+const turns = vertex(V(σ), [T, P(σ), L, O]).drive(0, (d) => -σ * 180 * eases.inOut(d));
+const kite = s.rot(V(σ), T, turns[0]);
+s.attach(s.select(on(σ, 'kite')), kite);
+s.attach(s.select(on(σ, 'earUp')), s.rot(V(σ), P(σ), turns[1]), kite);
+s.attach(s.select(on(σ, 'earLow')), s.rot(O, V(σ), turns[3]));
+```
+
+Snippet: `fold-fish-base-folded.ts`. Every point is where the paper lies at the start of the step: L is
+where the horizontal diagonal across the folded-in kite flap lies after the kite fold. Crease both
+diagonals first: the horizontal one is the line between the ear's halves, and without it they are one
+face. The diagram's last step, the back corner down, is a plain fold that leaves the ears' lower halves
+where they are.
+
+**Mistake:** building it as the whale's collapse from four precreased kites. The end is the same base;
+the motion and the layers are not. Fold what the diagram folds.
+
 ### Bird base and petal fold
 
 **Diagram:** on a preliminary base, fold the lower edges of the front flap to the centre and the top
@@ -517,27 +580,78 @@ index, so each is its own angle. Finished: crane.ts, front and back.
 
 ## Compound folds
 
-### Squash fold
+### Squash fold, and a pocket opened and flattened
 
-**Diagram:** "squash", "open and squash", a push arrow into a flap.
+**Diagram:** "squash", "open and squash", a push arrow into a flap; or "open the pocket and flatten it",
+where a tube of paper is pressed flat the other way.
 **Paper:** a flap is lifted, its layers open, and it is pressed flat so its spine lands on the line below.
 
-In the snippet (the frog's back legs), the bottom of the model folds up while each side flap opens out
-sideways. Each flap is three triangles about two creases from P. The middle triangle turns about P→H by β,
-solved in closed form so the rising hinge stays 45° from its edge. The lower triangle rides on the rising
-bottom and turns by whatever brings its far corner onto the middle triangle's.
+Every squash this skill has met is four creases meeting at one point, V, and four panels turning
+together. `vertex()` gives every turn from one. `fold-squash-flap.ts` is the whole recipe on the
+smallest case; copy it. You do not need to read frog.ts for a squash.
+
+From the diagram's picture to the call:
+
+1. **Find V**: where the squash's creases meet, usually the closed end of the flap, where its folded edge
+   meets the line it is hinged on.
+2. **Find the four creases there, in the model as it lies at the start of the step.** For a flap squashed
+   flat onto the line below: the line the flap is hinged on, the new crease the squash makes in the top
+   layer, the flap's folded edge (its spine), and the new crease again in the lower layer. The new crease
+   halves the angle between the spine and the line the spine lands on. Two of the four may lie on one line.
+3. **Name the panels in the order the paper joins them**: S, the paper that stays (with the half of the
+   lower layer next to the hinge line); A, the half of the top layer next to the hinge line, which turns
+   over like a page; B, the rest of the top layer, riding on A; C, the rest of the lower layer. Write one
+   `part()` function from a sheet point to these names.
+4. **Cut what is not cut yet.** `rot` does not cut. `s.split` the flap along the new crease.
+5. **Drive one turn and attach:**
 
 ```ts
-s.split(s.select(flap), [σ * 0.25, -0.25], H);           // rot does not cut: split every crease first
-s.attach(q(σ, 'middle'), s.rot(k.P, H, k.mid));
-s.attach(q(σ, 'lower'), s.rot(k.P, k.hinge, k.low), rise);
+const t = vertex(V, [CENTRE, FOLD, EDGE, FOLD]).drive(0, (d) => -180 * eases.inOut(d));
+const page = s.rot(V, CENTRE, t[0]);
+s.attach(q('page'), page);
+s.attach(q('right'), s.rot(V, FOLD, t[1]), page);   // rides on the page
+s.attach(q('left'), s.rot(FOLD, V, t[3]));           // hangs on what stays: the crease walked backwards
 ```
 
-Snippet: `fold-squash.ts`. Finished: frog.ts `squash()`. There is no general squash call: each squash is
-worked out for its own geometry, with the same method.
+The sign of the driven turn comes from the table in `engine.md` (`rot`): the page lies to the right of
+V → CENTRE, where the second fold put it, so a negative turn lifts it toward +z, toward you seen from
++z, and over.
 
-**Mistake:** turning the flap in its own plane (`swing`) to get it to the end position. Paper cannot do
-that while joined to paper that stays: the crease tears. Render `--strip`: mid-step the flap must open.
+A pocket opened and flattened the other way (the goldfish's step 11: a triangular tube pressed flat into a
+square) is the same call with its own four creases and panels. So is the kimono's squash.
+
+`fold-squash.ts` is the frog's squash, worked out by hand before `vertex` existed. Read it only for a
+squash whose panels ride on a part that is itself folding, as the frog's rise.
+
+**Mistakes:** turning the flap in its own plane (`swing`) to get it to the end position: the crease tears.
+Render `--strip`: mid-step the flap must open. And solving a squash that starts flat with `'free'` angles
+and `pin`: from flat, the pinned point often lies on the driven axis, so the solver stays on the trivial
+branch, where only the last fold moves again, and the flap never opens (the parrot's author found this).
+`vertex` never takes that branch unless asked. If the strip shows the flap opening the wrong way, try the
+other sign of the driven turn, then `vertex(...).drive(0, deg, 'behind')`.
+
+### A collapse whose neighbours must lift
+
+**How to recognise it.** The diagram folds a part flat first (sides in to the centre, a cupboard fold),
+then collapses paper that lies on or under that part: "push the bottom edge up, the corners come out",
+"fold the top down, the corners squash out". On paper the flat part lifts a little while the corners pass
+and lies back down. Held flat, the collapse has one way to move, and that way puts paper through paper:
+the check reports ORDER or THROUGH part way through, a strip shows a strip of paper drawn through a
+corner, and no sign, branch or layer order fixes it. The butterfly's step 8 is the case: its author held
+the side flaps flat, proved that this one way goes through the paper, left the failing step in, and the
+model was rejected. The judge's reading: the side flap may lift, which gives the vertex a second way to
+move.
+
+**The recipe.** Give the neighbour its own motion in the same step: a turn about its own crease, out and
+back, 0 at the start and the end and largest while the corners pass. Drive it with a known function, not
+a free angle (`(d) => LIFT * Math.sin(Math.PI * d)`), and work the collapse's panels out from both driven
+turns, as before: closed form, `track`, or `'free'` angles and `pin` with the lift scripted. Then strip
+the step at 12 frames: no paper through paper, and the neighbour flat again at the end. No model in this
+repository has done this yet, so treat the recipe as a method to try, prove it with the check and a
+strip, and if it still fails, stop the model before the step (`SKILL.md`, rule 9).
+
+**Mistake:** folding the collapse first with its neighbour still open, to dodge the problem, when the
+diagram folds the neighbour first. That changes which layers wrap which.
 
 ### Pull
 
@@ -585,9 +699,16 @@ Finished: crane.ts (neck, tail, and the head with `local: true`).
   came toward the viewer, who is on the −z side, so the half nearer +z is the right half of the sheet.
   Then prove it. Run `stack` at a point beside the crease, on the part that stays, for the step before
   and for this step. The same half must be on top both times.
-- **`faces`** is every layer the crease runs through. The layers beside the crease spread open to let
-  the point through, and without `local: true` every layer in the way spreads. A TEAR on a part far
-  from the fold means the spread ran on into it: pass only the point's own layers, and `local: true`.
+- **`faces`** is every layer the crease runs through, and only those. The crease is the whole line
+  across every face passed: pass a flap that holds the point and the line cuts the flap's paper beyond
+  the point too. For a small point inside a bigger flap, pass the point's own faces.
+- **`local`.** Without it, every flat layer of the model on the far side of the crease spreads about a
+  soft line square to the crease. In a strip the two halves of the body part along that line and close
+  again by the end: that is the spread, not a fault. The parrot's feet part this way mid-step. With
+  `local: true` only the faces passed spread: use it for a point that stands free (a neck, a head), or
+  when the wide spread tears a crease far from the fold. Without it, for a point rising from inside the
+  body, whose layers must open to let it out. `local: true` tore on the parrot's head, because large
+  faces ran from the point on into the body; there the wide spread was the honest choice.
 
 **Mistakes:** the wrong `front`. The check passes it and the picture looks the same, but the two halves
 of the body have traded places in the stack. Only `stack` shows it. A spine that is not the true folded
@@ -672,7 +793,11 @@ the wings after the last fold.
 ## What cannot be done yet
 
 Say so in the model's header comment, and pick a traditional model that avoids it, rather than fake it.
+When one of these sits in the middle of the diagram, the model ends at the step before it: do not fold
+the later steps around it (`SKILL.md`, rule 8).
 
+- **Cuts.** A scissors symbol or "cut" means the model is not pure folding. There is no call that
+  separates paper; a crease pulled apart reports TEAR.
 - **Outside reverse fold from a straight point.** The point would wrap round the outside of its layers.
   `insideReverse` throws when the point would land outside its own sides. `reverse(..., { kind: 'outside' })`
   exists, but its crease opens on the way, every time.
@@ -680,5 +805,6 @@ Say so in the model's header comment, and pick a traditional model that avoids i
 - **Sinks** (open or closed). A point pushed down into the model, inside out. No call, no method yet.
 - **Inflating, curving, shaping.** The engine hinges flat faces. Every step must end flat, except a final
   pose that opens hinges (the wings above). A `soft` split stands in for one flex, not for a curve.
-- **A general squash, rabbit ear or petal fold.** There is no call for any of them. The snippets show one
-  worked case each; a new geometry needs its own angles, by the same method.
+- **A general rabbit ear or petal fold.** There is no call for either. The snippets show one worked case
+  each; a new geometry needs its own angles, by the same method. A squash is four creases about a point:
+  `vertex()`.

@@ -2,7 +2,9 @@
 
 This is the traditional cat face, folded with the procedure in `SKILL.md` by an agent that had never
 seen it. The bench output is real. Three wrong turns are left in, because two of them passed the check
-and were caught only by looking. The finished file is `snippets/walkthrough-cat-face.ts`.
+and were caught only by looking. The finished file is `snippets/walkthrough-cat-face.ts`. Because the cat
+face is taught here in full, it is not an unseen model: never use it to test the skill. The same holds for
+the traditional cup, which `snippets/fold-to-point.ts` folds nearly to the end.
 
 ## 1. Find the diagram
 

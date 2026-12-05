@@ -148,6 +148,12 @@ The flap is then hidden under paper it lies in front of, and the check cannot te
 paper in front of the flap where it ends. Where that paper does not cover the flap, the flap shows,
 as real paper does.
 
+"In front of the flap" may be more than the pocket's own front layer. A corner tucked between the two
+halves of a model folded in half has in front of it the front half and every flap folded over that
+half: name them all (the samurai helmet's last corner used everything but the back layer). Then
+`stack` a point where the flap ends, at the end of the step: the flap must sit just under the last
+layer you named and over everything else.
+
 ## `split`
 
 ```ts
@@ -187,6 +193,12 @@ s.attach(moved, s.hinge(...DIAG, [1, 1], -1, 180, { ease: 'inOut' }));      // u
 s.attach(flap, s.hinge(...FLAP, [-1, 1], -1, 30, { ease: 'breathe' }));     // a wag, out and back
 ```
 
+`sidePt` is a point on the paper the hinge turns, where that paper lies **now**, at the start of the
+step. After a fold, a flap lies on the side it landed on, so the side point to open it again is on that
+side, not where the flap was before it folded (`view-show.ts`). The wrong side turns the flap the other
+way, into the paper it lies on: the check reports THROUGH when that paper is flat and still, and nothing
+when it moves.
+
 The mistake: `sidePt` on the line gives a turn of 0 and nothing moves, without an error.
 
 ```ts
@@ -194,18 +206,36 @@ rot(a: P2 | Vec3, b: P2 | Vec3, deg: number | 'free' | ((d: number) => number), 
 ```
 
 A turn about the axis a→b by the right-hand rule: with your thumb along a→b, positive degrees turn the
-way your fingers curl. About +x, positive carries +y toward +z. The axis may leave the paper (give a z).
-`deg` is degrees, `'free'` (the solver finds it, see `pin`), or a function from progress 0 to 1 to
-degrees, for motions worked out exactly. Snippet: `engine-rot.ts`.
+way your fingers curl. For an axis in the model's plane: **positive degrees lift the paper to the left of
+a→b, seen from +z, toward +z.** Checked with `turn`:
+
+| Axis a→b | Positive degrees lift toward +z | Negative degrees lift toward +z |
+| --- | --- | --- |
+| +x | the paper at +y | the paper at −y |
+| −x | the paper at −y | the paper at +y |
+| +y | the paper at −x | the paper at +x |
+| −y | the paper at +x | the paper at −x |
+
++z is toward the viewer only while the view is not turned over (`ry` 0, 360). Reversing a→b reverses
+the sign. `hinge` works the sign out for you from a side point; `rot` does not.
+
+The axis may leave the paper (give a z). `deg` is degrees, `'free'` (the solver finds it, see `pin`), or
+a function of the step's progress, giving degrees, for motions worked out exactly. Snippet: `engine-rot.ts`.
+
+**What a function passed to `rot` receives.** In a step with no free angle: plain progress, 0 to 1 across
+the joint's own `at` window, and `o.ease` is ignored. Apply an ease inside the function:
+`(d) => 180 * eases.inOut(d)`. In a step that has any `'free'` angle: the step's eased progress (its
+`ease`, default `'fold'`), so do not ease it again. This is the one place it differs; every other angle
+in this file is a number.
 
 ```ts
 s.attach(s.select((f) => f.sheet[1] > 0.5), s.rot(...TOP, 180, { at: [0, 0.7] }));
 s.attach(s.select((f) => f.sheet[1] < -0.5), s.rot(...BOTTOM, (d) => 180 * eases.inOut(d), { at: [0.3, 1] }));
 ```
 
-The mistakes: a function gets plain progress, and `o.ease` is ignored for it, so apply an ease inside
-the function. In a step that has free angles it gets the step's eased progress instead. Reversing a→b
-reverses the sign.
+The mistakes: a function left without an ease in a step with no free angle moves at a constant rate.
+An eased function in a step with free angles is eased twice. A sign guessed instead of read off the
+table sends the paper behind.
 
 ```ts
 swing(pivot: P2, deg: number, o: { at?: [number, number]; ease?: EaseName } = {}): number
@@ -340,6 +370,22 @@ spreads only the point's own layers (a free-standing neck); without it every lay
 (a point rising from inside a body). Returns the faces of the point. Snippet:
 `engine-insidereverse.ts` (`crane.ts` uses it for the neck, tail and head).
 
+What it does with `faces`, from `src/fold.ts`:
+
+- **The crease is the whole line** through `crease[0]` and `crease[1]`, cut across every flat face in
+  `faces`, like `fold`'s line. Every piece of `faces` on the tip's side of that line is the point and
+  turns. So for a small point inside a bigger flap (a snout inside a neck), passing the flap's faces
+  cuts and turns flap paper on the far side of the flap too, and the call may then throw "outside reverse
+  fold" for a fold that is not one. Pass only the faces of the point itself: a `within()` of the paper
+  the earlier folds made into that point, or a `where` on its sheet region.
+- **The spread** is a soft line from where the crease meets the spine, square to the crease, on the side
+  away from the tip. With `local: true`, only the pieces of `faces` on the far side of the crease lift
+  about it. Without `local`, every flat face of the whole model on that side lifts: in a strip the two
+  halves of the body part along that line and close again by the end of the step. That is the spread
+  working, not a fault, as long as the check passes and the end is right. Use `local: true` when the
+  point stands free of the body, or when the non-local spread tears a crease far from the fold; use the
+  default when the point rises from inside the body and its layers must open to let it out.
+
 ```ts
 s.insideReverse(s.select((f) => f.flat), CREASE, { side: [0, 1], spine: SPINE, front });
 ```
@@ -362,12 +408,25 @@ fold there is no exact motion yet: say so in the model's comment rather than fak
 ## `compile` and `colourDown`
 
 ```ts
-compile(opts: { colourDown?: boolean } = {}): Folded
+compile(opts: { colourDown?: boolean; leftOut?: LeftOut } = {}): Folded
+type LeftOut = Record<number, string>;
 ```
 
 Ends the model and returns what the player needs. `colourDown: true` draws the side that starts toward
 the viewer as the back (white) side, for diagrams that begin "white side up"; folds then bring the
 colour out. Snippet: `engine-folder.ts`, `return F.compile({ colourDown: true });`.
+
+`leftOut` names the diagram steps the model leaves out on purpose, by diagram number, each with the
+reason: a pinch used only as a reference point, a step that writes on the paper, a last step that opens
+the model into 3D, or a step the engine cannot do and every step after it.
+
+```ts
+return F.compile({ colourDown: true, leftOut: { 2: 'a pinch, used only as a reference point', 7: 'opens the cup into 3D' } });
+```
+
+`check` lists them under "Diagram steps left out on purpose", and `render --beside` shows each as a grey
+"left out" cell where a missing step is a red "not in the model". A number that is both left out and
+carried by a step is a LEFT OUT problem. The header comment still says which steps were left out and why.
 
 The mistake: flipping every `toward` to fix a model that shows the wrong colour throughout. If the
 diagram starts white side up, set `colourDown` instead.
@@ -390,9 +449,34 @@ where a `Vec3` is allowed has z = 0.
 | `turn` | `(from: P2 \| Vec3, to: P2 \| Vec3, deg: number, p: Vec3) => Vec3` | Where `p` goes when paper turns `deg` degrees (right-handed) about the crease from→to. |
 | `angleAbout` | `(o: P2 \| Vec3, e: P2 \| Vec3, from: Vec3, to: Vec3) => number` | Degrees to turn `from` about the crease o→e so it lands on (the direction of) `to`. |
 | `track` | `(f: (t: number, x: number) => number, x0: number, o?: { samples?; window?; step?; ok? }) => (t: number) => number` | Follows a root of f(t, x) = 0 as t runs 0 to 1, from x0. Each sample searches ±`window` (30) around the last in steps of `step` (0.25). `ok` rejects roots. For one-degree-of-freedom folds. |
+| `vertex` | `(V: P2, creases: [P2, P2, P2, P2]) => Vertex` | Four creases that meet at V and turn together: a squash, a pocket opened and flattened the other way, a flap swung down as an edge folds in. `.turns(i, deg)` gives all four turns once crease i has turned `deg`; `.drive(i, (d) => deg)` gives four functions for `s.rot`. Exact, in closed form. |
+| `tabulate` | `(f: (u: number) => number, o?: { samples? }) => (u: number) => number` | Makes an angle worked out moment by moment (from `angleAbout`, which answers between −180° and 180°) into one smooth turn with no 360° jump. Pass the step's ease in yourself: `(d) => g(eases.inOut(d))`. |
 
-Snippets: `engine-geometry.ts` (a rabbit ear: `intersect`, `side`, `turn`, `v3`, `unit`, `track`) and
-`engine-angleabout.ts` (`angleAbout`, `apply`, `rotation`, `sub`, `dot`, `cross`).
+Snippets: `engine-geometry.ts` (a rabbit ear: `intersect`, `side`, `turn`, `v3`, `unit`, `track`),
+`engine-angleabout.ts` (`angleAbout`, `apply`, `rotation`, `sub`, `dot`, `cross`), and
+`fold-squash-flap.ts` and `fold-fish-base-folded.ts` (`vertex`).
+
+### `vertex`: four creases about one point
+
+`creases` is a point on each crease, in the model as it lies flat at the start of the step, in the order
+the paper joins the panels: from the panel S that stays, across `creases[0]` into A, across `creases[1]`
+into B, across `creases[2]` into C, across `creases[3]` back into S. A panel may be several layers that
+stay shut. With `t` from `turns` or `drive`:
+
+```ts
+const t = vertex(V, [C0, C1, C2, C3]).drive(0, (d) => -180 * eases.inOut(d));
+const jA = s.rot(V, C0, t[0]);  s.attach(A, jA);         // A hangs on S
+const jB = s.rot(V, C1, t[1]);  s.attach(B, jB, jA);     // B rides on A
+const jC = s.rot(C3, V, t[3]);  s.attach(C, jC);         // C hangs on S across the last crease, walked backwards
+```
+
+B and C meet on `creases[2]` and need no joint. `rot` does not cut: `s.split` along every crease the
+earlier folds have not cut. A vertex can fold two ways from flat; the third argument, `'ahead'` or
+`'behind'`, picks which pair of creases leads. Left out, it takes `'ahead'` where it can. Two creases may
+lie on one line (a flap's crease over the crease under it): then one of the two ways only refolds the
+last fold, and `vertex` never picks it unless asked. It throws, naming the vertex, when the four creases
+cannot fold flat together. If the check reports THROUGH or ORDER mid-step, try the other sign of the
+driven turn, then the other way.
 
 ```ts
 const towardYou = (a: P2, b: P2, p: P2) => (turn(a, b, 10, v3(p))[2] > 0 ? 1 : -1);
