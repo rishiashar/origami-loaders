@@ -61,7 +61,7 @@ step, or `stack` at a named point.
 | Fish base by a folding sequence | `fold-fish-base-folded.ts` | |
 | Bird base, petal fold | `fold-petal.ts` | crane.ts |
 | Squash fold, a pocket flattened the other way | `fold-squash-flap.ts` (`fold-squash.ts` is the frog's) | frog.ts |
-| A collapse whose neighbours must lift | none yet | |
+| A collapse beside a flap already folded flat (windmill base) | `fold-windmill-base.ts` | |
 | Pull | `fold-pull.ts` | swan.ts |
 | Inside reverse fold | `fold-inside-reverse.ts` | crane.ts |
 | Mountain fold of a model folded in half | `fold-mountain-in-half.ts` | whale.ts, boat.ts |
@@ -366,6 +366,13 @@ turn-over. Folded through every layer, the colour would show on the muzzle; fold
 only, the white back of that layer comes up as a white muzzle. The diagram draws a white muzzle and the
 photo shows one, so the `where` names the top layer only. Write that reasoning in a comment above the fold.
 
+**Find the flap with `stack` first** when the model is many layers thick. Run it just inside the line, on
+the side that moves: the list says which layers are there and where each came from. A flap can be two
+pieces hinged on the same line, from different parts of the sheet, and those fold together. In the
+butterfly's step 15 a sliver of the back half reaches past the line, over the front half's strip, and is
+joined to it at the spine. The two fold together; folding the sliver alone tears the spine. Name both in
+the `where`.
+
 **Mistakes:** filtering on `f.model`. It is where the face lies now, and it changes with every fold. And
 no `where` at all: the line runs on through every layer on that side.
 
@@ -576,7 +583,8 @@ Snippet: `fold-petal.ts` (it starts with the preliminary base unchanged). Each `
 index, so each is its own angle. Finished: crane.ts, front and back.
 
 **Mistake:** the solver finds an answer, not always the one paper takes. Render the step with
-`--strip "Petal"` and look: the sides should come in smoothly and meet on the centre line.
+`--strip "Petal"` and look: the sides should come in smoothly and meet on the centre line. A free angle
+that leaves flat paper the wrong way, or not at all, takes `sign` (`engine.md`, `pin`).
 
 ## Compound folds
 
@@ -615,43 +623,77 @@ s.attach(q('left'), s.rot(FOLD, V, t[3]));           // hangs on what stays: the
 
 The sign of the driven turn comes from the table in `engine.md` (`rot`): the page lies to the right of
 V → CENTRE, where the second fold put it, so a negative turn lifts it toward +z, toward you seen from
-+z, and over.
++z, and over. Drive the panel the diagram's arrow moves, to ±180.
 
-A pocket opened and flattened the other way (the goldfish's step 11: a triangular tube pressed flat into a
-square) is the same call with its own four creases and panels. So is the kimono's squash.
+6. **Run the check and `render --strip`**: the flap must open mid-step and land flat.
+
+**Three squashes from round 2, as calls.** Each author worked one of these out by hand for most of a
+session. `vertex()` gives each one's angles from the creases alone, to 1e-6° (`test/vertex.test.ts`):
+
+- The kimono's step 8, on each side σ: `vertex([σ * 0.5, MID], [[0, MID], [σ * S, 0], [σ * S, MID], [σ * S, 1 - 2 * S]])`.
+  The body rises on the shoulder line and the corner triangles open out. Creases 0 and 2 both run in
+  along the shoulder line. Both sides share the one joint that lifts the body, about the whole shoulder
+  line from left to right, so drive crease 0 with that joint's angle on the left side, where V → (0, MID)
+  runs the same way, and with its negative on the right.
+- The parrot's step 6: `vertex(V, [CENTRE, TOP, KC, TOP])`. TOP is in the list twice: the flap's crease
+  lies over the crease under it.
+- The goldfish's step 11, a pocket opened and flattened the other way (a triangular tube pressed flat into
+  a square): `vertex(T, [M, L, M, R])`. Its B rides on C, not on A (`engine.md`, `vertex`).
+
+**Which way.** If two of the four creases lie on one line at the start, as in every squash and pocket
+above, there is one way to fold: leave the third argument of `drive` (or `turns`) out, whichever crease you drive. If no
+two do (the fish base by a folding sequence above, the windmill base below), both ways are real: leave it out, run the check
+and strip the step, and if either shows paper through paper, pass the other one (`engine.md`, `vertex`).
 
 `fold-squash.ts` is the frog's squash, worked out by hand before `vertex` existed. Read it only for a
 squash whose panels ride on a part that is itself folding, as the frog's rise.
 
 **Mistakes:** turning the flap in its own plane (`swing`) to get it to the end position: the crease tears.
-Render `--strip`: mid-step the flap must open. And solving a squash that starts flat with `'free'` angles
-and `pin`: from flat, the pinned point often lies on the driven axis, so the solver stays on the trivial
-branch, where only the last fold moves again, and the flap never opens (the parrot's author found this).
-`vertex` never takes that branch unless asked. If the strip shows the flap opening the wrong way, try the
-other sign of the driven turn, then `vertex(...).drive(0, deg, 'behind')`.
+Render `--strip`: mid-step the flap must open. And solving a squash with `'free'` angles and `pin` with
+the turn you script on one of the two creases that lie on one line: the solver then follows the plain fold
+on that line, the other two creases stay at 0, and the flap never opens, wherever the pin is
+(`test/vertex.test.ts`). The parrot's author met this. That plain fold is "the last fold again" only where
+the line is an old crease; in `fold-squash-flap.ts` it would be a plain fold on the new crease. A `sign` on
+the free angle that should lead (`{ sign: -1 }` on the page in the snippet's frame) makes the solver find
+the squash (`engine.md`, `pin`), but `vertex()` is simpler. If the strip shows the flap opening the wrong
+way, try the other sign of the driven turn. Asking `vertex` for the other way does not help a squash: it
+gives the plain fold, or throws.
 
-### A collapse whose neighbours must lift
+### A collapse beside a flap already folded flat
 
-**How to recognise it.** The diagram folds a part flat first (sides in to the centre, a cupboard fold),
-then collapses paper that lies on or under that part: "push the bottom edge up, the corners come out",
-"fold the top down, the corners squash out". On paper the flat part lifts a little while the corners pass
-and lies back down. Held flat, the collapse has one way to move, and that way puts paper through paper:
-the check reports ORDER or THROUGH part way through, a strip shows a strip of paper drawn through a
-corner, and no sign, branch or layer order fixes it. The butterfly's step 8 is the case: its author held
-the side flaps flat, proved that this one way goes through the paper, left the failing step in, and the
-model was rejected. The judge's reading: the side flap may lift, which gives the vertex a second way to
-move.
+**Diagram:** a part is folded flat first (the sides in to the centre, a cupboard fold), then the paper
+next to it collapses: "fold the top down, the corners pull out", "push the bottom edge up, the corners come
+out". The windmill base, and the butterfly's steps 7 and 8.
+**Paper:** at each corner that comes out, the flap folded earlier opens on its two diagonals and its corner
+is pressed flat into a triangle. On paper the flap may lift a little while the corner passes.
 
-**The recipe.** Give the neighbour its own motion in the same step: a turn about its own crease, out and
-back, 0 at the start and the end and largest while the corners pass. Drive it with a known function, not
-a free angle (`(d) => LIFT * Math.sin(Math.PI * d)`), and work the collapse's panels out from both driven
-turns, as before: closed form, `track`, or `'free'` angles and `pin` with the lift scripted. Then strip
-the step at 12 frames: no paper through paper, and the neighbour flat again at the end. No model in this
-repository has done this yet, so treat the recipe as a method to try, prove it with the check and a
-strip, and if it still fails, stop the model before the step (`SKILL.md`, rule 9).
+This is a vertex like a squash, with one more thing to see: the flap folded earlier, where it does not
+open, stays folded and moves with the paper under it. Count the two as one panel.
 
-**Mistake:** folding the collapse first with its neighbour still open, to dodge the problem, when the
-diagram folds the neighbour first. That changes which layers wrap which.
+1. **Find V** at each corner that comes out: where the flap's folded edge meets the line the end folds on.
+2. **Find the four creases that move there,** where they lie at the start of the step. In the windmill
+   base: the flap's two diagonals (V to the middle, V to the end), the flap's folded edge beyond V, and
+   the line the end folds on. No two of these lie on one line.
+3. **Name the panels round V** from the one that stays (the paper under the flap, with the part of the
+   flap that does not open) and **cut** what is not cut yet, only in paper this step moves.
+4. **Drive the crease the diagram's arrow moves** (the end's line, to ±180) and attach the rest from the
+   turns `vertex()` gives.
+5. **Choose the way.** With no two creases on one line, the vertex folds two ways. Leave `vertex`'s third
+   argument out first, run the check, and strip the step: the corners must come out from behind the end
+   as it rises, and land coloured side as the diagram shows. If not, pass the other way.
+
+Snippet: `fold-windmill-base.ts`.
+
+**Mistakes:**
+- Lifting the folded flap to make room. The butterfly's flap could not lift: lifting one half of it tore
+  a precrease (TEAR at 2%), and lifting all of it drove its other half through paper folded over it
+  (THROUGH at 5%). The vertex needs no lift. Hands lift the flap because paper bends.
+- Following an angle from flat with `track()`, or a `'free'` angle with no `sign`. At the flat start both
+  ways leave 0 together, and the root followed can be the one through paper. The butterfly's author did
+  this: the strip went through the corner for the whole step. The author then wrote that the other way
+  takes one panel into another. It does not, and it was the right one. Use `vertex()` and try both ways.
+- Folding the collapse first with its neighbour still open, to dodge the problem, when the diagram folds
+  the neighbour first. That changes which layers wrap which.
 
 ### Pull
 
@@ -705,10 +747,11 @@ Finished: crane.ts (neck, tail, and the head with `local: true`).
 - **`local`.** Without it, every flat layer of the model on the far side of the crease spreads about a
   soft line square to the crease. In a strip the two halves of the body part along that line and close
   again by the end: that is the spread, not a fault. The parrot's feet part this way mid-step. With
-  `local: true` only the faces passed spread: use it for a point that stands free (a neck, a head), or
-  when the wide spread tears a crease far from the fold. Without it, for a point rising from inside the
-  body, whose layers must open to let it out. `local: true` tore on the parrot's head, because large
-  faces ran from the point on into the body; there the wide spread was the honest choice.
+  `local: true` only the point's own paper spreads, and the soft line turns toward the crease until it
+  clears every other face: the rest of the model stays still. Use it for a neck, a head, a beak, a snout:
+  the parrot's beak then folds with its feet still. If it throws, the message names the face in the way;
+  pass that face if it is part of the point, or leave `local` out for a point that rises from inside the
+  body, whose layers must open to let it out (`engine.md`).
 
 **Mistakes:** the wrong `front`. The check passes it and the picture looks the same, but the two halves
 of the body have traded places in the stack. Only `stack` shows it. A spine that is not the true folded

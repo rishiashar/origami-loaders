@@ -75,6 +75,7 @@ What does the step say?
 ├── "Inside reverse fold"                     → s.insideReverse: the point tucks between its own layers
 ├── "Pull ... up and flatten"                 → s.pull, not a reverse fold
 ├── "Squash", "open and flatten"              → squash with vertex() (folds.md, fold-squash-flap.ts)
+├── "The corners pull out" past a folded flap → vertex(): that flap moves with the paper under it (folds.md, fold-windmill-base.ts)
 ├── "Petal fold"                              → free angles and s.pin (folds.md, crane.ts)
 ├── "Rabbit ear"                              → folds.md, whale.ts
 ├── "Collapse" into a base                    → scripted joints from one driven angle (folds.md)
@@ -156,7 +157,7 @@ Find out where the paper is before changing a number. Never guess twice: if a se
 | --- | --- |
 | A type error, or the model fails while it is built | The file and line the bench prints. Fix it before anything else |
 | TEAR at some % of a step | It names the crease and the two sheet points it joins: one moved and the other did not. Add the missing part to `where`, or drive both from one angle. `render --strip` to see when it opens. A tear on a part far from a reverse fold: its spread ran on into that part, so pass only the layers that open and `local: true` |
-| ORDER, or the wrong flap in front | Read how the pair moves: two faces that move together and share an edge are one piece, and the fix is `s.layer`. One moving through still paper, or two on different joints, is paper through paper: change the motion. `stack <step> <x,y>` inside the overlap; the list is +z first, so after a turn-over the viewer sees its bottom. If `s.layer` changes nothing, swap its arguments. A squash or collapse made after its neighbours were folded flat: `folds.md`, "When the neighbours must lift" |
+| ORDER, or the wrong flap in front | Read how the pair moves. One moving through still paper, or two on different joints, is paper through paper: change the motion. Two that do not move against each other (neither moves, or the same joints): the cause is something else moving in this step, so strip it first; `s.layer` there can pass the check with the motion still wrong (`bench.md`). The wrong flap in front at the end of a step: `stack <step> <x,y>` inside the overlap (+z first, so after a turn-over the viewer sees its bottom), then `s.layer`; if it changes nothing, swap its arguments. A collapse beside a flap folded flat earlier: `folds.md`, "A collapse beside a flap already folded flat" |
 | LINE | A fold's line runs off the paper it folds: the points are wrong, or `where` picked other paper. `where` the line's ends |
 | THROUGH | A flap went into the layer it lies on. A fold: the other `toward`. A wag: `ease: 'breathe'`, away from that layer, not `flap`. A flap that must end behind that layer: turn it the open way and land it with `s.tuck` or `s.layer` |
 | IDLE: the fold moved no paper | `dump` the step before. The `where` matched nothing, the line misses the paper where it lies now, or the faces are tilted |
@@ -184,7 +185,7 @@ Find out where the paper is before changing a number. Never guess twice: if a se
 Do all three. Do not call the model finished until each holds.
 
 1. `check` exits 0 with no problems.
-2. `render --beside <scratch>/diagram`, then every row of every `beside-N.png`, and `final.png` beside the photo of the finished model. Write down every difference. A difference you cannot fix is reported, not hidden.
+2. `render --beside <scratch>/diagram`, then every row of `beside.png` (of every `beside-N.png`, for a long model), and `final.png` beside the photo of the finished model. Write down every difference. A difference you cannot fix is reported, not hidden.
 3. `render --strip` of every step that moves more than one part, every frame looked at.
 
 Then report, in your reply (not in a file, unless you were asked for one): the diagram's URL, the step table, the last `check` output, each step compared and whether it matched, each strip looked at, every step the engine could not do, and the paths of the pictures.

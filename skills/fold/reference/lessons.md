@@ -71,8 +71,9 @@ lesson names a file, the working code is in `examples/`.
 - When several things land in one plane at once, or a packet turns inside out, say it:
   `s.layer(above, below)`. A flap that folds over toward you reverses its own stack: what was at the back of
   the packet ends at the front.
-- If the wrong layer shows (the check says ORDER, or the picture shows a flap in front that should be
-  behind), use `stack` on that point to see the layers, then add `s.layer`.
+- If the picture shows a flap in front that should be behind at the end of a step, use `stack` on that
+  point to see the layers, then add `s.layer`. If the check says ORDER part way through a step, read how
+  the pair moves first (`bench.md`, ORDER): paper through paper is fixed in the motion, not with `s.layer`.
 
 ## Folds that move several creases at once
 
@@ -85,7 +86,8 @@ The method that has worked every time:
 1. Find the parts that move as one rigid piece each, and the line each turns about.
 2. Pick one angle to drive (0 to 180, eased).
 3. For each other part, write where a shared point goes under both rotations, and solve for its angle so
-   the point stays shared. Closed form if you can, `track()` (kinematics) if not.
+   the point stays shared. Closed form if you can, `track()` (kinematics) if not. Four creases about one
+   point need neither: `vertex()` gives the other three turns from one.
 4. Give each part a scripted joint: `s.rot(a, b, (d) => degrees)`. Chain a part that rides on another:
    `s.attach(faces, own, carrier)` (its own turn first, then its carrier's).
 5. Force the final layers with `s.layer`.
@@ -97,9 +99,9 @@ Worked out so far, each exact (no crease opens at any moment):
 | Waterbomb base | frog.ts | sides turn θ, the top comes down γ = 2·atan(tan(θ/2)/√2) |
 | Rabbit ear (fish base) | whale.ts | flap turns θ, ear found with `track` so its spine stays on the centre line |
 | Squash | frog.ts `squash()` | the middle triangle turns to keep its two creases 45° apart |
-| Any four creases about one point (a squash, a pocket flattened, the folded fish base) | `vertex()`, `fold-squash-flap.ts`, `fold-fish-base-folded.ts` | closed form: give one crease's turn, get the other three |
+| Any four creases about one point (a squash, a pocket flattened, the folded fish base, the windmill base) | `vertex()`, `fold-squash-flap.ts`, `fold-fish-base-folded.ts`, `fold-windmill-base.ts` | closed form: give one crease's turn, get the other three |
 | Pull (a point folded back, pulled up) | swan.ts `pull()` | the wedge turns over, the point opens to keep its spine between the two sides |
-| Inside reverse fold | engine `insideReverse` | layers lift by atan(sin a / tan κ) along a soft line while the point folds by a |
+| Inside reverse fold | engine `insideReverse` | the layers beside the crease lift about a soft line while the point folds by a: by atan(sin a / tan κ) with the soft line square to the crease; with `local`, only the point's own paper lifts, and the soft line turns toward the crease as far as it must to clear the rest |
 | Petal fold (bird base) | crane.ts | free angles and `pin`: the engine solves them |
 
 - **A reverse fold cannot be faked with a swing.** Turning a point in the plane about a pivot tears its
@@ -113,11 +115,13 @@ Worked out so far, each exact (no crease opens at any moment):
 - **Four creases about one point is `vertex()`, not a derivation.** Three round-2 authors (goldfish,
   kimono, parrot) each spent most of a session working out one squash by hand. `vertex(V, creases)` does
   it in one line (`folds.md`, "Squash fold").
-- **A collapse made after its neighbours are flat may need them to lift.** If every sign and branch of a
-  collapse puts paper through paper, and the diagram folded a neighbouring part flat first, the motion
-  that paper takes lifts that part a little while the collapse passes and lays it down again. Held flat,
-  the collapse has no clean path. The butterfly's step 8 was this, and its author shipped it failing
-  (`folds.md`, "A collapse whose neighbours must lift").
+- **A collapse beside a flap folded flat earlier is still four creases about one point.** Count the
+  folded flap and the paper under it as one panel, give `vertex()` the creases where they lie, and try
+  both ways. With no two creases on one line the vertex folds two ways, and a root followed from flat
+  (`track()`, or a free angle with no `sign`) can take the one through paper. The butterfly's author
+  followed that one, wrote that the other way collides, and shipped step 8 failing. The other way was
+  clean, and the flap never needed to lift (`folds.md`, "A collapse beside a flap already folded
+  flat").
 - **A step that fails the check ends the model.** Never fold more steps on top of it. The butterfly's
   author ran the check 33 times with one failure showing, kept folding, and the model was rejected.
 - **A flick, flap or wag of a finished part is a hinge about its own crease**, a few degrees out and back

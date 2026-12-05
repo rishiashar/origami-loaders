@@ -62,7 +62,7 @@ time. Each passed, and each render matched the diagram's next picture.
 
 ```
 2 problems:
-  ORDER  step 3 "Fold the flaps up for ears" at 50%: 2 overlap(s) painted back to front, ...
+  ORDER  step 3 "Fold the flaps up for ears" at 50%: 2 overlaps painted back to front, the largest first: ...
   TEAR  step 3 "Fold the flaps up for ears" at 35%: crease 15 opens by 0.0044. The crease runs
         (0.000, 0.383) to (0.418, 0.582) on the sheet, between the faces at sheet (0.000, 0.655)
         and (0.272, 0.419). One of them moved and the other did not, or they turned about different lines.

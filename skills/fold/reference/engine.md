@@ -202,7 +202,7 @@ when it moves.
 The mistake: `sidePt` on the line gives a turn of 0 and nothing moves, without an error.
 
 ```ts
-rot(a: P2 | Vec3, b: P2 | Vec3, deg: number | 'free' | ((d: number) => number), o: { at?: [number, number]; ease?: EaseName; free?: number } = {}): number
+rot(a: P2 | Vec3, b: P2 | Vec3, deg: number | 'free' | ((d: number) => number), o: { at?: [number, number]; ease?: EaseName; free?: number; sign?: 1 | -1 } = {}): number
 ```
 
 A turn about the axis a→b by the right-hand rule: with your thumb along a→b, positive degrees turn the
@@ -220,7 +220,8 @@ a→b, seen from +z, toward +z.** Checked with `turn`:
 the sign. `hinge` works the sign out for you from a side point; `rot` does not.
 
 The axis may leave the paper (give a z). `deg` is degrees, `'free'` (the solver finds it, see `pin`), or
-a function of the step's progress, giving degrees, for motions worked out exactly. Snippet: `engine-rot.ts`.
+a function of the step's progress, giving degrees, for motions worked out exactly. `free` and `sign` are
+for `'free'` angles only (see `pin`). Snippet: `engine-rot.ts`.
 
 **What a function passed to `rot` receives.** In a step with no free angle: plain progress, 0 to 1 across
 the joint's own `at` window, and `o.ease` is ignored. Apply an ease inside the function:
@@ -289,9 +290,9 @@ pin(a: Face, b: Face, pt: P2): void
 A compound fold (a square base, a petal fold) is a ring of parts where some angles follow from the
 others. Give those joints `'free'`. `pin` names a sheet point that faces `a` and `b` share; the solver
 finds the free angles that keep the point joined. It solves at 41 moments across the step, each from
-the last answer, starting at 0, and snaps a final angle within 0.06° of a multiple of 90° onto it.
-Joints with the same `o.free` index share one angle. Snippet: `engine-pin.ts` (a square base, as in
-`crane.ts`):
+the last answer, starting at 0. Joints with the same `o.free` index share one angle. Without `free`,
+each `'free'` joint gets the next index, in the order the joints are made. Snippet: `engine-pin.ts`
+(a square base, as in `crane.ts`):
 
 ```ts
 const jTL = s.rot(o, [-1, 1], 'free', { free: 0 });
@@ -300,10 +301,53 @@ s.attach(rightBottom, jBR, jB, jL, jTL, jT, spin, lift);
 s.pin(withVertex(rightBottom, [1, 0]), withVertex(rightTop, [1, 0]), [1, 0]);
 ```
 
+**The end of the step.** A flat landing is where the solver is least sure, and it can stop a few degrees
+short of it. So at the end of the step every solved angle within 0.1 rad (5.7°) of a multiple of 90° is
+put on it, if the pins hold there at least as well. Then any angle still within 0.001 rad of a multiple
+of 90° is put on it too.
+
+**Which way a free angle leaves flat paper: `sign`.** From flat paper a solved angle can often leave 0
+more than one way, and the solver takes whichever it meets first. `sign: 1` or `sign: -1` says which: the
+sign of the right-handed turn about a → b, read off the table under `rot`. While the angle is still at 0,
+the solver looks for a way to leave 0 on that side. After that it keeps the angle on that side wherever
+the pins allow. Joints that share a free index share its sign. Give a sign to the free angle that leads
+the motion, the one whose way you can read off the diagram. From `test/solver.test.ts`, the squash of
+`fold-squash-flap.ts` solved instead of worked out:
+
+```ts
+const jL = s.rot(FOLD, V, left);                                   // the left flap: scripted
+const jP = s.rot(V, CENTRE, 'free', { sign: -1 });                 // the page lifts toward +z: negative about V → CENTRE
+const jR = s.rot(EDGE, V, 'free');
+```
+
+What it refuses, word for word:
+
+- `rot: sign is 1 or -1, the way the solved angle leaves 0 (got 2)`
+- `rot: free angle 0 is given sign 1 on one joint and -1 on another. Joints that share a free index turn by the same angle: give them one sign, or turn one joint's axis round.`
+- `rot: sign is for a solved angle ('free'). A turn you give goes the way its own sign says.`
+- When the step is built: `step "Squash": free angle 0 is given sign 1, but it never leaves 0 that way. No motion the pins allow turns it that way: give the other sign, or check the pins and the turns you give.`
+
+**Mirrored sides.** Two sides that mirror each other, each with its own free angles, can leave flat
+different ways: in the collapse in `test/solver.test.ts` the two sides differ by more than 30°. Give them
+one answer in either of two ways:
+
+- One free index for both, with one side's axes turned round: `s.rot(b, V, 'free', { free: 0 })` on the
+  left, `s.rot(V, b, 'free', { free: 0 })` on the right, and at most one sign for that index.
+- Their own free indices, mirror-image axes (V → b on both sides), and on the left the opposite of each
+  sign on the right: the mirror image of a turn θ is −θ. In the test, side σ (−1 left, 1 right) gives
+  `{ sign: -σ }` to B and `{ sign: σ }` to C. One sign on one angle of each side is enough to pick the way.
+
+**Two creases on one line.** Where two of the creases at a point lie on one line (every squash), a
+solver driven by a turn about one of those two takes the plain fold on that line: the other two creases
+stay at 0 and the flap never opens, wherever the pin is (`test/vertex.test.ts`). Give the free angle
+that should lead a `sign`, as in the squash above, or drive a crease off that line, or use `vertex()`,
+which needs no solver.
+
 The mistakes: `pt` is a point on the flat sheet, not in the model. A free angle with no pin stays at 0.
 Once a step has a free angle, every joint in it follows the step's `ease` and ignores its own `at` and
 `ease`. The solver finds an answer, not the answer paper takes: render the step with `--strip` and look.
-Where the relation has a closed form, a scripted `rot` is exact and cheaper (see `lessons.md`).
+Where the relation has a closed form, a scripted `rot` is exact and cheaper: `vertex()` for four creases
+at a point (see `lessons.md`).
 
 ## `layer`
 
@@ -366,33 +410,60 @@ An inside reverse fold, exact: the point turns inside out and ends between its o
 layers beside the crease spread open about a soft line and close again, so no crease opens. `faces` is
 every layer the crease runs through. `side` is a point toward the tip. `spine` is two points on the
 folded edge that joins the point's two sides. `front` picks the faces of the half nearer +z. `local`
-spreads only the point's own layers (a free-standing neck); without it every layer in the way spreads
-(a point rising from inside a body). Returns the faces of the point. Snippet:
+keeps the spread in the point's own paper (below). Returns the faces of the point. Snippet:
 `engine-insidereverse.ts` (`crane.ts` uses it for the neck, tail and head).
 
-What it does with `faces`, from `src/fold.ts`:
+What it does, from `src/fold.ts`:
 
 - **The crease is the whole line** through `crease[0]` and `crease[1]`, cut across every flat face in
   `faces`, like `fold`'s line. Every piece of `faces` on the tip's side of that line is the point and
   turns. So for a small point inside a bigger flap (a snout inside a neck), passing the flap's faces
   cuts and turns flap paper on the far side of the flap too, and the call may then throw "outside reverse
-  fold" for a fold that is not one. Pass only the faces of the point itself: a `within()` of the paper
-  the earlier folds made into that point, or a `where` on its sheet region.
-- **The spread** is a soft line from where the crease meets the spine, square to the crease, on the side
-  away from the tip. With `local: true`, only the pieces of `faces` on the far side of the crease lift
-  about it. Without `local`, every flat face of the whole model on that side lifts: in a strip the two
-  halves of the body part along that line and close again by the end of the step. That is the spread
-  working, not a fault, as long as the check passes and the end is right. Use `local: true` when the
-  point stands free of the body, or when the non-local spread tears a crease far from the fold; use the
-  default when the point rises from inside the body and its layers must open to let it out.
+  fold" for a fold that is not one. That message says the crease was taken as the whole line, and when
+  the pieces lie on both sides of the spine it names the largest piece on the wrong side, by its sheet
+  and model position. Pass only the faces of the point itself: a `within()` of the paper the earlier
+  folds made into that point, or a `where` on its sheet region.
+- **Without `local`**, the soft line runs from where the crease meets the spine, square to the crease,
+  on the side away from the tip, and every flat face of the whole model on that side lifts about it. In
+  a strip the two halves of the body part along that line and close again by the end of the step. That
+  is the spread working, not a fault, as long as the check passes and the end is right. The parrot's
+  feet part this way while its beak folds.
+- **With `local: true`**, only the point's own paper lifts: the faces passed that reach into the wedge
+  between the soft line and the crease, and are joined to the point through paper inside it. Every other
+  face stays still. The soft line starts square to the crease and turns toward it until no other face
+  overlaps that paper (above or below it) or is joined to it inside the wedge. The faces that cross it are
+  cut there, softly, and their parts beyond it stay still. So a flap lying against the head stops the
+  spread at the flap, and so does the crease where the point's paper turns into other paper.
+- **Which to use.** `local: true` whenever the rest of the model should stay still while the point
+  folds: a neck, a head, a beak, a snout. The parrot's beak then folds with its feet and body still, and
+  the seal's snout folds on the crease its diagram draws. Leave `local` out when the call throws with it
+  and the point rises from inside the body, whose layers must open to let it out.
 
 ```ts
 s.insideReverse(s.select((f) => f.flat), CREASE, { side: [0, 1], spine: SPINE, front });
 ```
 
+With `local`, it throws when the soft line would have to come within 1° of ν, the angle between the spine
+and the crease, to clear another face. The message names that face by its sheet and model position:
+
+```
+insideReverse: with local, the face at sheet (x, y), lying at (x, y), lies against | is joined to the paper
+that has to spread, from A° off the crease, and the spread must reach past N° (the angle between the spine
+and the crease) to let the point in, with 1° to spare.
+```
+
+It goes on `That face is not among the faces passed. Pass it if it is part of the point's own paper.` or
+`That face is not joined to the point inside the spread, so it cannot lift with it.`, then `Or leave out
+local, so that every layer in the way spreads.`
+
+How far the paper lifts: with the soft line square to the crease and the point folded by a, the lift is
+atan(sin a / tan κ), where κ = 90° − ν: nothing at the start, ν halfway, nothing at the end. A soft line
+turned to γ from the crease lifts at most asin(sin ν / sin γ), more as the wedge narrows.
+
 The mistakes: a spine that is not the true folded edge (find it with `dump`). It throws if the spine
 runs parallel to the crease, and if the point would land outside its own sides: that is an outside
-reverse fold, which the engine cannot do.
+reverse fold, which the engine cannot do. A crease square to the spine throws too: the point would land
+on its own spine.
 
 ## `reverse`: do not use it
 
@@ -447,21 +518,50 @@ where a `Vec3` is allowed has z = 0.
 | `v3` | `(p: P2 \| Vec3) => Vec3` | A point with z, 0 if it had none. |
 | `sub`, `dot`, `cross`, `unit` | `(p: Vec3, q: Vec3)` / `(p: Vec3)` | Vector arithmetic. `unit` of a zero vector gives NaN. |
 | `turn` | `(from: P2 \| Vec3, to: P2 \| Vec3, deg: number, p: Vec3) => Vec3` | Where `p` goes when paper turns `deg` degrees (right-handed) about the crease from→to. |
-| `angleAbout` | `(o: P2 \| Vec3, e: P2 \| Vec3, from: Vec3, to: Vec3) => number` | Degrees to turn `from` about the crease o→e so it lands on (the direction of) `to`. |
-| `track` | `(f: (t: number, x: number) => number, x0: number, o?: { samples?; window?; step?; ok? }) => (t: number) => number` | Follows a root of f(t, x) = 0 as t runs 0 to 1, from x0. Each sample searches ±`window` (30) around the last in steps of `step` (0.25). `ok` rejects roots. For one-degree-of-freedom folds. |
-| `vertex` | `(V: P2, creases: [P2, P2, P2, P2]) => Vertex` | Four creases that meet at V and turn together: a squash, a pocket opened and flattened the other way, a flap swung down as an edge folds in. `.turns(i, deg)` gives all four turns once crease i has turned `deg`; `.drive(i, (d) => deg)` gives four functions for `s.rot`. Exact, in closed form. |
-| `tabulate` | `(f: (u: number) => number, o?: { samples? }) => (u: number) => number` | Makes an angle worked out moment by moment (from `angleAbout`, which answers between −180° and 180°) into one smooth turn with no 360° jump. Pass the step's ease in yourself: `(d) => g(eases.inOut(d))`. |
+| `angleAbout` | `(o: P2 \| Vec3, e: P2 \| Vec3, from: Vec3, to: Vec3, near?: number) => number` | Degrees to turn `from` about the crease o→e so it lands on (the direction of) `to`. Without `near`, between −180 and 180, so a turn that ends on half a turn can come back as either. With `near`, the turn within half a turn of `near`: pass the angle of the moment before, or the middle of the range the turn runs through (90 for a flap that turns from 0 to 180, which then ends at 180, never −180). |
+| `track` | `(f: (t: number, x: number) => number, x0: number, o?: { samples?; window?; step?; ok? }) => (t: number) => number` | Follows a root of f(t, x) = 0 as t runs 0 to 1, from x0, for one-degree-of-freedom folds. Below the table. |
+| `vertex` | `(V: P2, creases: [P2, P2, P2, P2]) => Vertex` | Four creases that meet at V and turn together: a squash, a pocket opened and flattened the other way, a flap swung down as an edge folds in, a collapse beside a flap folded earlier. `.turns(i, deg)` gives all four turns once crease i has turned `deg`; `.drive(i, (d) => deg)` gives four functions for `s.rot`. Exact, in closed form. Below the table. |
+| `tabulate` | `(f: (u: number) => number, o?: { samples? }) => (u: number) => number` | Works an angle out at `samples` (181) moments, once, and reads it back with straight lines between them, moving each sample by whole turns so it is within half a turn of the one before. `s.rot` does not need that: it works its function out for every face at every frame, and a turn 360° on is the same turn. Use it when the angle is slow to work out, or when you do sums with it (half of it, a difference), where a 360° jump would show. Ease it yourself: `(d) => g(eases.inOut(d))`. Not needed with `vertex()`, which is exact at every moment. |
 
 Snippets: `engine-geometry.ts` (a rabbit ear: `intersect`, `side`, `turn`, `v3`, `unit`, `track`),
 `engine-angleabout.ts` (`angleAbout`, `apply`, `rotation`, `sub`, `dot`, `cross`), and
 `fold-squash-flap.ts` and `fold-fish-base-folded.ts` (`vertex`).
 
+```ts
+const towardYou = (a: P2, b: P2, p: P2) => (turn(a, b, 10, v3(p))[2] > 0 ? 1 : -1);
+const φ = track((u, x) => corner(u, x)[1], 0, { ok: (u, x) => corner(u, x)[2] >= -1e-9 });
+const deg = angleAbout(A, B, corner, [foot[0], foot[1], reach]);
+```
+
+**How `track` finds its root.** At each of `samples` (181) values of t it scans `window` (30) either side
+of the last root, `step` (0.25) apart, for a change of sign, and bisects it. Where there is none it looks
+for a double root, where |f| dips to zero without f changing sign, as it does where a flap lands flat. Of
+the roots found it keeps the one nearest the last that `ok` accepts. At t = 1, a root within 0.06° of a
+multiple of 90° is put exactly on it when f is zero there too, so a tracked angle that lands flat ends
+exactly flat: do not snap the last frame by hand. A root that truly ends at another angle is left there.
+Where it finds no root it throws, when the model is built:
+
+```
+track: no root of f within 30 of 45 at t = 0.5056. The motion has no solution there: check f, or start it from another root.
+```
+
+With `ok` given, `that ok accepts` follows the t.
+
+The mistakes: `rotation` takes radians while every other angle here is degrees. `track` follows the
+nearest root; when two roots cross it can jump to the wrong branch, so give it `ok`, and check the
+step at many moments with `render --strip`. From flat paper two roots often leave 0 together, and the
+nearest is not always the one paper takes: the butterfly's first step 8 tracked the way where a strip
+goes through a corner. For four creases at a point, use `vertex()` and choose the way.
+
 ### `vertex`: four creases about one point
 
-`creases` is a point on each crease, in the model as it lies flat at the start of the step, in the order
-the paper joins the panels: from the panel S that stays, across `creases[0]` into A, across `creases[1]`
-into B, across `creases[2]` into C, across `creases[3]` back into S. A panel may be several layers that
-stay shut. With `t` from `turns` or `drive`:
+`creases` is a point on each crease: any point on its line, on either side of V, in the model as it lies
+flat at the start of the step. Use the same point in `s.rot`. Give them in the order the paper joins the
+panels: from the panel S that stays, across `creases[0]` into A, across `creases[1]` into B, across
+`creases[2]` into C, across `creases[3]` back into S. A panel may be several layers that stay shut, and
+that includes a flap folded flat onto it in an earlier step. `t[k]` is the right-handed turn about
+V → `creases[k]` of the panel after that crease, seen from the panel before it. With `t` from `turns` or
+`drive`:
 
 ```ts
 const t = vertex(V, [C0, C1, C2, C3]).drive(0, (d) => -180 * eases.inOut(d));
@@ -470,23 +570,45 @@ const jB = s.rot(V, C1, t[1]);  s.attach(B, jB, jA);     // B rides on A
 const jC = s.rot(C3, V, t[3]);  s.attach(C, jC);         // C hangs on S across the last crease, walked backwards
 ```
 
-B and C meet on `creases[2]` and need no joint. `rot` does not cut: `s.split` along every crease the
-earlier folds have not cut. A vertex can fold two ways from flat; the third argument, `'ahead'` or
-`'behind'`, picks which pair of creases leads. Left out, it takes `'ahead'` where it can. Two creases may
-lie on one line (a flap's crease over the crease under it): then one of the two ways only refolds the
-last fold, and `vertex` never picks it unless asked. It throws, naming the vertex, when the four creases
-cannot fold flat together. If the check reports THROUGH or ORDER mid-step, try the other sign of the
-driven turn, then the other way.
+B and C meet on `creases[2]` and need no joint. B may ride on C instead of A:
+`s.attach(B, s.rot(C2, V, t[2]), jC)`. `rot` does not cut: `s.split` along every crease the earlier folds
+have not cut.
+The functions `drive` gives are called like any function passed to `rot` (above): with plain progress in a
+step with no free angle, so put the ease inside, `(d) => -180 * eases.inOut(d)`.
 
-```ts
-const towardYou = (a: P2, b: P2, p: P2) => (turn(a, b, 10, v3(p))[2] > 0 ? 1 : -1);
-const φ = track((u, x) => corner(u, x)[1], 0, { ok: (u, x) => corner(u, x)[2] >= -1e-9 });
-const deg = angleAbout(A, B, corner, [foot[0], foot[1], reach]);
-```
+Creases across from each other always turn by the same amount. The driven turn comes back exactly as
+given, and when it is ±180 every crease that turns is exactly ±180, so the step ends flat.
 
-The mistakes: `rotation` takes radians while every other angle here is degrees. `track` follows the
-nearest root; when two roots cross it can jump to the wrong branch, so give it `ok`, and check the
-step at many moments with `render --strip`.
+**The two ways.** From the start a vertex can fold two ways. In each, one pair of creases across from
+each other turns further than the other pair at every moment. The third argument says which: `'ahead'`,
+the two creases next to the driven one turn further than it; `'behind'`, less far. Left out, it is
+`'ahead'` unless the driven crease cannot turn that way.
+
+- **Two of the creases lie on one line** (a flap's crease over the crease under it: every squash and
+  pocket round 2 met). Then one of the two ways is a plain fold on that line: the panels either side
+  of it turn as one and the other two creases stay shut. Left out, the third argument never gives it,
+  whichever crease you drive, and every crease gives the same squash. So leave it out: there is one way.
+  Asked for, the other way is that plain fold (driving a crease on the line) or a throw (driving one off it).
+- **No two creases lie on one line** (the folded fish base's edge-in, the windmill base's corners, the
+  butterfly's step 8). Both ways are real. Driven all the way they put every panel in the same place, but
+  they differ on the way there: in what passes what, and in which layer ends on top. The default depends
+  on which crease you drive. Leave the argument out, run the check and strip the step, and if either
+  shows paper through paper, pass the other one. In `fold-fish-base-folded.ts` the default is right and
+  `'behind'` gives THROUGH at 25% and ORDER at 50%. In `fold-windmill-base.ts` the default is right too;
+  `'behind'` passes the check on the first end, and only the strip shows it wrong: the strip passes in
+  front of the corners, and they end white side out.
+
+If the check reports THROUGH or ORDER mid-step, try the other sign of the driven turn first. The other
+way is the next thing to try only where no two creases lie on one line.
+
+It throws, naming the vertex: when a crease's point is V itself; when two creases next to each other lie
+on one line; when, opened out, a corner would be wider than 180°, or corners across from each other do
+not add up to 180° (the message lists the four corners); when the four lie on two crossing lines, a
+reverse fold's own creases (the message says to use `insideReverse`); when `'ahead'` is asked of a crease
+that would stay shut that way; for a crease index other than 0 to 3; and for `others` other than
+`'ahead'` or `'behind'`.
+
+How it is worked out, and the proof, are in `src/models/kinematics.ts` and `test/vertex.test.ts`.
 
 ## Eases
 

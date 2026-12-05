@@ -72,7 +72,7 @@ Origami.me.`), and one line a step with the step's picture files and the start o
    `photo-NN.*` when the drawing leaves the layers unclear: the photo is real paper.
 4. Where a step has a video, open its `video-NN.png` before you decide which layers move: 12 frames,
    evenly spaced, each with its time. The kimono's step 8 squash could not be read from the drawing and
-   the photo; the video showed it. `photo-NN.jpg` is only the video's first frame.
+   the photo; the video showed it. `photo-NN.jpg` is one still from the video.
 5. Look in every step for a scissors symbol or the word "cut", now, before any code. A model with a cut
    is not pure folding: the engine has no cut, so the model ends at the step before it (`SKILL.md`,
    rule 8). If the cut comes early, choose another model.
@@ -145,7 +145,8 @@ swan step 7 it is one dash across the point.
 | Inside reverse fold, pocket fold | A point on a folded-in-half model turns inside out and goes between its own two layers. | `s.insideReverse(...)`. Needs the true spine. |
 | Outside reverse fold | The point wraps round the outside of its layers. | No exact motion yet. `s.reverse(..., { kind: 'outside' })` exists but its crease opens on the way. |
 | Pull ... up and flatten | A point already folded back over the model swings out and up; the crease at its base moves round. | `s.pull(...)` (swan.ts). Not a reverse fold. |
-| Squash, open and squash | Lift a flap upright, open its layers, press it flat so its spine lands on the centre. | `squash()` in frog.ts. |
+| Squash, open and squash | Lift a flap upright, open its layers, press it flat so its spine lands on the centre. | `vertex()`: `folds.md`, `fold-squash-flap.ts`. |
+| Fold the edge down, the corners pull out | An edge folds over a flap folded earlier; the flap's corners open and are pressed flat into triangles. | `vertex()`: `folds.md`, `fold-windmill-base.ts`. |
 | Rabbit ear | Two edges fold in to a crease, the point between them stands up and folds to one side. | whale.ts. |
 | Petal fold | Lift one layer of a point up along a crease, the sides fold in. | crane.ts. |
 | Sink | A point is pushed down into the model, inside out. | Not possible yet. Say so. |
@@ -166,6 +167,11 @@ The three that were got wrong here, each more than once:
 - **In a fold and unfold, the arrow still names the corner that moves.** The fortune teller folded the
   opposite corner onto it, twice. The crease is the same and the check passes, but the hand is not the
   diagram's. Put the fold's `side` on the corner at the arrow's tail.
+
+A drawing can also be the mirror image of the model the earlier steps make. The butterfly's drawing 15
+is the mirror image of the model after the turn-over that drawings 13 and 14 show: it puts the nearer
+wing on the right. Follow the paper: find the flap with `stack`, fold it where it lies (there the flap
+folds to the left on screen), and say in the header that the step is mirrored from the drawing.
 
 ## Measuring a proportion off a diagram
 

@@ -214,15 +214,19 @@ ORDER  step 20 "Push the bottom edge up" at 25%: 3 overlaps painted back to fron
 That is the butterfly's step 8, from the second round of test models. It lists up to three pairs, the
 largest overlap on screen first, then `and N more`. Each pair ends with how the two faces move:
 
-- `They move together in this step (the same joints), and share an edge.` One rigid piece: the painter
-  sorted it wrong, not paper through paper. Say the order with `s.layer`.
-- `They move together in this step (the same joints).` The same, unless they pass through a third face.
 - `Face X moves in this step; face Y stays still.` A flap moving through still paper: the other `toward`,
   stagger it, or `s.tuck`.
 - `Both move in this step, on different joints (...)`. Two parts moving through each other: the motion is
-  wrong. A collapse made after its neighbours were folded flat often needs a neighbour to lift
-  (`folds.md`, "A collapse whose neighbours must lift").
-- `Neither face moves in this step.` The order was wrong before the step: look at the step before.
+  wrong. For a collapse beside a flap folded flat earlier, see `folds.md`, "A collapse beside a flap
+  already folded flat".
+- `Neither face moves in this step.` or `They move together in this step (the same joints)`, with or
+  without `and share an edge`. These two faces do not move against each other. Look first at what does
+  move in this step: paper going through paper there can upset the order of faces that stay still. With
+  the windmill base's bottom step folded `vertex`'s other way (`fold-windmill-base.ts`), every pair named
+  is two faces of the top end, which do not move in that step; the cause is the bottom step's collapse.
+  `s.layer` on such a pair can make the check pass with the motion still wrong: there it does, and the
+  bottom corners still come out white side out. Strip the step before you reach for `s.layer`. If nothing
+  in this step moves near them, `stack` the step before: the order may have been wrong since then.
 
 The smallest broken case: crease the sheet across the middle, then fold both sides in at the same moment, on lines
 0.6 apart, with flaps 0.7 wide:
@@ -537,7 +541,7 @@ in the model"), the ones left out on purpose (grey, with the reason), and the mo
 number is not on the page.
 
 Look at `beside-step-NN.png` after every step: the model's cell and the result should show the same paper.
-Look at every `beside-N.png` for the final proof. With `--beside`, `--step` takes only a diagram step's
+Look at `beside.png`, or every `beside-N.png` of a long model, for the final proof. With `--beside`, `--step` takes only a diagram step's
 number: `--step 8`, never a label.
 
 ```
