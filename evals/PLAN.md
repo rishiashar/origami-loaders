@@ -237,4 +237,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   check. Step 8 needed no lift, only the other root (`vertex()` gives it); the judge's idea that the side flap
   lifts was tested and fails (TEAR or THROUGH). Step 15 is one plain fold. All committed as work in progress
   with `engine:reverse`'s unfinished change (tsc clean, vitest 156 passed). `engine:reverse` running.
+- 03:10 UTC. The owner: "You gotta also tell me and explain in very simple words what you actually did."
+  Standing rule: every message to the owner says, in plain everyday words, what was actually done and what it
+  means, not only status and file names. The morning report gets a short plain-words summary at the top.
 
