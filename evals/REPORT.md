@@ -16,8 +16,15 @@ Branch `fold-skill`, 4 and 5 December 2026. Nothing here is released: `main` and
   not a page of maths. Folds land exactly flat. A bird's beak folds without the body moving. The butterfly's
   two broken steps now fold correctly. A final AI tried to break all of this and found only small things,
   which it fixed or listed below.
+- **Then research and a plan.** I had AIs study other origami software, the maths of folding, 65 traditional
+  models and how to test an AI at this. Out of that came a ranked plan (`docs/ROADMAP.md`). Its first finding:
+  the checker only looked at four moments of each fold, so a glitch between them went unseen.
+- **The checker made stricter.** It now looks 40 times per fold, stops at the first broken step and marks
+  everything after it in red, keeps a log of every try, catches two moving flaps passing through each other,
+  and draws outlines around the exact pieces of paper it is complaining about. The ten built-in models were
+  fixed to pass it; their finished pictures did not change.
 - **Not proven yet.** That the guide is better than before. The two tests used different models, so the rise
-  could be luck. A third test on new models is next.
+  could be luck. A third test on six new models is next, once two last gaps in the checker are closed.
 
 ## What exists now
 
@@ -163,37 +170,65 @@ All of it is committed and pushed. A last agent then tried to break it (below).
    `vertex()`; a collapse after its neighbours are folded, from the butterfly repair; a dozen smaller fixes
    authors asked for. One bad tip removed: covering an ORDER fault with `s.layer` hid a wrong motion.
 
-**The last check.** An agent that had not built any of it ran everything: tsc clean, 157 of 157 tests, every
+**The check of that work.** An agent that had not built any of it ran everything: tsc clean, 157 of 157 tests, every
 model and snippet checked (80 pass; the one failure is round 2's butterfly, kept as it was as evidence). All 437
 pictures of every model and every step are identical to before the work began, so nothing that worked was
 changed. It tried each new command wrongly on purpose, changed the engine on purpose to see whether the tests
 notice (18 of 21 such changes were caught), and read every changed document against the code. It fixed eight
 small faults. Left for later, all minor: the SIZE note needs writing twice because of perspective; `vertex()`
 returns a plain fold for four creases crossing at right angles where the documents say it refuses; three of
-its deliberate breakages went unnoticed by the tests; the built-in examples do not yet declare the diagram
-steps they skip; a few bench commands give a raw error on wrong input.
+its deliberate breakages went unnoticed by the tests; the built-in examples did not yet declare the diagram
+steps they skip (since done); a few bench commands give a raw error on wrong input.
 
 I ran tsc, the tests and every check again myself after it finished, with the same results, and looked at the
 repaired butterfly beside its photo and at every frame of its step 8.
 
+## The check made stricter (after the research)
+
+The research files are in `docs/research/` (other origami software, the mathematics, a catalogue of 65
+traditional models, how to test an agent at this), each after a critic's pass. `docs/ROADMAP.md` ranks sixteen
+things to build. Its five "next" items before a third round were built in one run of seven agents, each checked
+by me as it finished and then by an agent that tried to break all of it:
+
+1. **Paint order at 40 moments a fold, not 4.** The critic had found paint faults between the four moments in
+   the built-in crane, plane and frog and in round 1's helmet. A fault line now says where in the step it runs
+   and how long, in milliseconds. A glitch shorter than one frame of a 60 Hz screen is a note, not a failure.
+2. **A gate at the first failing step.** `check` names it and says which later steps are built on it. `render`
+   stamps every later picture in red. Every run goes into a log outside the repository, and `node scripts/fold.mjs
+   log <model>` sums it up. After five failed runs in a row at the same step, it asks the author to look at the
+   step before rather than try more numbers. Round 2's butterfly author ran the check 33 times past a failure.
+3. **Two moving flaps through each other.** The check only caught a flap passing through paper that stood still.
+   Now both may move. This catches round 2's butterfly fault as paper through paper, and nothing else.
+4. **`render --mark`.** Each problem line ends with the command that draws numbered outlines around the faces
+   it names, so an author can see what the check means.
+5. **The built-in examples pass the denser check.** Four had glitches the old check missed. The causes were the
+   crane's wing beat going a little too high, the painter choosing badly when stuck in a cycle, and a flipped
+   flap in the frog drawn inside out. All fixed; every finished picture of the ten examples is byte-identical.
+   The examples also now declare the diagram steps they skip, with the reason.
+
+The breaking agent found and fixed two faults in the run log and two gaps in the tests. My own checks after:
+tsc clean, 211 of 211 tests, 79 of 81 models and snippets pass. The two that fail are both kept as evidence:
+round 2's butterfly, as before, and round 1's helmet, newly.
+
+The helmet's new failure is a false alarm. The two overlaps it names lie under other paper the whole time, so
+nothing shows (I rendered the moment with the faces outlined). And a snippet's two flaps pass through each
+other without the check seeing it, because they did not overlap when the step began. Both would mislead the
+next round's authors, so they are being closed now, before round 3 (plan step 15).
+
 ## Not done
 
-- **The roadmap** (plan step 5). The four research files are written in `docs/research/`: other origami
-  software, the mathematics, a catalogue of 65 traditional models, and how to test an agent at this. They have
-  not had their critic's pass, and `docs/ROADMAP.md` is not written. Three findings worth knowing now. Of the
-  65 models, a scissors cut is what blocks the most (nine), ahead of the outside reverse fold (four). The check
-  can be made to see the butterfly's fault as paper through paper, and a new check found one real layering
-  fault in the built-in frog that nothing reports today. And the butterfly's author ran the check 33 times with
-  the failure showing each time: a bench that refuses to go on past a failing step would have stopped it.
+- **Round 3** on six new models after the fixes: wallet (a control), necktie (a squash), horse (stops at a
+  scissors cut?), pajarita (swivels with no recipe), crow (petal folds and small reverse folds), traditional
+  frog. Each author works in its own clean copy of the repository, so it cannot see earlier models. A first
+  judge writes questions from the diagram before any model exists; a second scores the model without seeing the
+  author's report; a third checks the report against the model. The script is ready and starts after step 15.
 - **Sceptic's passes** on `engine.md`, `bench.md`, `diagrams.md` and `view.md`. Only `folds.md` has had one.
-- **A third round** on new models after the fixes. That is the test of whether the fixes help; it has not been
-  run. The butterfly cannot be in it: the skill now teaches its steps.
 - **The round 2 models with the new calls.** The parrot and seal in `evals/round2/` keep their old code as
   evidence; only scratch copies show the new reverse fold working on them.
 
 ## What needs you
 
-- **0.2.0.** `main` already holds 0.2.0 unreleased. This branch is about 70 commits ahead of it and adds to that
+- **0.2.0.** `main` already holds 0.2.0 unreleased. This branch is 86 commits ahead of it and adds to that
   release. I have opened no pull request. Say so and I will; after it merges, the release is your click on Run
   workflow at https://github.com/rishiashar/origami-loaders/actions/workflows/publish.yml.
 - **Which models to keep.** Fourteen accepted models sit in `evals/`. Eleven look like their subject: christmas
@@ -208,6 +243,7 @@ repaired butterfly beside its photo and at every frame of its step 8.
 node scripts/fold.mjs diagram https://origami.me/fish/ --out /tmp/fish/diagram
 node scripts/fold.mjs check evals/round2/fish/fish.ts
 node scripts/fold.mjs render evals/round2/fish/fish.ts --out /tmp/fish/out --beside /tmp/fish/diagram
+node scripts/fold.mjs log evals/round2/fish/fish.ts
 ```
 
 Each model's verdict is beside it: `evals/round2/<name>/JUDGE.md`, with `author.json` (the author's report and
