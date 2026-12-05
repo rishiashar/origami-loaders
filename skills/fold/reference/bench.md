@@ -124,11 +124,15 @@ Log: /tmp/fold-log/bench-start-92c1458e.jsonl, run 1 of this model. Its runs: no
 - After the problems, the gate line names the first failing step ("The gate", below). Then the notes. The
   last line says where the run was logged.
 - A pass means the check found no problem at the moments it looks at: 40 in every step, each fortieth of
-  it, the last at 0.999 (CANCEL compares the step's end with its start). A fault shorter than a fortieth
-  of its step can fall between them. "No flap goes through the paper it lies on" stands for both THROUGH
-  tests: two parts that meet during the step must not cross either (THROUGH, below). A pass does **not** mean the layers are the right ones, the right
-  side of the paper shows, or the model is the model in the diagram. See "What check does not see" at
-  the end.
+  it, the last at 0.999 (CANCEL compares the step's end with its start). Tearing and THROUGH also look
+  12 more times inside a joint's `at` window when it holds fewer than 12 of the 40, as a window shorter
+  than about 0.3 of the step does. A fault shorter than the gap between two moments can fall between
+  them. "No flap
+  goes through the paper it lies on" stands for all three THROUGH tests: two parts that meet during the
+  step must not cross either, and two faces joined along a crease must not fold past flat (THROUGH,
+  below). A pass does **not** mean the layers are the right ones, the right side of the paper shows, or
+  the model is the model in the diagram, and it does not prove that no paper went through paper: THROUGH
+  lists what it does not test. See "What check does not see" at the end.
 
 ## The gate: the first failing step
 
@@ -315,16 +319,18 @@ the paper moves". IDLE names no face, so it has no `To see it` line.
 ```
 $ node scripts/fold.mjs check evals/round2/butterfly/butterfly.ts
 ...
-ORDER  step 20 "Push the bottom edge up" from 7% to 95% of the step, in 3 runs; the longest is 737 ms
-unbroken, from 7% to 60%. At 34%: 3 overlaps painted back to front where they show, the largest first:
+ORDER  step 20 "Push the bottom edge up" from 7% to 95% of the step, in 5 runs; the longest is 661 ms
+unbroken, from 7% to 54%. At 31%: 3 overlaps painted back to front where they show, the largest first:
     face 57 (sheet (0.403, -0.542)) is drawn over face 53 (sheet (0.639, -0.583)), which is nearer the eye.
-    They overlap by 0.012 on screen. Both move in this step, on different joints (face 57 on 0, face 53 on 3).
+    They overlap by 0.014 on screen. Both move in this step, on different joints (face 57 on 0, face 53 on 3).
     ...
-    To see it: node scripts/fold.mjs render evals/round2/butterfly/butterfly.ts --big "20@0.34" --mark 57,53,43,25,45,27
-THROUGH  step 20 "Push the bottom edge up" at 17%: face 26 passes through face 45, which it lay on when the
-step began and which also moves, on different joints (face 26 is at sheet (-0.869, -0.687); face 45 is at
-sheet (-0.040, -0.764)).
-    To see it: node scripts/fold.mjs render evals/round2/butterfly/butterfly.ts --big "20@0.174825" --mark 26,45
+    To see it: node scripts/fold.mjs render evals/round2/butterfly/butterfly.ts --big "20@0.31" --mark 57,53,43,25,45,27
+THROUGH  step 20 "Push the bottom edge up" at 7%: face 34 turns past flat into face 37, about crease 68,
+which the two share: 0.75° past flat here, and 180° at most in this step. Both move, on different joints.
+Two faces joined along a crease fold until they lie flat on each other, and no further. The crease runs
+(-0.500, -1.000) to (-0.500, -0.966) on the sheet, between face 34 at sheet (-0.555, -0.989) and face 37 at
+sheet (-0.236, -0.960).
+    To see it: node scripts/fold.mjs render evals/round2/butterfly/butterfly.ts --big "20@0.074925" --mark 34,37
 ```
 
 That is the butterfly's diagram step 8, from the second round of test models.
@@ -364,8 +370,20 @@ left once every face painted after both is cut away. Where paper drawn after bot
 overlap, the picture is the same whichever way round the two are painted, so that pair prints nothing:
 there is nothing to fix. If a later change uncovers it, the check reports it then. A moment whose pairs
 are all covered is not faulty, and the runs and the frame rule are worked out from what is left. This
-holds for both kinds of ORDER: back to front, and a packet painted inside out. When part of a pair's
-overlap is covered, its line says how much shows. Round 1's samurai helmet, run from the root:
+holds for both kinds of ORDER: back to front, and a packet painted inside out.
+
+What is left is judged by width too. Only the part of it half a pixel wide or more counts, and that part
+must have the 0.0002. The pixels are those of the bench's 720 px pictures (`render --big`, `final.png`):
+one pixel is 3.2/720 view-box units. A strip under half a pixel wide never counts, however long, whether
+paper drawn after both lies along both its sides, along one, or along none. Such a strip covers less than
+half of each pixel it crosses along a row or column of pixels, and less than 0.6 of one at any slant.
+Beside the corner of a face drawn after both, the line falls between 0.35 and 0.5 pixel. A strip half a
+pixel wide or more counts in full, but for a little at its corners. 0.0002 is about 10 pixels, so where a
+fault grows from nothing, at the ends of a run, a few pixels can be drawn wrong before it counts.
+
+When part of a pair's overlap is covered, its line says how much shows: the whole area left once paper
+drawn after both is cut away, thin strips included, not only the part half a pixel wide. Round 1's
+samurai helmet, run from the root:
 
 ```
 ORDER  step 7 "Fold the last corner up and tuck it in" from 81% to 83% of the step, 14 ms unbroken. That is
@@ -398,9 +416,9 @@ more prints with three decimals; a smaller one with two figures (`They overlap b
   this step moves near them, `stack` the step before: the order may have been wrong since then.
 
 **ORDER and THROUGH on one step.** The butterfly's step 20 has both. ORDER names three pairs, each two
-faces on different joints. THROUGH names face 26 and face 45: two layers that lay on each other when the
-step began, both moving, the one going through the other. That is paper through paper, and the THROUGH
-line is the one to fix: change the motion, not the layer order. The butterfly's author read the ORDER line
+faces on different joints. THROUGH names face 34 and face 37, joined along crease 68: by 7% face 34 has
+turned on past flat into face 37, and later in the step that crease turns all the way round. That is
+paper through paper, and the THROUGH line is the one to fix: change the motion, not the layer order. The butterfly's author read the ORDER line
 as a false positive and folded six more steps on top of it. It was not one: the motion followed the wrong
 one of the vertex's two ways (`folds.md`, "A collapse beside a flap already folded flat").
 
@@ -413,11 +431,11 @@ s.fold([0.4, -1], [0.4, 1], { side: [1, 0], toward: 1 });
 ```
 
 ```
-ORDER  step 3 "Fold both sides in" from 55% to 89% of the step, 308 ms unbroken. At 72%: 1 overlap painted
+ORDER  step 3 "Fold both sides in" from 55% to 87% of the step, 290 ms unbroken. At 71%: 1 overlap painted
 back to front where it shows, the largest first:
     face 2 (sheet (0.700, 0.500)) is drawn over face 3 (sheet (-0.700, -0.500)), which is nearer the eye.
-    They overlap by 0.002 on screen. Both move in this step, on different joints (face 2 on 1, face 3 on 0).
-    To see it: node scripts/fold.mjs render two-hands.ts --big "3@0.72" --mark 2,3
+    They overlap by 0.003 on screen. Both move in this step, on different joints (face 2 on 1, face 3 on 0).
+    To see it: node scripts/fold.mjs render two-hands.ts --big "3@0.71" --mark 2,3
 THROUGH  step 3 "Fold both sides in" at 55%: face 0 and face 2 pass through each other, each crossing the
 other inside its outline. They did not lie on each other when the step began: they meet during it. Both
 move, on different joints (face 0 is at sheet (-0.700, 0.500); face 2 is at sheet (0.700, 0.500)).
@@ -431,7 +449,7 @@ order goes wrong, and THROUGH alone reports it (THROUGH, "Two parts that meet du
   other, no order is right, and part of the far flap shows over the near one. In `render --strip` the
   top half of one flap is in front and the bottom half behind.
 - **Find the cause:** run the `To see it` line, then `render --strip "<label>"` and look at the frames the
-  run covers. `dump` at the moment named (`--at 0.72`) gives each face's position and how far open each
+  run covers. `dump` at the moment named (`--at 0.71`) gives each face's position and how far open each
   crease is. The two sheet points name the flaps. Then ask what real paper does: one hand lands first, or
   one flap goes under the other.
 - **Fix:** do not let paper pass through paper. Stagger the folds like two hands, so one flap lands before
@@ -491,8 +509,10 @@ by a step: take it out of one.
 ### THROUGH: paper goes through paper
 
 ```
-THROUGH  step 3 "Flick" at 27%: face 1 passes through face 0, which it lay under when the step began
-(face 1 is at sheet (-0.273, -0.527); face 0 is at sheet (-0.353, 0.172)).
+THROUGH  step 3 "Flick" at 27%: face 1 turns past flat into face 0, about crease 3, which the two share: 7.1°
+past flat here, and 22° at most in this step. Face 0 stays still. Two faces joined along a crease fold until
+they lie flat on each other, and no further. The crease runs (-0.820, -0.180) to (0.000, -0.400) on the
+sheet, between face 1 at sheet (-0.273, -0.527) and face 0 at sheet (-0.353, 0.172).
     To see it: node scripts/fold.mjs render flick-flap.ts --big "3@0.274725" --mark 1,0
 ```
 
@@ -500,8 +520,12 @@ Broken by `ease: 'flap'` in place of `'breathe'` on the flick in `snippets/fold-
 
 - **On the paper:** a flap that lies flat on a layer can lift off it and come back. It cannot swing the
   other way, into that layer. Here the tail lies under the body, and `flap` swings to both sides of rest,
-  so half of each beat takes the tail up through the body.
-- **What is checked:** two tests, at each of the 40 moments.
+  so half of each beat takes the tail up through the body. The tail and the body are joined along the
+  tail's crease, so the crease test (below) names it: the crease folds on past flat.
+- **What is checked:** three tests, at each of the 40 moments, and at 12 more inside the `at` window of any
+  joint whose window holds fewer than 12 of the 40 (a window shorter than about 0.3 of the step). A step
+  with solved (`'free'`) angles gets no extra moments. Each step gets one THROUGH line at most: from
+  whichever test finds paper through paper first.
   - *The side test.* Every face that moves and starts the step flat, against every flat face on other
     joints that it lay on or under when the step began, whether that face stays still or moves too. "lay
     on" and "lay under" are in +z terms, as in `stack`. Each pair is tested in the frame of the face lain
@@ -509,7 +533,8 @@ Broken by `ease: 'flap'` in place of `'breathe'` on the flick in `snippets/fold-
     0.02 past its plane, over at least 0.001 of it. A pair that stops overlapping learns its side again when
     the two next overlap, so the two layers of a point can open out flat and meet the other way round, as in
     a reverse fold. So does a face that goes round the other's edge between two moments, as paper lying
-    across a crease does when the paper past the crease folds away under it.
+    across a crease does when the paper past the crease folds away under it. The line reads
+    `face A passes through face B, which it lay on when the step began` (or `lay under`).
   - *The crossing test.* Every other pair of faces on different joints that share no edge, one of them
     moving at least, must not cross: each may not reach more than one layer (0.0015) past the other's plane
     on both sides of it, inside the other's outline. This sees two flaps that meet during the step, flat or
@@ -517,12 +542,30 @@ Broken by `ease: 'flap'` in place of `'breathe'` on the flick in `snippets/fold-
     beside it, join the side test from then on: each moving one must stay on the side it came from. That
     sees a later fold in the same step lift paper up through a flap that landed on it. A pair on the side
     test's list gets the crossing test only while the two are apart.
+  - *The crease test.* Two faces joined along a crease fold until they lie flat on each other, and no
+    further. Each crease's fold angle is followed from the flat sheet (0°) through every moment looked at,
+    so a crease folded flat one way is told from one folded flat the other way, tilted or flat. In a step a
+    crease may fold up to 180° either way, or as far as it was folded when the step began if that is
+    further. More than 0.01° beyond that is reported, at the first moment it happens, if the crease is shut
+    then. A crease that has come open (by more than 0.002, as TEAR measures) is TEAR's. Where a crease
+    turns more than 90° between two moments, the check also looks halfway between, up to 8 times. The line
+    names the moving face first, then `Face B stays still` or `Both move, on different joints`. When an
+    earlier step left the crease past flat, ` It began the step N° past flat.` follows `at most in this
+    step.`, and the numbers after `past flat` count from flat, not from there: fix that earlier step first.
 
-  Not checked: a flap turned into a tilted layer it lay on, about a line on that layer; a flap that lands
-  on paper beside it and goes on past flat about a crease lying on that paper, unless one of the moments
-  falls where the two lie exactly in one plane; a crossing that starts and ends between two moments. Faces
-  that share an edge get neither the crossing test nor the side test for paper that lands, so a flap
-  turned past flat about its own crease (a hinge of 200°) goes into the paper beside that crease unseen.
+  Not checked:
+  - A flap turned into a tilted layer it lay on, about a line on that layer, unless that line is the
+    crease that joins the two: the crease test sees that, tilted or not.
+  - A flap that lands on paper beside it and goes on past flat about a crease lying on that paper, where
+    the flap and that paper are not the crease's two faces, unless one of the moments falls where the two
+    lie exactly in one plane. Where they are the crease's two faces, the crease test sees it.
+  - Faces that share an edge get neither the crossing test nor the side test for paper that lands. Only
+    the crease test looks at them, so they are checked for folding past flat about that edge and nothing
+    else.
+  - Anything that happens between two moments: a crossing that starts and ends there, or a crease that
+    goes past flat and back. In a short `at` window the moments are closer (above), but in a joint that
+    runs over the whole step they are a fortieth of it apart.
+
   For those, look at a strip.
 - **When the other layer moves too,** the line says so. Two flaps folded in from both sides, the right one
   over the left where they overlap, then both opened 90° at once:
@@ -534,20 +577,23 @@ Broken by `ease: 'flap'` in place of `'breathe'` on the flick in `snippets/fold-
       To see it: node scripts/fold.mjs render two-flaps.ts --big "2@0.224775" --mark 0,2
   ```
 
-  The lower flap's free edge rises through the upper flap. The butterfly's step 20 (ORDER, above) is this
-  kind. With the upper flap opened first (`at: [0, 0.5]`) and the lower one after it (`at: [0.5, 1]`), the
-  check passes.
+  The lower flap's free edge rises through the upper flap. With the upper flap opened first
+  (`at: [0, 0.5]`) and the lower one after it (`at: [0.5, 1]`), the check passes.
 - **After the two had moved apart,** the side is the one learnt when they met again. Two flaps that both
-  open out flat, the right one closing first and the left closing over it 20° too far:
+  open out flat, the right one closing first (`at: [0.4, 0.6]`) and the left closing flat over it
+  (`at: [0.6, 0.8]`); then the right one opens 30° again (`at: [0.8, 1]`), up through the left flap that
+  now lies on it:
 
   ```
-  THROUGH  step 2 "Swap the flaps" at 92%: face 0 passes through face 1, which it met again at 87% of the
-  step, after the two had moved apart (face 0 is at sheet (-0.700, 0.000); face 1 is at sheet (0.000, 0.000)).
-      To see it: node scripts/fold.mjs render met-again.ts --big "2@0.924075" --mark 0,1
+  THROUGH  step 2 "Swap the flaps" at 86%: face 0 passes through face 2, which it met again at 71% of the
+  step, after the two had moved apart, and which also moves, on different joints (face 0 is at sheet
+  (-0.700, 0.000); face 2 is at sheet (0.700, 0.000)).
+      To see it: node scripts/fold.mjs render met-again-lift.ts --big "2@0.861231" --mark 0,2
   ```
 
-  (That model also gets a CANCEL: the right flap opens and closes again in one step.) When the face met
-  again moves too, the sentence goes on `, and which also moves, on different joints`.
+  (That model also gets a CANCEL: the left flap opens and closes again in one step.) When the face met
+  again stays still, the sentence ends at `moved apart`. Had the left flap closed 20° too far instead,
+  the crease test would name it first: `face 0 turns past flat into face 1, about crease 1, ...`, at 92%.
 - **Two parts that meet during the step.** The crossing test words it differently. Both sides of an
   uncreased square folded in at the same moment, on lines 0.8 apart, with flaps 0.6 wide:
 
@@ -578,12 +624,36 @@ Broken by `ease: 'flap'` in place of `'breathe'` on the flick in `snippets/fold-
   `s.fold` then cuts every flat layer on its side of the line, that tip included, and the check passes.
   Where the diagram's flaps land clear of each other's creases, two hands in one step are right. A landing
   at the step's last moment (0.999) is not followed, since no moment comes after it.
+- **A crease folded past flat.** The crease test's line. The right half of a sheet turned 200° about the
+  middle, 20° past lying flat on the left half it is joined to:
+
+  ```ts
+  s.split(s.select(), [0, -1], [0, 1]);
+  s.attach(s.select((f) => f.sheet[0] > 0), s.hinge([0, -1], [0, 1], [0.5, 0], 1, 200));
+  ```
+
+  ```
+  THROUGH  step 0 "Turn the right half too far" at 67%: face 1 turns past flat into face 0, about crease 1,
+  which the two share: 2.6° past flat here, and 20° at most in this step. Face 0 stays still. Two faces
+  joined along a crease fold until they lie flat on each other, and no further. The crease runs
+  (0.000, -1.000) to (0.000, 1.000) on the sheet, between face 1 at sheet (0.500, 0.000) and face 0 at sheet
+  (-0.500, 0.000).
+      To see it: node scripts/fold.mjs render overfold.ts --big "0@0.674325" --mark 1,0
+  ```
+
+  `N° past flat here` is how far at the moment named; `at most` is the most in the step. Read the step:
+  a fold or hinge that turns too far needs less `deg`; one that turns the wrong way, into the paper it is
+  joined to, needs the other `toward`; a wag needs `ease: 'breathe'`, away from that paper. With
+  `It began the step N° past flat.`, an earlier step left that crease past flat: fix that step first. In
+  a collapse driven from one angle, try the other of the vertex's two ways (`engine.md`, `vertex`, "The
+  two ways"): in `fold-windmill-base.ts` and `fold-fish-base-folded.ts` the wrong way gives this line at
+  2% of the step.
 - **Find the cause:** run the `To see it` line, then `render --strip "<label>"`. The flap vanishes behind
   the layer, or shows through it, in the first frames. `stack <file> <step before> x,y` at a point on the
   flap says which of the two is on top.
 - **Fix:** one of four, by what the step is.
-  - A plain fold or hinge with the wrong `toward`: the flap turned into the paper under it. Use the other
-    `toward`.
+  - A plain fold or hinge with the wrong `toward`, or one that turns too far: the flap turned into the
+    paper under it, or into the paper it is joined to. Use the other `toward`, or less `deg`.
   - A wag or beat: `ease: 'breathe'` (one side of rest), turning away from the paper it lies on. `flap`
     is for a part with nothing against it on either side.
   - A flap that really does end behind the layer it lies on (a mountain fold of a top flap, an edge
@@ -867,7 +937,8 @@ Repeat `--mark` for more faces; a face given twice is drawn once. `render` then 
 
 The outlines are drawn on top of all the paper, so a face hidden under others is outlined just as a face
 that shows. The picture says where a face is, not how much of it you can see. A pair that ORDER names has
-some of its overlap showing, but that part can be a sliver at the edge of paper drawn over both. `stack`
+some of its overlap showing, but that part can be a strip half a pixel wide at the edge of paper drawn
+over both. `stack`
 says which is on top.
 
 Every problem that names faces ends with the command to draw them, and so do `stack` and `where`:
@@ -892,11 +963,15 @@ A model can pass every check and still be wrong. These were all tried:
 - **The wrong side of the paper.** A `toward` with the wrong sign folds the flap behind instead of in front.
   Where the flap had no paper under it, the paper holds together and nothing is reported (where it had,
   see THROUGH). The colour in the picture tells you.
-- **A flap turned into a tilted layer it lay on**, about a line on that layer, and the other passes
-  THROUGH lists under "Not checked". Two flaps folded in from both sides at once, or paper lifted through
-  a flap that landed on it, are reported (THROUGH); these are not.
-- **A fault between the moments.** Paint order, tearing and THROUGH are looked at 40 times a step. A fault
-  shorter than a fortieth of its step can fall between them.
+- **Paper through paper that THROUGH does not test.** A flap turned into a tilted layer it lay on, about
+  a line on that layer that is not their crease, and the other cases THROUGH lists under "Not checked".
+  Two flaps folded in from both sides at once, paper lifted through a flap that landed on it, and a
+  crease folded past flat are reported (THROUGH); these are not.
+- **A fault between the moments.** Paint order is looked at 40 times a step. Tearing and THROUGH are too,
+  and 12 more times inside a joint's `at` window that holds fewer than 12 of the 40. A fault shorter than
+  the gap between two moments, a fortieth of the step where no window is short, can fall between them.
+- **A sliver of wrong paint.** ORDER counts only overlap that shows and is half a pixel wide or more, and
+  0.0002 of it (about 10 pixels). A thinner strip drawn in the wrong order, or a smaller patch, passes.
 - **The wrong model.** Only the picture beside the diagram tells you that.
 
 The snippet test (`test/snippets.test.ts`) runs TEAR, ORDER, CANCEL and THROUGH only, and looks at paint

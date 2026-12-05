@@ -64,9 +64,9 @@ path written as it reads from the repository root:
 
 ```
 4 problems:
-  ORDER  step 3 "Fold the flaps up for ears" from 52% to 63% of the step, 104 ms unbroken. At 57%: 23 overlaps painted back to front where they show, the largest first:
+  ORDER  step 3 "Fold the flaps up for ears" from 52% to 63% of the step, 104 ms unbroken. At 57%: 2 overlaps painted back to front where they show, the largest first:
       ...
-      To see it: node scripts/fold.mjs render cat.ts --big "3@0.57" --mark 18,0,19,17
+      To see it: node scripts/fold.mjs render cat.ts --big "3@0.57" --mark 18,0,19
   TEAR  step 3 "Fold the flaps up for ears" at 35%: crease 15 opens by 0.0044. The crease runs (0.000, 0.383) to (0.418, 0.582) on the sheet, between face 5 at sheet (0.000, 0.655) and face 6 at sheet (0.272, 0.419). One of them moved and the other did not, or they turned about different lines.
       To see it: node scripts/fold.mjs render cat.ts --big "3@0.34965" --mark 5,6
   THROUGH  step 3 "Fold the flaps up for ears" at 50%: face 5 and face 1 pass through each other, each crossing the other inside its outline. They did not lie on each other when the step began: they meet during it. Face 5 moves; face 1 stays still (face 5 is at sheet (0.000, 0.655); face 1 is at sheet (-0.214, 0.086)).
@@ -126,10 +126,11 @@ The show: the ears twitch, each a `hinge` about its own crease with `ease: 'brea
 other with `at`.
 
 **Wrong turn 3: a show that passes through paper.** The first version tipped the ears toward the viewer.
-The check reported `THROUGH  step 9 "Ears twitch" at 15%: face 0 passes through face 2, which it lay on
-when the step began`, and the strip showed the ears ending in front of the face. They lie behind the
-face, so toward the viewer they went through it. Away from the viewer (`toward: 1` after the turn) is
-right.
+On today's bench the check reports `THROUGH  step 9 "Ears twitch" at 12%: face 18 turns past flat into
+face 16, about crease 41, which the two share: 1.7° past flat here, and 35° at most in this step. Face 16
+stays still.`, and the strip showed the ears ending in front of the face. They lie behind the face, so
+toward the viewer they went through it: an ear's crease folded on past flat. Away from the viewer
+(`toward: 1` after the turn) is right.
 
 The frame: `check` ends with a SIZE line. At `s: 1.5` it read `1.58 wide ... centred at (0.00, 0.09)`.
 The turn-over step got `pose: { ry: 180, s: 1.9, ty: 0.66 }` and it read

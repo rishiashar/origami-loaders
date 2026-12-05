@@ -31,11 +31,14 @@ makes it the white one. A diagram that starts "white side up" is written one of 
 Pick one. Both together put the colour up again. Do not fix a wrong colour by flipping every `toward`:
 that turns every valley into a mountain.
 
-**What the check does not see.** At 40 moments a step, it finds creases that come apart, layers painted
-in the wrong order for a frame or longer where no other paper covers them, paper that goes through paper
-(a flat flap through paper it lay on when the step began, still or moving, and two parts that meet during
-the step and cross, flat or tilted); and folds that cancel. It does not see a flap turned into a tilted
-part it lay on, about a line on that part, or a fault between its moments, and it does not know the diagram.
+**What the check does not see.** At 40 moments a step, and more inside a short `at` window, it finds
+creases that come apart, layers painted in the wrong order for a frame or longer where no other paper
+covers them and the part showing is half a pixel wide or more, paper that goes through paper (a flat flap
+through paper it lay on when the step began, still or moving; two parts that meet during the step and
+cross, flat or tilted; a crease folded past flat); and folds that cancel. It does not see a flap turned
+into a tilted part it lay on, about a line on that part that is not their crease, the other cases
+`bench.md` lists under THROUGH, "Not checked", or a fault between its moments, and it does not know the
+diagram.
 Several mistakes below pass it. Each of those says what to look at instead: a `render --strip` of the
 step, or `stack` at a named point.
 
@@ -804,9 +807,10 @@ that direction one of two ways. They are the same hinge:
 - a point where the part lies now and the fold's own `toward` (`view-show.ts`).
 
 **Mistakes:** the check reports the first three as THROUGH when the part lies flat on paper when the step
-starts, still or moving. When either is tilted then, it can say nothing: a part that turns about a line on
-the paper it lies on never reaches both sides of that paper, which is what the crossing test looks for.
-Render the show step with `--strip` and look.
+starts, still or moving. When either is tilted then, it reports them only where the part turns past flat
+into the paper it is joined to along its crease (the crease test). Into other paper it can say nothing: a
+part that turns about a line on the paper it lies on never reaches both sides of that paper, which is what
+the crossing test looks for. Render the show step with `--strip` and look.
 Both changes at once, a point where the part lies now and the opposite `toward`: they cancel, and the
 part swings into the model. `ease: 'flap'` on a part that lies flat: `flap` swings to both sides of rest,
 so half the swing takes the part through the model. A part with other layers lying on the side it opens
@@ -838,8 +842,8 @@ through `rot`, and holds each upstroke past the spread to under 2°: a wing that
 and turns further up is drawn with its root in the wrong order against the body (its comment says so).
 
 **Mistakes:** opening with the same `toward` as the wing fold: each wing swings on through the body and
-comes out the other side, white side up. The check reports THROUGH: in `fold-wings.ts` the two wings pass
-through each other, at 10%.
+comes out the other side, white side up. The check reports THROUGH: in `fold-wings.ts` a wing's
+crease folds past flat at 2% of the opening step (`face 0 turns past flat into face 1, about crease 1`).
 And a plain `fold` after the wings open: they are tilted, and `fold` skips faces that are not flat. Open
 the wings after the last fold.
 

@@ -197,7 +197,8 @@ s.attach(flap, s.hinge(...FLAP, [-1, 1], -1, 30, { ease: 'breathe' }));     // a
 step. After a fold, a flap lies on the side it landed on, so the side point to open it again is on that
 side, not where the flap was before it folded (`view-show.ts`). The wrong side turns the flap the other
 way, into the paper it lies on: the check reports THROUGH when that paper is flat when the step starts,
-whether it stays still or moves, and nothing when it is tilted.
+whether it stays still or moves. When that paper is tilted, it reports THROUGH only where the flap is
+joined to it along the hinge's line, so that their crease folds past flat (`bench.md`, THROUGH).
 
 The mistake: `sidePt` on the line gives a turn of 0 and nothing moves, without an error.
 
@@ -606,9 +607,12 @@ the two creases next to the driven one turn further than it; `'behind'`, less fa
   they differ on the way there: in what passes what, and in which layer ends on top. The default depends
   on which crease you drive. Leave the argument out, run the check and strip the step, and if either
   shows paper through paper, pass the other one. In `fold-fish-base-folded.ts` the default is right and
-  `'behind'` gives THROUGH at 25% and ORDER from 48% to 57% of the step, on both edge-in steps. In
-  `fold-windmill-base.ts` the default is right too; `'behind'` gives THROUGH at 17% of each end's step,
-  where the flap's paper goes through the end strip it lies on.
+  `'behind'` gives THROUGH at 2% of the step, on both edge-in steps: the ear's lower half turns past flat
+  about its crease from V into the paper beside it (`face 10 turns past flat into face 9, about crease
+  19, ...`). In `fold-windmill-base.ts` the
+  default is right too; `'behind'` gives THROUGH at 2% of each end's step, where the corner of the flap
+  turns past flat into the end strip it is joined to (`face 4 turns past flat into face 5, about crease
+  9, ...`).
 
 If the check reports THROUGH or ORDER mid-step, try the other sign of the driven turn first. The other
 way is the next thing to try only where no two creases lie on one line.
