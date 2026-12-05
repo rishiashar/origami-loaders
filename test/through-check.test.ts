@@ -237,6 +237,25 @@ describe('the fold check and a crease folded past flat', () => {
     expect(hit?.step).toBe(1);
     expect(PAST.exec(hit.detail)?.[5]).toBe('20');
   });
+  it('looks between two moments where a crease turns more than half a turn, so it is followed the right way round', () => {
+    // A flap folded up to 150°, then turned 300° with the 'drop' ease over the first 0.3 of the step. By the first
+    // moment it has turned 188°: from its angle there alone, it could have gone either way round.
+    const drop = (toward: 1 | -1) => {
+      const F = new Folder();
+      let moved: Face[] = [];
+      F.step({ diagram: 1, label: 'Fold the side up', duration: 1 }, (s) => { moved = s.fold(...LINE, { side: OUT, toward: 1, deg: 150 }); });
+      F.step({ diagram: 2, label: 'Drop it', duration: 1 }, (s) => { s.attach(moved, s.hinge(...LINE, [-0.4, 0], toward, 300, { ease: 'drop', at: [0, 0.3] })); });
+      return F.compile();
+    };
+    expect(300 * eases.drop(STEP_MOMENTS[0] / 0.3)).toBeGreaterThan(180);
+    // Back up through open and down under the sheet, to -150° with a bounce to -169°: no fault.
+    expect(inspect(drop(1))).toEqual([]);
+    // On down into the sheet: past flat before the first moment.
+    const [hit] = through(drop(-1));
+    expect(hit?.step).toBe(1);
+    expect(hit.at).toBeLessThan(STEP_MOMENTS[0]);
+    expect(hit.detail).toMatch(PAST);
+  });
   it('names a crease folded past flat in the step that does it, not in the steps after', () => {
     const F = new Folder();
     let moved: Face[] = [];

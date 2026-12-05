@@ -559,9 +559,8 @@ Broken by `ease: 'flap'` in place of `'breathe'` on the flick in `snippets/fold-
   - A flap that lands on paper beside it and goes on past flat about a crease lying on that paper, where
     the flap and that paper are not the crease's two faces, unless one of the moments falls where the two
     lie exactly in one plane. Where they are the crease's two faces, the crease test sees it.
-  - Faces that share an edge get neither the crossing test nor the side test for paper that lands. Only
-    the crease test looks at them, so they are checked for folding past flat about that edge and nothing
-    else.
+  - Faces that share an edge get neither the crossing test nor the side test for paper that lands. The
+    crease test looks at them instead, and the side test too when one lay on the other as the step began.
   - Anything that happens between two moments: a crossing that starts and ends there, or a crease that
     goes past flat and back. In a short `at` window the moments are closer (above), but in a joint that
     runs over the whole step they are a fortieth of it apart.
