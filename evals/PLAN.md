@@ -19,7 +19,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [x] 3. `pull` moved into the engine beside `insideReverse`
 - [x] 4. Reference files for the skill, each written from the source (only `folds.md` has had its sceptic's pass):
       `skills/fold/reference/engine.md`, `folds.md`, `view.md`, `bench.md`, `diagrams.md`
-- [ ] 5. Research: what would make this the tool for the job (`docs/research/*.md`, then `docs/ROADMAP.md`)
+- [x] 5. Research: what would make this the tool for the job (`docs/research/*.md`, then `docs/ROADMAP.md`)
 - [x] 6. `skills/fold/SKILL.md`: three drafts from different angles, then one written from the best of each
 - [x] 7. Round 1: fresh Opus agents each write one unseen traditional model into `evals/round1/<name>/`
       with a report of where they got stuck; an independent judge compares each with its diagram
@@ -30,7 +30,10 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [x] 11. Build what round 2 asked for: bench, engine, the butterfly's two steps, the skill's text, sceptic's
   passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, then a pass that tries to break it all. (done
   except the sceptic passes, which became step 13)
-- [ ] 12. Round 3: unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
+- [ ] 14. The roadmap's "Next" items 1 to 4 and 7: paint order checked at 40 moments with a fault's span; a gate
+  at the first failing step and a log of every run; THROUGH for two moving faces; `render --mark`; the built-in
+  examples passing the denser check. One run, `fold-next.js`, before round 3.
+- [ ] 12. Round 3 (after step 14): unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
   butterfly: the skill now teaches its steps.
 - [ ] 13. Sceptic's passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, and the minor faults the
   verification pass left (listed in `evals/REPORT.md`).
@@ -262,4 +265,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - 04:10 UTC. Step 5's critic and roadmap started: `wf_d174be02-599` resumed (no args). The four research
   agents came from cache; only the critic and the roadmap run. Their prompts now say what step 11 built, and
   the roadmap starts with a few plain-words lines for the owner.
+- 05:02 UTC. Step 5 done: the critic corrected the four research files (they now open with a dated note of what
+  changed and what is built since) and `docs/ROADMAP.md` is written; both committed. The critic's main find:
+  the check samples paint order at only four moments a step, and five models that pass hide faults between them
+  (crane step 29, plane step 7, frog steps 10 and 11, round 1's helmet step 7; round 2's kimono only at 200
+  moments). The roadmap puts four small bench and check items and the built-in examples' repair before round 3,
+  so round 3 runs on the stronger check and its run counts are measured. Step 14 added for that; round 3 after
+  it, on the roadmap's six models (wallet, necktie, horse, pajarita, crow, traditional frog).
 
