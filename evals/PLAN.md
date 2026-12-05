@@ -196,4 +196,18 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   date first: the skill and bench exist, two rounds have run, the seventeen models already used are named, and
   origami.me is fetched slowly. It writes only `docs/research/maths.md`, `corpus.md`, `corpus.json`,
   `agents.md`, then a critic's pass and `docs/ROADMAP.md`.
+- 01:06 UTC, 5 December. The usage limit hit again at about 21:20 UTC and reset at 01:00. One window holds
+  roughly three million tokens of agents' work, so two runs side by side spend it in under an hour. From now:
+  one run at a time, the fixes first.
+  What finished before the limit: the bench part of step 11 (all eleven items; committed as work in progress,
+  6271d09) and three research files for step 5 (`corpus.md` with `corpus.json`, `maths.md`, `agents.md`;
+  committed, not yet through the critic). What it cut: `engine:vertex` half an hour in (its unfinished
+  `vertex` and `tabulate` in `src/models/kinematics.ts` and a snippet are in the working tree, untested), and
+  the research run's critic and roadmap before they began.
+  Resumed at 01:06: the fixes run, `Workflow({scriptPath: fold-fixes-round2.js, resumeFromRunId:
+  "wf_fbdba87f-d11", args: {"base": "86c14b38aeed157eadf32adf8e995d0c40a16356"}})`. Its briefs now tell the
+  engine agents about the unfinished work and about `docs/research/maths.md`. The four sceptic passes are
+  switched off in the script (`RUN_SCEPTICS`) and will be a run of their own.
+  Still to start, in this order, each when the one before is committed: the research run's critic and roadmap
+  (`resumeFromRunId: "wf_d174be02-599"`, no args), round 3, the sceptic passes.
 
