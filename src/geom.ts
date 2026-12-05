@@ -96,6 +96,24 @@ export function clipConvex(subject: P2[], clipper: P2[]): P2[] {
   return out;
 }
 
+/**
+ * The part of a convex polygon outside another one, as convex pieces that do not overlap. The subject is cut
+ * along each side of the clipper in turn: what lies outside that side is a piece, and the rest goes on to the
+ * next side. What is left after the last side is inside the clipper. Both counter-clockwise.
+ */
+export function minusConvex(subject: P2[], clipper: P2[]): P2[][] {
+  const out: P2[][] = [];
+  let rest: P2[] | null = subject;
+  for (let i = 0; i < clipper.length && rest; i++) {
+    const a = clipper[i], b = clipper[(i + 1) % clipper.length];
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-12) continue;
+    const { left, right } = splitConvex(rest, a, b);
+    if (right && right.length >= 3) out.push(right);
+    rest = left && left.length >= 3 ? left : null;
+  }
+  return out;
+}
+
 /** Convex hull (monotone chain), counter-clockwise. */
 export function hull(points: P2[]): P2[] {
   const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);

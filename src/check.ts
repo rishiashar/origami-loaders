@@ -19,6 +19,9 @@
  *   layers that turn together as one packet must be painted in the order they
  *   had across the packet at the start of the step, seen from the side that
  *   now faces the eye. Otherwise the packet is painted inside out.
+ *   Either way, only the part of the overlap that shows counts. Where a face
+ *   painted after both covers it, the two could be painted either way round
+ *   and the picture would be the same.
  * - cancel: a face rides joints that undo each other within one step. That is
  *   almost always a fold line running on into a flap it was not meant for.
  * - tear:  two faces that share a crease drift apart. Paper never does this,
@@ -32,10 +35,10 @@
  *   their side is learnt again when they next overlap.
  */
 import { apply, mul, type Mat, type Vec3 } from './math';
-import { ccw, centroid, clipConvex, signedArea, type P2 } from './geom';
+import { ccw, centroid, clipConvex, minusConvex, signedArea, type P2 } from './geom';
 import { invRigid, jointMatrix, type Folded } from './fold';
 import { Player } from './player';
-import { defaultCamera, layoutFrame } from './scene';
+import { defaultCamera, layoutFrame, type Layout } from './scene';
 
 export interface Issue {
   kind: 'order' | 'cancel' | 'tear' | 'through';
@@ -48,7 +51,7 @@ export interface Issue {
 
 /** Moments sampled in every step, through the fold to its very end. */
 export const MOMENTS = [0.25, 0.5, 0.75, 0.999];
-/** Smallest on-screen overlap worth checking, in sheet units². */
+/** Smallest on-screen overlap worth checking, and the least of one that must show to count, in view-box units². */
 const MIN_AREA = 2e-4;
 /** Depth difference below which two faces count as touching, not stacked. */
 const MIN_DEPTH = 2e-5;
@@ -91,6 +94,117 @@ function depthAt(p0: Vec3, n: Vec3, sx: number, sy: number, D: number): number {
 }
 
 /**
+ * A packet of layers that turns together is rigid: its layers keep the order they had along its
+ * own normal when the step began, whatever heights the player gives them. For two faces that lay
+ * flat at the start and ride the same joints, which one the eye should see in front, worked out
+ * from that order and the side of the packet now facing the eye. Undefined for any other pair.
+ */
+function packetOrder(m: Folded, f: number, g: number, k: number, pts: Vec3[][], normals: Vec3[], D: number) {
+  const a = m.tracks[f][k], b = m.tracks[g][k];
+  if (!a.chain.length || a.chain.join() !== b.chain.join() || a.z0 === b.z0) return undefined;
+  if (Math.abs(a.T[10]) < 1 - 1e-6 || Math.abs(b.T[10]) < 1 - 1e-6) return undefined;
+  // Layers of the packet overlap where they lay at the start, not where perspective makes two neighbours touch.
+  const flat = (tr: typeof a, f: number) => ccw(m.faces[f].map((v) => { const q = apply(tr.T, m.verts[v][0], m.verts[v][1], 0); return [q[0], q[1]] as P2; }));
+  const inter = clipConvex(flat(a, f), flat(b, g));
+  if (inter.length < 3 || Math.abs(signedArea(inter)) < 1e-6) return undefined;
+  // The packet's normal now: the start's +z, carried by the joints, which turn f's own normal too.
+  const n = normals[f], σ = Math.sign(a.T[10]), p = pts[f][0];
+  const toEye = σ * (n[0] * -p[0] + n[1] * -p[1] + n[2] * (D - p[2])) / Math.hypot(n[0], n[1], n[2]);
+  if (Math.abs(toEye) < 1e-6) return undefined;
+  const high = a.z0 > b.z0 ? f : g, low = high === f ? g : f;
+  return toEye > 0 ? { near: high, far: low } : { near: low, far: high };
+}
+
+type Box = [number, number, number, number];
+const boxOf = (poly: P2[]): Box => {
+  const b: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of poly) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+  return b;
+};
+const apart = (A: Box, B: Box) => A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1];
+
+/**
+ * How much of a convex screen polygon shows past `covers`, the outlines of faces painted over it: its area once
+ * each cover is cut away. Once less than MIN_AREA is left it stops and returns what is left then: the covers
+ * still to come could only leave less, so the pair counts or not all the same.
+ */
+function uncovered(poly: P2[], covers: P2[][]): number {
+  let pieces = [poly];
+  let left = Math.abs(signedArea(poly));
+  for (const c of covers) {
+    const box = boxOf(c);
+    pieces = pieces.flatMap((q) => (apart(boxOf(q), box) ? [q] : minusConvex(q, c).filter((r) => Math.abs(signedArea(r)) > 1e-12)));
+    left = pieces.reduce((s, q) => s + Math.abs(signedArea(q)), 0);
+    if (left < MIN_AREA) break;
+  }
+  return left;
+}
+
+/** Two faces painted the wrong way round at one moment: `far` is drawn over `near`, which should hide it where they overlap. */
+export interface Misdrawn {
+  near: number;
+  far: number;
+  /** How much the two overlap on screen, in view-box units². */
+  area: number;
+  /** How much of that overlap shows: the part that no face painted after both covers. MIN_AREA or more. */
+  shown: number;
+}
+
+/**
+ * The overlaps painted the wrong way round in one frame of step k, laid out as the renderer lays it out
+ * (`layoutFrame`). `back`: the face further away along the eye ray through the middle of the overlap is drawn
+ * over the nearer one; `gap` is how much further. `inside`: two layers of a packet turning as one are drawn
+ * inside out (see packetOrder). Both in the order the pairs are met, face by face. A pair counts only when at
+ * least MIN_AREA of its overlap shows: at every point that a face painted after both covers, the picture shows
+ * that face, so the order of the two changes nothing there.
+ */
+export function misdrawn(m: Folded, k: number, lay: Layout, D = defaultCamera.distance): { back: (Misdrawn & { gap: number })[]; inside: Misdrawn[] } {
+  const { W, pts, scr, panels, order } = lay;
+  const panelOf = new Int32Array(m.faces.length);
+  panels.forEach((p, i) => p.faces.forEach((f) => (panelOf[f] = i)));
+  const rank = new Int32Array(panels.length);
+  order.forEach((p, i) => (rank[p] = i));
+  const polys = scr.map((s) => ccw(s.slice()));
+  const boxes = polys.map(boxOf);
+  const normals: Vec3[] = W.map((w) => [w[2], w[6], w[10]]);
+  // What shows of the overlap of f and g: what no face painted after both covers.
+  const showing = (f: number, g: number, inter: P2[]) => {
+    const top = Math.max(rank[panelOf[f]], rank[panelOf[g]]), box = boxOf(inter);
+    return uncovered(ccw(inter), polys.filter((_, c) => rank[panelOf[c]] > top && !apart(boxes[c], box)));
+  };
+  const back: (Misdrawn & { gap: number })[] = [];
+  const inside: Misdrawn[] = [];
+  for (let f = 0; f < polys.length; f++) {
+    for (let g = f + 1; g < polys.length; g++) {
+      if (panelOf[f] === panelOf[g]) continue;
+      if (apart(boxes[f], boxes[g])) continue;
+      const inter = clipConvex(polys[f], polys[g]);
+      const area = inter.length < 3 ? 0 : Math.abs(signedArea(inter));
+      if (area < MIN_AREA) continue;
+      // Worked out once, and only for a pair painted the wrong way round; -1 until then.
+      let shown = -1;
+      const packed = packetOrder(m, f, g, k, pts, normals, D);
+      if (packed && rank[panelOf[packed.near]] < rank[panelOf[packed.far]]) {
+        shown = showing(f, g, inter);
+        if (shown >= MIN_AREA) inside.push({ ...packed, area, shown });
+      }
+      const [sx, sy] = centroid(inter);
+      const df = depthAt(pts[f][0], normals[f], sx, sy, D);
+      const dg = depthAt(pts[g][0], normals[g], sx, sy, D);
+      if (!isFinite(df) || !isFinite(dg) || Math.abs(df - dg) < MIN_DEPTH * Math.max(1, Math.abs(df))) continue;
+      const near = df < dg ? f : g, far = near === f ? g : f;
+      if (rank[panelOf[near]] > rank[panelOf[far]]) continue;
+      const tuck = m.tracks[near][k].tuck;
+      if (tuck !== undefined && m.tracks[far][k].under?.includes(tuck)) continue;
+      if (shown < 0) shown = showing(f, g, inter);
+      if (shown < MIN_AREA) continue;
+      back.push({ near, far, area, shown, gap: Math.abs(df - dg) });
+    }
+  }
+  return { back, inside };
+}
+
+/**
  * The faults in a model, step by step. `moments` are the fractions of each step where paint order is
  * looked at. `o.steps` limits the check to those steps, by index, so one step can be looked at again
  * more closely; every step when it is left out.
@@ -109,28 +223,6 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
     }
     return gap;
   };
-  /**
-   * A packet of layers that turns together is rigid: its layers keep the order they had along its
-   * own normal when the step began, whatever heights the player gives them. For two faces that lay
-   * flat at the start and ride the same joints, which one the eye should see in front, worked out
-   * from that order and the side of the packet now facing the eye. Undefined for any other pair.
-   */
-  const packetOrder = (f: number, g: number, k: number, pts: Vec3[][], normals: Vec3[], D: number) => {
-    const a = m.tracks[f][k], b = m.tracks[g][k];
-    if (!a.chain.length || a.chain.join() !== b.chain.join() || a.z0 === b.z0) return undefined;
-    if (Math.abs(a.T[10]) < 1 - 1e-6 || Math.abs(b.T[10]) < 1 - 1e-6) return undefined;
-    // Layers of the packet overlap where they lay at the start, not where perspective makes two neighbours touch.
-    const flat = (tr: typeof a, f: number) => ccw(m.faces[f].map((v) => { const q = apply(tr.T, m.verts[v][0], m.verts[v][1], 0); return [q[0], q[1]] as P2; }));
-    const inter = clipConvex(flat(a, f), flat(b, g));
-    if (inter.length < 3 || Math.abs(signedArea(inter)) < 1e-6) return undefined;
-    // The packet's normal now: the start's +z, carried by the joints, which turn f's own normal too.
-    const n = normals[f], σ = Math.sign(a.T[10]), p = pts[f][0];
-    const toEye = σ * (n[0] * -p[0] + n[1] * -p[1] + n[2] * (D - p[2])) / Math.hypot(n[0], n[1], n[2]);
-    if (Math.abs(toEye) < 1e-6) return undefined;
-    const high = a.z0 > b.z0 ? f : g, low = high === f ? g : f;
-    return toEye > 0 ? { near: high, far: low } : { near: low, far: high };
-  };
-
   // Each face on its own sheet, where its transform puts it at z = 0.
   const sheets = m.faces.map((F) => ccw(F.map((v) => m.verts[v])));
 
@@ -150,58 +242,15 @@ export function inspect(m: Folded, moments = MOMENTS, o: { steps?: readonly numb
     }
 
     for (const u of moments) {
-      const t = m.starts[k] + step.duration * u;
-      const frame = player.evaluate(t);
-      const { W, pts, scr, panels, order } = layoutFrame(m, frame);
-      const panelOf = new Int32Array(m.faces.length);
-      panels.forEach((p, i) => p.faces.forEach((f) => (panelOf[f] = i)));
-      const rank = new Int32Array(panels.length);
-      order.forEach((p, i) => (rank[p] = i));
-
-      // Overlaps painted in the wrong order.
-      const polys = scr.map((s) => ccw(s.slice()));
-      const boxes = polys.map((poly) => {
-        const b = [Infinity, Infinity, -Infinity, -Infinity];
-        for (const [x, y] of poly) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
-        return b;
-      });
-      const normals: Vec3[] = W.map((w) => [w[2], w[6], w[10]]);
-      let worst: { f: number; g: number; gap: number } | undefined;
-      let count = 0;
-      let inside: { f: number; g: number } | undefined;
-      let insideCount = 0;
-      for (let f = 0; f < polys.length; f++) {
-        for (let g = f + 1; g < polys.length; g++) {
-          if (panelOf[f] === panelOf[g]) continue;
-          const A = boxes[f], B = boxes[g];
-          if (A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1]) continue;
-          const inter = clipConvex(polys[f], polys[g]);
-          if (inter.length < 3 || Math.abs(signedArea(inter)) < MIN_AREA) continue;
-          const packed = packetOrder(f, g, k, pts, normals, D);
-          if (packed && rank[panelOf[packed.near]] < rank[panelOf[packed.far]]) {
-            insideCount++;
-            inside ??= { f: packed.near, g: packed.far };
-          }
-          const [sx, sy] = centroid(inter);
-          const df = depthAt(pts[f][0], normals[f], sx, sy, D);
-          const dg = depthAt(pts[g][0], normals[g], sx, sy, D);
-          if (!isFinite(df) || !isFinite(dg) || Math.abs(df - dg) < MIN_DEPTH * Math.max(1, Math.abs(df))) continue;
-          const near = df < dg ? f : g, far = near === f ? g : f;
-          if (rank[panelOf[near]] > rank[panelOf[far]]) continue;
-          const tuck = m.tracks[near][k].tuck;
-          if (tuck !== undefined && m.tracks[far][k].under?.includes(tuck)) continue;
-          count++;
-          const gap = Math.abs(df - dg);
-          if (!worst || gap > worst.gap) worst = { f: near, g: far, gap };
-        }
+      // Overlaps painted in the wrong order, where they show.
+      const { back, inside } = misdrawn(m, k, layoutFrame(m, player.evaluate(m.starts[k] + step.duration * u)), D);
+      if (back.length) {
+        const worst = back.reduce((w, p) => (p.gap > w.gap ? p : w));
+        issues.push({ kind: 'order', step: k, label: step.label, at: u, detail: `${back.length} overlap(s) painted back to front, e.g. face ${worst.far} drawn over nearer face ${worst.near}` });
       }
-      if (worst) {
-        issues.push({ kind: 'order', step: k, label: step.label, at: u, detail: `${count} overlap(s) painted back to front, e.g. face ${worst.g} drawn over nearer face ${worst.f}` });
+      if (inside.length) {
+        issues.push({ kind: 'order', step: k, label: step.label, at: u, detail: `a packet's layers are painted inside out: ${inside.length} overlap(s) in a packet turning as one, e.g. face ${inside[0].far} drawn over face ${inside[0].near}, which lies nearer the eye in the packet` });
       }
-      if (inside) {
-        issues.push({ kind: 'order', step: k, label: step.label, at: u, detail: `a packet's layers are painted inside out: ${insideCount} overlap(s) in a packet turning as one, e.g. face ${inside.g} drawn over face ${inside.f}, which lies nearer the eye in the packet` });
-      }
-
     }
 
     // Tearing: no crease may open at any moment.

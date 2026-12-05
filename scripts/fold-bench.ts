@@ -1,11 +1,11 @@
 // The analysis behind `scripts/fold.mjs`: what a model writer needs to know about the model so far.
 // Bundled together with the model being written, so both see the same engine.
 import { apply, mul, translate, type Mat, type Vec3 } from '../src/math';
-import { ccw, centroid, clipConvex, signedArea, type P2 } from '../src/geom';
+import { ccw, centroid, signedArea, type P2 } from '../src/geom';
 import { LAYER, type Folded } from '../src/fold';
 import { Player, type Frame } from '../src/player';
 import { defaultCamera, layoutFrame, poseMatrix } from '../src/scene';
-import { inspect, MOMENTS, type Issue } from '../src/check';
+import { inspect, misdrawn, MOMENTS, type Issue } from '../src/check';
 
 export interface Report { ok: boolean; text: string }
 
@@ -50,6 +50,8 @@ const GO_BACK_AFTER = 5;
 const n3 = (v: number) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 const n2 = (v: number) => (Math.abs(v) < 5e-3 ? 0 : v).toFixed(2);
 const pt = (p: readonly number[]) => `(${n3(p[0])}, ${n3(p[1])})`;
+/** An area on screen: three decimals, or two figures when that would show less than 0.001. */
+const size = (a: number) => (a >= 0.001 ? a.toFixed(3) : a.toPrecision(2));
 const sheetOf = (m: Folded, f: number): P2 => centroid(m.faces[f].map((v) => m.verts[v]));
 const isFlat = (T: Mat) => Math.abs(Math.abs(T[10]) - 1) < 1e-4;
 
@@ -131,45 +133,12 @@ function moves(m: Folded, k: number, f: number, g: number): string {
   return `Both move in this step, on different joints (face ${f} on ${a.join(', ')}, face ${g} on ${b.join(', ')}).`;
 }
 
-/** Distance along the eye ray through a screen point to a face's plane (as src/check.ts measures it). */
-function depthAt(p0: Vec3, n: Vec3, sx: number, sy: number, D: number): number {
-  const dir: Vec3 = [sx, -sy, -D];
-  const den = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
-  if (Math.abs(den) < 1e-9) return Infinity;
-  return (n[0] * p0[0] + n[1] * p0[1] + n[2] * (p0[2] - D)) / den;
-}
-
 /**
- * The overlaps painted back to front at one moment, largest overlap first. The same test as the order
- * check in src/check.ts (which decides what is a fault); this only lists every pair it finds, not one.
+ * The overlaps painted back to front at one moment, the one that shows most first: every pair the order check in
+ * src/check.ts counts there (misdrawn), not one. A pair counts only where some of its overlap shows.
  */
 function backToFront(m: Folded, player: Player, k: number, u: number) {
-  const D = defaultCamera.distance;
-  const { W, pts, scr, panels, order } = layoutFrame(m, frameAt(m, player, k, u));
-  const panelOf = new Int32Array(m.faces.length);
-  panels.forEach((p, i) => p.faces.forEach((f) => (panelOf[f] = i)));
-  const rank = new Int32Array(panels.length);
-  order.forEach((p, i) => (rank[p] = i));
-  const polys = scr.map((q) => ccw(q.slice()));
-  const normals: Vec3[] = W.map((w) => [w[2], w[6], w[10]]);
-  const out: { near: number; far: number; area: number }[] = [];
-  for (let f = 0; f < polys.length; f++) {
-    for (let g = f + 1; g < polys.length; g++) {
-      if (panelOf[f] === panelOf[g]) continue;
-      const inter = clipConvex(polys[f], polys[g]);
-      const area = inter.length < 3 ? 0 : Math.abs(signedArea(inter));
-      if (area < 2e-4) continue;
-      const [sx, sy] = centroid(inter);
-      const df = depthAt(pts[f][0], normals[f], sx, sy, D), dg = depthAt(pts[g][0], normals[g], sx, sy, D);
-      if (!isFinite(df) || !isFinite(dg) || Math.abs(df - dg) < 2e-5 * Math.max(1, Math.abs(df))) continue;
-      const near = df < dg ? f : g, far = near === f ? g : f;
-      if (rank[panelOf[near]] > rank[panelOf[far]]) continue;
-      const tuck = m.tracks[near][k].tuck;
-      if (tuck !== undefined && m.tracks[far][k].under?.includes(tuck)) continue;
-      out.push({ near, far, area });
-    }
-  }
-  return out.sort((x, y) => y.area - x.area);
+  return misdrawn(m, k, layoutFrame(m, frameAt(m, player, k, u))).back.sort((x, y) => y.shown - x.shown);
 }
 
 /**
@@ -186,9 +155,10 @@ function explain(m: Folded, player: Player, i: Issue): { text: string; faces: nu
   if (i.kind === 'order' && /painted back to front/.test(i.detail)) {
     const pairs = backToFront(m, player, i.step, i.at);
     if (pairs.length) {
-      const shown = pairs.slice(0, 3).map((p) => `face ${p.far} (sheet ${pt(sheetOf(m, p.far))}) is drawn over face ${p.near} (sheet ${pt(sheetOf(m, p.near))}), which is nearer the eye. They overlap by ${p.area.toFixed(3)} on screen. ${moves(m, i.step, p.far, p.near)}`);
+      const hidden = (p: { area: number; shown: number }) => (size(p.area) === size(p.shown) ? '' : `, and ${size(p.shown)} of that shows: paper drawn after both covers the rest`);
+      const shown = pairs.slice(0, 3).map((p) => `face ${p.far} (sheet ${pt(sheetOf(m, p.far))}) is drawn over face ${p.near} (sheet ${pt(sheetOf(m, p.near))}), which is nearer the eye. They overlap by ${size(p.area)} on screen${hidden(p)}. ${moves(m, i.step, p.far, p.near)}`);
       return {
-        text: `${pairs.length} overlap${pairs.length > 1 ? 's' : ''} painted back to front, the largest first:\n${shown.map((x) => '      ' + x).join('\n')}${pairs.length > 3 ? `\n      and ${pairs.length - 3} more` : ''}`,
+        text: `${pairs.length} overlap${pairs.length > 1 ? 's' : ''} painted back to front where ${pairs.length > 1 ? 'they show' : 'it shows'}, the largest first:\n${shown.map((x) => '      ' + x).join('\n')}${pairs.length > 3 ? `\n      and ${pairs.length - 3} more` : ''}`,
         faces: once(pairs.slice(0, 3).flatMap((p) => [p.far, p.near])),
       };
     }
@@ -452,7 +422,7 @@ export function check(make: () => Folded, o: { earlier?: readonly EarlierRun[]; 
 
   out.push('');
   if (problems.length) out.push(`${problems.length} problem${problems.length > 1 ? 's' : ''}:`, ...problems.map((p) => '  ' + p.text));
-  else out.push('The fold check passes. At 40 moments in every step, no crease comes apart, no flap goes through the paper it lies on, and no layer is drawn over one nearer the eye for a frame or longer. No fold undoes itself. A fault shorter than a fortieth of its step can fall between the moments. It does not know what the model should look like: render it and compare with the diagram.');
+  else out.push('The fold check passes. At 40 moments in every step, no crease comes apart, no flap goes through the paper it lies on, and, where no other paper covers them, no layer is drawn over one nearer the eye for a frame or longer. No fold undoes itself. A fault shorter than a fortieth of its step can fall between the moments. It does not know what the model should look like: render it and compare with the diagram.');
   const failing = problems.map((p) => p.step).filter((k): k is number => k !== null);
   const k1 = failing.length ? Math.min(...failing) : -1;
   const first = k1 >= 0 ? { step: k1, label: m.steps[k1].label, diagram: m.steps[k1].diagram } : null;
