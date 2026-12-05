@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error: no types for Node's modules
 import { spawnSync } from 'node:child_process';
 // @ts-expect-error: no types for Node's modules
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 // @ts-expect-error: no types for Node's modules
 import { tmpdir } from 'node:os';
 import { Folder, type Folded } from '../src/index';
@@ -493,4 +493,102 @@ describe('marks, the outlines render --mark draws', () => {
     expect(() => marks(half(), { faces: [0, 2], times: [] })).toThrow('There is no face 2: the model has 2 faces, 0 to 1.');
     expect(marks(half(), { faces: [0, 1], times: [] })).toEqual([]);
   });
+});
+
+/** The tearing model above as a file: TEAR at step 1, with a step built on it, so check, render, stack and where all print commands. */
+const TEAR_MODEL = `import { Folder } from 'origami-loaders';
+export function buildTear() {
+  const F = new Folder({ rx: -20 });
+  F.step({ diagram: 1, label: 'Fold the bottom up', duration: 1 }, (s) => { s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 }); });
+  F.step({ diagram: 2, label: 'Fold the right side over', duration: 1 }, (s) => { s.fold([0, -1], [0, 1], { side: [1, 0], toward: 1, where: (f) => !f.up }); });
+  F.step({ diagram: 3, label: 'Finished', duration: 6 });
+  return F.compile();
+}
+`;
+
+describe('every command the bench prints runs as printed, from the folder it was run in', () => {
+  const root = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+  const browser = spawnSync(process.execPath, ['-e', 'process.stdout.write(require("playwright").chromium.executablePath())'], { encoding: 'utf8' });
+  const canRender = browser.status === 0 && existsSync(browser.stdout);
+  // The printed commands start with `node`: the shell finds the one running these tests.
+  const PATH = `${process.execPath.replace(/\/[^/]*$/, '')}:${process.env.PATH ?? ''}`;
+  let dir = '';
+  beforeEach(() => { dir = mkdtempSync(`${tmpdir()}/fold-paths-test-`); });
+  afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
+
+  /** The bench run from folder `cwd` as `node <bench> ...args`, the way a writer types it there. */
+  const fold = (cwd: string, args: string[]): { out: string; status: number } => {
+    const r = spawnSync(process.execPath, [`${root}/scripts/fold.mjs`, ...args], { cwd, encoding: 'utf8', env: { ...process.env, PATH, FOLD_LOG: `${dir}/log.jsonl` } });
+    return { out: r.stdout + r.stderr, status: r.status };
+  };
+  /** A printed command, run by a POSIX shell in folder `cwd`. */
+  const shell = (cwd: string, cmd: string): { out: string; status: number } => {
+    const r = spawnSync('sh', ['-c', cmd], { cwd, encoding: 'utf8', env: { ...process.env, PATH, FOLD_LOG: `${dir}/log.jsonl` } });
+    return { out: r.stdout + r.stderr, status: r.status };
+  };
+  /** Every command in a run's output: the rest of a line after "To see it: ", "Its runs: " and the like. */
+  const commands = (out: string) => out.split('\n').flatMap((l) => { const m = /(?:^|: )(node .*)$/.exec(l); return m ? [m[1]] : []; });
+
+  /** Run each printed command in `cwd`, and see that it did what it says. Returns the commands, by what they run. */
+  function runAll(cwd: string, outs: string[]) {
+    const all = [...new Set(outs.flatMap(commands))];
+    const kinds = all.map((c) => /^node (?:'[^']*'|\S+) (\w+) /.exec(c)?.[1]);
+    all.forEach((c, i) => {
+      const r = shell(cwd, c);
+      expect(r.out, c).not.toMatch(/Cannot find module|No file at|not found/);
+      if (kinds[i] === 'log') expect(r.out, c).toMatch(/: \d+ runs? in /);
+      if (kinds[i] === 'check') expect(r.out, c).toContain('First failing step: 1 "Fold the right side over".');
+      if (kinds[i] === 'render') {
+        if (!canRender) return;   // render needs Playwright's Chromium, which CI does not install
+        expect(r.status, `${c}\n${r.out}`).toBe(0);
+        const pics = r.out.split('\n').map((l) => /^(\/.*\.png) {4}step /.exec(l)?.[1]).filter((p): p is string => !!p);
+        expect(pics.length, c).toBeGreaterThan(0);
+        for (const p of pics) expect(existsSync(p), p).toBe(true);
+      }
+    });
+    return kinds;
+  }
+
+  it('from a folder outside the repository: the bench by its absolute path, the model as typed, quoted for the shell', () => {
+    mkdirSync(`${dir}/my models`);
+    const model = "my models/tear it's.ts", quoted = `'my models/tear it'\\''s.ts'`;
+    writeFileSync(`${dir}/${model}`, TEAR_MODEL);
+    const bench = `node ${root}/scripts/fold.mjs`;
+    const checked = fold(dir, ['check', model]);
+    expect(checked.status).toBe(1);
+    expect(checked.out).toContain(`      To see it: ${bench} render ${quoted} --big "1@0.04995" --mark 0,1\n`);
+    expect(checked.out).toContain(`Its runs: ${bench} log ${quoted}\n`);
+    const outs = [checked.out, fold(dir, ['stack', model, '0', '0.5,0.5']).out, fold(dir, ['where', model, '0', '0.5,0.5']).out];
+    if (canRender) outs.push(fold(dir, ['render', model, '--big', '1@0.5']).out);
+    else outs.push(`The problems: ${bench} check ${quoted}`);
+    expect(outs.flatMap(commands).every((c) => c.startsWith(`${bench} `))).toBe(true);
+    const kinds = runAll(dir, outs);
+    expect([...new Set(kinds)].sort()).toEqual(['check', 'log', 'render']);
+    // new names the file it wrote as it was typed, and so does its next command.
+    const made = fold(dir, ['new', 'my models/new one.ts']);
+    expect(made.out).toContain(`Next: ${bench} check 'my models/new one.ts'`);
+    expect(shell(dir, commands(made.out)[0]).out).toContain('DIAGRAM  step 0');
+  }, 300_000);
+
+  it('from the repository root: node scripts/fold.mjs, as before, and the commands run there', () => {
+    const model = `${dir}/tear.ts`;
+    writeFileSync(model, TEAR_MODEL);
+    const checked = fold(root, ['check', model]);
+    const lines = checked.out.split('\n');
+    expect(lines[lines.findIndex((l) => l.startsWith('  TEAR  ')) + 1]).toBe(`      To see it: node scripts/fold.mjs render ${model} --big "1@0.04995" --mark 0,1`);
+    expect(lines.pop() || lines.pop()).toBe(`Log: ${dir}/log.jsonl, run 1 of this model. Its runs: node scripts/fold.mjs log ${model}`);
+    const outs = [checked.out, fold(root, ['stack', model, '0', '0.5,0.5']).out];
+    expect(outs[1]).toContain(`with their numbers: node scripts/fold.mjs render ${model} --big "0@0.999" --mark `);
+    expect(fold(root, ['nothing']).out).toContain('Usage: node scripts/fold.mjs diagram <url> |');
+    runAll(root, outs);
+  }, 300_000);
+
+  it('from a folder inside the repository: the bench by its path relative to that folder', () => {
+    const model = `${dir}/tear.ts`;
+    writeFileSync(model, TEAR_MODEL);
+    const out = fold(`${root}/test`, ['check', model]).out;
+    expect(out).toContain(`To see it: node ../scripts/fold.mjs render ${model} --big`);
+    expect(out).toContain(`Its runs: node ../scripts/fold.mjs log ${model}`);
+    runAll(`${root}/test`, [out]);
+  }, 300_000);
 });

@@ -57,17 +57,24 @@ const isFlat = (T: Mat) => Math.abs(Math.abs(T[10]) - 1) < 1e-4;
 
 /** What a printed command says for the model file when the bench was not told the path the writer typed. */
 const SOME_MODEL = '<model.ts>';
+/**
+ * How a printed command starts when fold.mjs did not say: as typed from the repository root. fold.mjs passes the
+ * bench's path as typed from the folder it was run in, quoted for the shell, so each command runs as printed there.
+ */
+const RUN_FROM_ROOT = 'node scripts/fold.mjs';
 /** A path as a shell reads it: as it is when it is plain, in single quotes when not. */
 const sh = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 /** A moment of a step as `render` takes it after the @: the fraction itself, without float noise. */
 const frac = (u: number) => String(Number(u.toFixed(6)));
+/** What the printed commands are made from: the model's path as the writer typed it, and the command that runs the bench. */
+interface Typed { model?: string; bench?: string }
 /**
  * The render command that draws faces outlined, with their numbers: at one moment of step k, or on a row of
- * frames through the whole step (`strip`). `model` is the model's path as the writer typed it.
+ * frames through the whole step (`strip`).
  */
-function markCommand(model: string | undefined, k: number, at: number | 'strip', faces: readonly number[]): string {
+function markCommand(o: Typed, k: number, at: number | 'strip', faces: readonly number[]): string {
   const frame = at === 'strip' ? `--strip "${k}"` : `--big "${k}@${frac(at)}"`;
-  return `node scripts/fold.mjs render ${model ? sh(model) : SOME_MODEL} ${frame} --mark ${faces.join(',')}`;
+  return `${o.bench ?? RUN_FROM_ROOT} render ${o.model ? sh(o.model) : SOME_MODEL} ${frame} --mark ${faces.join(',')}`;
 }
 /** Each number once, in the order first given. */
 const once = (fs: number[]) => [...new Set(fs)];
@@ -247,9 +254,9 @@ function orderRuns(m: Folded, k: number): { runs: { from: number; to: number }[]
 /**
  * A paint fault, as `check` reports it: where it runs in the step and how long it lasts unbroken at the longest,
  * then what is wrong at a moment in the middle of that, and the render command that draws that moment with the
- * faces it names outlined. `problem` is false when it lasts less than one frame. `model` is the path the writer typed.
+ * faces it names outlined. `problem` is false when it lasts less than one frame.
  */
-function orderLine(m: Folded, player: Player, k: number, model?: string): { problem: boolean; text: string } {
+function orderLine(m: Folded, player: Player, k: number, typed: Typed): { problem: boolean; text: string } {
   const { runs, longest, at: middle } = orderRuns(m, k);
   const pc = (u: number) => `${Math.round(u * 100)}%`;
   const range = (from: number, to: number) => (pc(from) === pc(to) ? `at ${pc(from)}` : `from ${pc(from)} to ${pc(to)}`);
@@ -274,7 +281,7 @@ function orderLine(m: Folded, player: Player, k: number, model?: string): { prob
     if (found) { inside = p; issue = found; break; }
   }
   const { text, faces } = explain(m, player, issue);
-  const see = faces.length ? `\n      To see it: ${markCommand(model, k, issue.at, faces)}` : '';
+  const see = faces.length ? `\n      To see it: ${markCommand(typed, k, issue.at, faces)}` : '';
   return { problem, text: `ORDER  step ${k} "${m.steps[k].label}" ${where}${span}${frame}. At ${inside}%: ${text}${see}` };
 }
 
@@ -314,10 +321,10 @@ function goBack(first: StepName, n: number): string | null {
 /**
  * Everything `check` reports: the steps, the fold check, and the mistakes it does not catch. Then the first
  * failing step and the steps built on it. `earlier` is this model's earlier runs from the log, oldest first:
- * from them it says when GO_BACK_AFTER runs in a row have failed at the same step. `model` is the model's path as
- * the writer typed it: a problem line that names faces ends with the render command that draws them outlined.
+ * from them it says when GO_BACK_AFTER runs in a row have failed at the same step. A problem line that names faces
+ * ends with the render command that draws them outlined, made from `model` and `bench` (Typed).
  */
-export function check(make: () => Folded, o: { earlier?: readonly EarlierRun[]; model?: string } = {}): CheckReport {
+export function check(make: () => Folded, o: { earlier?: readonly EarlierRun[] } & Typed = {}): CheckReport {
   const t0 = performance.now();
   const m = built(make);
   const ms = performance.now() - t0;
@@ -346,14 +353,14 @@ export function check(make: () => Folded, o: { earlier?: readonly EarlierRun[]; 
     seen.add(key);
     if (i.kind === 'order') {
       // Paint order: where the fault runs in the step, and whether it lasts a frame.
-      const line = orderLine(m, player, i.step, o.model);
+      const line = orderLine(m, player, i.step, o);
       if (line.problem) problems.push({ step: i.step, kind: 'ORDER', text: line.text });
       else brief.push(line.text);
     } else {
       // The other kinds: the first moment it shows, drawn at that moment. A fold that undoes itself is back where
       // it began at the step's end, so it is drawn as a row of frames through the step.
       const { text, faces } = explain(m, player, i);
-      const see = faces.length ? `\n      To see it: ${markCommand(o.model, i.step, i.kind === 'cancel' ? 'strip' : i.at, faces)}` : '';
+      const see = faces.length ? `\n      To see it: ${markCommand(o, i.step, i.kind === 'cancel' ? 'strip' : i.at, faces)}` : '';
       problems.push({ step: i.step, kind: i.kind.toUpperCase(), text: `${i.kind.toUpperCase()}  step ${i.step} "${i.label}" at ${Math.round(i.at * 100)}%: ${text}${see}` });
     }
   }
@@ -473,7 +480,7 @@ export function dump(make: () => Folded, o: { step: string; at?: number }): Repo
 }
 
 /** The layers under one point of the model at the end of a step, top first: what a `where` filter has to tell apart. */
-export function stack(make: () => Folded, o: { step: string; x: number; y: number; at?: number; model?: string }): Report {
+export function stack(make: () => Folded, o: { step: string; x: number; y: number; at?: number } & Typed): Report {
   const m = built(make);
   const player = new Player(m);
   const k = findStep(m, o.step);
@@ -501,7 +508,7 @@ export function stack(make: () => Folded, o: { step: string; x: number; y: numbe
   }
   if (!hit.length) out.push('  No flat paper there. Use `dump` to see where the faces lie.');
   else out.push('', '"from sheet" is the middle of the face. The corners say which piece of the sheet it is: two faces can have middles close together and be different parts.',
-    `To see these faces outlined, with their numbers: ${markCommand(o.model, k, u, hit)}${fewer(hit, 'the top 6')}`);
+    `To see these faces outlined, with their numbers: ${markCommand(o, k, u, hit)}${fewer(hit, 'the top 6')}`);
   return { ok: true, text: out.join('\n') };
 }
 
@@ -530,7 +537,7 @@ function onSegment(a: P2, b: P2, q: P2): boolean {
 }
 
 /** Sheet points to their place in the model at the end of a step: the face, the model position, the screen position, the layer. */
-export function where(make: () => Folded, o: { step: string; points: P2[]; at?: number; model?: string }): Report {
+export function where(make: () => Folded, o: { step: string; points: P2[]; at?: number } & Typed): Report {
   const m = built(make);
   const player = new Player(m);
   const k = findStep(m, o.step);
@@ -585,7 +592,7 @@ export function where(make: () => Folded, o: { step: string; points: P2[]; at?: 
     for (const w of where) out.push(`  ${w.text}`);
   }
   out.push('', 'Layer 0 is the bottom of the stack. "facing up" means the side that began toward +z still faces +z.');
-  if (named.length) out.push(`To see these faces outlined, with their numbers: ${markCommand(o.model, k, u, once(named))}${fewer(once(named), 'the first 6')}`);
+  if (named.length) out.push(`To see these faces outlined, with their numbers: ${markCommand(o, k, u, once(named))}${fewer(once(named), 'the first 6')}`);
   return { ok: true, text: out.join('\n') };
 }
 

@@ -66,6 +66,11 @@
 // an SVG with the loader's own view box over the frame and draws each face's outline where the renderer's own
 // layout puts it, on top of everything, so a face hidden under others is outlined too.
 //
+// Every command the bench prints runs as printed from the folder it was run in. It names the model as it was typed,
+// and this file as scripts/fold.mjs from the repository root, by its path relative to the folder from inside the
+// repository or from a folder that holds it, and by its absolute path from anywhere else. A path the shell would
+// split is in single quotes.
+//
 // where prints, for each sheet point at the end of the step (or --at): the face it is on, its place in the model
 // (x, y, z) and on screen, its layer and which way it faces. On a crease it names the faces on both sides; it also
 // says when the point is on the sheet's edge or off the sheet.
@@ -91,12 +96,30 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFile
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
 process.setSourceMapsEnabled?.(true);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** A word as a POSIX shell reads it: as it is when it is plain, in single quotes when not. fold-bench.ts quotes the same way. */
+const sh = (s) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
+/**
+ * This file's path as typed in the folder the bench was run from, for the commands it prints: relative when that
+ * folder holds it or lies inside the repository, so from the root it is scripts/fold.mjs; absolute from anywhere
+ * else, where a run of ../ is hard to read. The commands print the model's path as it was typed, which is relative
+ * to the same folder, so each one runs as printed from there.
+ */
+const SELF = (() => {
+  const file = fileURLToPath(import.meta.url);
+  const here = realpathSync(process.cwd());
+  const rel = relative(here, file);
+  const up = (r) => r === '..' || r.startsWith(`..${sep}`) || isAbsolute(r);
+  return up(rel) && up(relative(realpathSync(root), here)) ? file : rel;
+})();
+/** The command that runs the bench, as the commands it prints begin. */
+const RUN = `node ${sh(SELF)}`;
 
 /** Inside this repo, 'origami-loaders' is the source itself. */
 const engine = {
@@ -111,7 +134,7 @@ if (!make) throw new Error('The model file exports no function. Export one that 
 
 function fail(msg) { console.error(msg); process.exit(1); }
 function modelPath(arg) {
-  if (!arg) fail('Which model? Give the path to its file, for example: node scripts/fold.mjs check evals/cup/model.ts');
+  if (!arg) fail(`Which model? Give the path to its file, for example: ${RUN} check evals/cup/model.ts`);
   const p = resolve(arg);
   if (!existsSync(p)) fail(`No file at ${p}`);
   return p;
@@ -239,7 +262,7 @@ function startRun(file, command) {
       }
     },
     /** Where the log is, said once per run. */
-    where: (arg) => `Log: ${log}, run ${earlier.length + 1} of this model. Its runs: node scripts/fold.mjs log ${arg}`,
+    where: (arg) => `Log: ${log}, run ${earlier.length + 1} of this model. Its runs: ${RUN} log ${sh(arg)}`,
   };
 }
 
@@ -251,7 +274,7 @@ async function checkRun(file, arg) {
   let b, r;
   try {
     b = await bench(file);
-    r = b.run('check', { earlier: run.earlier, model: arg });
+    r = b.run('check', { earlier: run.earlier, model: arg, bench: RUN });
   } catch (e) {
     console.error(failed(e));
     if (run.end({ ok: false, first: null, problems: [], typeErrors: errs.length, error: failed(e).split('\n')[0] })) console.log(`\n${run.where(arg)}`);
@@ -279,7 +302,7 @@ const runs = (n) => `${n} run${n === 1 ? '' : 's'}`;
 
 /** log: how many check and render runs a model has had, how many failed, the first failing step of each, and how long. */
 function showLog(arg) {
-  if (!arg) fail('Which model? Give the path to its file, for example: node scripts/fold.mjs log evals/cup/model.ts');
+  if (!arg) fail(`Which model? Give the path to its file, for example: ${RUN} log evals/cup/model.ts`);
   const file = resolve(arg);
   const log = logFile(file);
   // A line goes in when its run ends, so runs that overlapped can be out of order: sort them by when they began.
@@ -319,7 +342,7 @@ async function render(file, args, arg) {
   const size = Number(flag(args, '--size', 260));
   const cols = Number(flag(args, '--cols', 6));
   const dir = flag(args, '--beside') && resolve(flag(args, '--beside'));
-  if (dir && !existsSync(join(dir, 'steps.json'))) fail(`No steps.json in ${dir}. Make it first: node scripts/fold.mjs diagram <url> --out ${dir}`);
+  if (dir && !existsSync(join(dir, 'steps.json'))) fail(`No steps.json in ${dir}. Make it first: ${RUN} diagram <url> --out ${sh(dir)}`);
   mkdirSync(out, { recursive: true });
 
   // A moment is "Label" or "Label@0.5". Every label is looked up once, by the same rule as dump and stack.
@@ -348,7 +371,7 @@ async function render(file, args, arg) {
   let b, verdict, steps, leftOut;
   try {
     b = await bench(file);
-    verdict = b.run('check', { earlier: run.earlier, model: arg });
+    verdict = b.run('check', { earlier: run.earlier, model: arg, bench: RUN });
   } catch (e) {
     b?.done();
     console.error(failed(e));
@@ -472,7 +495,7 @@ async function render(file, args, arg) {
   if (verdict.gate) {
     const last = steps.length - 1;
     console.log(`\n${verdict.gate}`);
-    if (last > after) console.log(`Every frame of ${last > after + 1 ? `steps ${after + 1} to ${last}` : `step ${last}`} is stamped "${stamp(last)}" in red. The problems: node scripts/fold.mjs check ${arg}`);
+    if (last > after) console.log(`Every frame of ${last > after + 1 ? `steps ${after + 1} to ${last}` : `step ${last}`} is stamped "${stamp(last)}" in red. The problems: ${RUN} check ${sh(arg)}`);
   }
   if (verdict.hint) console.log(verdict.hint);
   if (run.end({ ok: verdict.ok, first: verdict.first, problems: verdict.problems })) console.log(`${verdict.gate ? '' : '\n'}${run.where(arg)}`);
@@ -898,7 +921,7 @@ async function videoPressFile(guid, dir) {
 }
 
 async function diagram(url, args) {
-  if (!url || !/^https?:\/\//.test(url)) fail('Which page? Give its URL, for example: node scripts/fold.mjs diagram https://origami.me/cat-face/ --out /tmp/fold-work/cat-face/diagram');
+  if (!url || !/^https?:\/\//.test(url)) fail(`Which page? Give its URL, for example: ${RUN} diagram https://origami.me/cat-face/ --out /tmp/fold-work/cat-face/diagram`);
   const slug = new URL(url).pathname.split('/').filter(Boolean).pop()?.replace(/\.\w+$/, '') || 'page';
   const out = resolve(flag(args, '--out', join(tmpdir(), 'fold-work', slug, 'diagram')));
   if (inRepo(out)) fail(`${out} is inside the repository. Give a folder outside it, for example --out /tmp/fold-work/${slug}/diagram: a site's pictures and words are not ours to commit.`);
@@ -1035,7 +1058,7 @@ async function diagram(url, args) {
   }
   if (failed.length) console.log(`\n${failed.length} download${failed.length > 1 ? 's' : ''} failed:\n${failed.map((f) => '  ' + f).join('\n')}`);
   console.log(`\nWrote ${out}: steps.md, steps.json, diagram.png (every step on one sheet), ${steps.reduce((a, s) => a + s.drawings.length, 0)} step pictures, ${steps.reduce((a, s) => a + s.photos.length, 0)} photos, ${allVideos.length} video${allVideos.length === 1 ? '' : 's'}, page.html.`);
-  console.log(`Next: open diagram.png and steps.md, then: node scripts/fold.mjs render <model.ts> --out <dir> --beside ${out}`);
+  console.log(`Next: open diagram.png and steps.md, then: ${RUN} render <model.ts> --out <dir> --beside ${sh(out)}`);
   if (failed.length || steps.some((s) => !s.drawings.length)) process.exitCode = 1;
 }
 
@@ -1085,7 +1108,7 @@ async function withPicture(file, job, arg) {
 /** Grey of every pixel along one row or column, as Pillow's convert('L') gives it, after laying the picture on white. */
 async function measure(file, args) {
   const axis = args[0], at = Number(args[1]);
-  if (!['row', 'col'].includes(axis) || !Number.isInteger(at)) fail('Usage: node scripts/fold.mjs measure <picture> row|col <n> [--dark 80]   row 250 scans across at y = 250; col 156 scans down at x = 156.');
+  if (!['row', 'col'].includes(axis) || !Number.isInteger(at)) fail(`Usage: ${RUN} measure <picture> row|col <n> [--dark 80]   row 250 scans across at y = 250; col 156 scans down at x = 156.`);
   const dark = Number(flag(args, '--dark', 80));
   if (!(dark >= 1 && dark <= 255)) fail(`--dark is a grey from 1 to 255: pixels below it count as lines. For example --dark 120, not "${flag(args, '--dark')}".`);
   const r = await withPicture(file, async ([axis, at]) => {
@@ -1175,31 +1198,31 @@ const [cmd, ...args] = process.argv.slice(2);
 if (cmd === 'check') await checkRun(modelPath(args[0]), args[0]);
 else if (cmd === 'log') showLog(args[0]);
 else if (cmd === 'dump') {
-  if (!args[1]) fail('Which step? Give its index or the start of its label: node scripts/fold.mjs dump model.ts "Fold in half"');
+  if (!args[1]) fail(`Which step? Give its index or the start of its label: ${RUN} dump model.ts "Fold in half"`);
   await text('dump', modelPath(args[0]), { step: args[1], at: at(args) });
 } else if (cmd === 'stack') {
   const xy = (args[2] ?? '').split(',').map(Number);
-  if (!args[1] || xy.length !== 2 || xy.some(Number.isNaN)) fail('Usage: node scripts/fold.mjs stack model.ts <step> <x,y>   for example: stack model.ts "Fold in half" 0.2,-0.5');
-  await text('stack', modelPath(args[0]), { step: args[1], x: xy[0], y: xy[1], at: at(args), model: args[0] });
+  if (!args[1] || xy.length !== 2 || xy.some(Number.isNaN)) fail(`Usage: ${RUN} stack model.ts <step> <x,y>   for example: stack model.ts "Fold in half" 0.2,-0.5`);
+  await text('stack', modelPath(args[0]), { step: args[1], x: xy[0], y: xy[1], at: at(args), model: args[0], bench: RUN });
 } else if (cmd === 'where') {
   const rest = args.slice(2).filter((a, i, all) => a !== '--at' && all[i - 1] !== '--at');
   const points = rest.map((a) => a.split(',').map(Number));
-  if (!args[1] || !points.length || points.some((p) => p.length !== 2 || p.some(Number.isNaN))) fail('Usage: node scripts/fold.mjs where model.ts <step> <x,y> [<x,y> ...]   sheet points, for example: where model.ts "Fold in half" 0.5,0.5 -1,0');
-  await text('where', modelPath(args[0]), { step: args[1], points, at: at(args), model: args[0] });
+  if (!args[1] || !points.length || points.some((p) => p.length !== 2 || p.some(Number.isNaN))) fail(`Usage: ${RUN} where model.ts <step> <x,y> [<x,y> ...]   sheet points, for example: where model.ts "Fold in half" 0.5,0.5 -1,0`);
+  await text('where', modelPath(args[0]), { step: args[1], points, at: at(args), model: args[0], bench: RUN });
 } else if (cmd === 'render') await render(modelPath(args[0]), args.slice(1), args[0]);
 else if (cmd === 'measure') await measure(args[0], args.slice(1));
 else if (cmd === 'zoom') await zoom(args[0], args.slice(1));
 else if (cmd === 'diagram') await diagram(args[0], args.slice(1));
 else if (cmd === 'new') {
-  if (!args[0] || args[0].startsWith('--')) fail('Where? For example: node scripts/fold.mjs new evals/cup/model.ts --diamond --white-up');
+  if (!args[0] || args[0].startsWith('--')) fail(`Where? For example: ${RUN} new evals/cup/model.ts --diamond --white-up`);
   const p = resolve(args[0]);
   if (existsSync(p)) fail(`${p} already exists.`);
   const base = basename(dirname(p)) === '.' || basename(p) !== 'model.ts' ? basename(p).replace(/\.[jt]s$/, '') : basename(dirname(p));
   const name = base.replace(/(^|[-_ ])(\w)/g, (_, __, c) => c.toUpperCase());
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, TEMPLATE(name, { diamond: args.includes('--diamond'), whiteUp: args.includes('--white-up') }));
-  console.log(`${p}\nIts diagram numbers are 0: set each from the diagram (check refuses a 0). Next: node scripts/fold.mjs check ${args[0]}`);
+  console.log(`${p}\nIts diagram numbers are 0: set each from the diagram (check refuses a 0). Next: ${RUN} check ${sh(args[0])}`);
 } else {
-  console.log('Usage: node scripts/fold.mjs diagram <url> | check|render|dump|stack|where|log|new <model.ts> … | measure|zoom <picture> …   (see the top of scripts/fold.mjs)');
+  console.log(`Usage: ${RUN} diagram <url> | check|render|dump|stack|where|log|new <model.ts> … | measure|zoom <picture> …   (see the top of ${SELF})`);
   process.exitCode = cmd ? 1 : 0;
 }
