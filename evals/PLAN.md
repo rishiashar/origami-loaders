@@ -27,9 +27,13 @@ Rules for whoever continues this (a later turn of the same session, or after a r
 - [x] 9. Round 2 on different models. Compare with round 1. (nine models, `evals/round2/`, table in `evals/REPORT.md`)
 - [ ] 10. Morning report: `evals/REPORT.md`, and a short message to the owner. (written and sent twice; to be
   brought up to date after steps 11 and 12)
-- [ ] 11. Build what round 2 asked for: bench, engine, the butterfly's two steps, the skill's text, sceptic's
-  passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, then a pass that tries to break it all.
-- [ ] 12. Round 3: the butterfly again and unseen models, after step 11 is committed.
+- [x] 11. Build what round 2 asked for: bench, engine, the butterfly's two steps, the skill's text, sceptic's
+  passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, then a pass that tries to break it all. (done
+  except the sceptic passes, which became step 13)
+- [ ] 12. Round 3: unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
+  butterfly: the skill now teaches its steps.
+- [ ] 13. Sceptic's passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, and the minor faults the
+  verification pass left (listed in `evals/REPORT.md`).
 
 ## Log
 
@@ -248,4 +252,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   touched two lines in `scripts/`, left uncommitted for it.
   For round 3: the skill now teaches the butterfly's steps 7, 8 and 15, so the butterfly is no longer an
   unseen test. Round 3 uses only models from the twelve in `docs/research/corpus.md` that no round has used.
+- 04:40 UTC. Step 11 done. The fixes run finished with all seven agents (1.49M tokens, 2 h 41 min after the
+  resume). Its verification agent: tsc clean, 157 of 157 tests, 26 of 27 models pass (the round 2 butterfly
+  fails as before, kept as evidence), 437 of 437 pictures identical to 86c14b3, 18 of 21 engine mutations
+  caught, eight small faults fixed, the rest listed. Everything was already committed (last 8d8564e). I ran
+  tsc, vitest and every model and snippet check again myself (80 pass, the same one fails) and looked at the
+  repaired butterfly beside its photo and at its step 8 strip. `evals/REPORT.md` rewritten with a plain-words
+  summary at the top. Next: step 5's critic and roadmap (resume `wf_d174be02-599`), then round 3, then step 13.
 

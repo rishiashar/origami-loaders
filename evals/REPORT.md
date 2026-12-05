@@ -1,6 +1,23 @@
 # The /fold skill after its first night
 
-Branch `fold-skill`, 4 December 2026. Nothing here is released: `main` and npm are as they were.
+Branch `fold-skill`, 4 and 5 December 2026. Nothing here is released: `main` and npm are as they were.
+
+## In plain words
+
+- **The goal.** Any AI should be able to take an origami diagram and turn it into a model for this project that
+  folds the way real paper does.
+- **What I built.** A step-by-step guide for the AI (the skill), a testing tool that catches mistakes and puts
+  the AI's model beside the diagram (the bench), and fixes to the folding engine.
+- **How I tested it.** Fresh AIs, each given one diagram and the guide, folded models they had never seen. A
+  second AI marked each one like a strict teacher, and I looked at every result beside the real photo.
+- **Results.** First test: 6 of 7 passed, average 7.7 out of 10. Second test, on different models: 8 of 9
+  passed, average 8.2. Simple and medium models now come out right. The one failure was the butterfly.
+- **After the second test** I fixed what the AIs got stuck on. Hard folds like a squash are now a few lines,
+  not a page of maths. Folds land exactly flat. A bird's beak folds without the body moving. The butterfly's
+  two broken steps now fold correctly. A final AI tried to break all of this and found only small things,
+  which it fixed or listed below.
+- **Not proven yet.** That the guide is better than before. The two tests used different models, so the rise
+  could be luck. A third test on new models is next.
 
 ## What exists now
 
@@ -9,7 +26,7 @@ Three things, built to be used together by an agent that has never seen this rep
 1. **The skill**, `skills/fold/`. `SKILL.md` is the procedure: read the diagram, plan every step, fold one step at
    a time and look at it, prove the finished model against the diagram. Seven reference files stand behind it
    (the engine's calls, every fold with its code, the view, the bench, reading diagrams, lessons from the first
-   ten models, one model walked through), with 51 snippets that each run, and the ten built-in models as examples.
+   ten models, one model walked through), with 54 snippets that each run, and the ten built-in models as examples.
 2. **The bench**, `node scripts/fold.mjs`. `check` runs the fold check and says what is wrong and where. `render`
    draws every step. `dump` and `stack` show where every face is and what lies on what. `diagram <url>` reads a
    diagram page into step pictures, and `render --beside` sets each diagram step next to the model's step.
@@ -69,8 +86,10 @@ tuck to a real one.
 What they do not say. The two hardest models pulled the average down, as expected. The seal cost its author 45
 check runs. The butterfly beat its author: it left a failing step in the model and folded on, which the skill
 forbids. The judge thinks both of the butterfly's failures were the author's and not the engine's (the side
-flaps were held still where paper lets them lift). That is not settled: an agent in the run now under way
-will try to fold those two steps.
+flaps were held still where paper lets them lift). An agent with the judge's verdict then folded both steps
+(`evals/repairs/butterfly/`, passes the check, matches the photo's outline). The judge was half right: step 15
+was a plain fold the author missed. On step 8 the judge was wrong: lifting the side flap tears the paper. What
+the author missed was the fold's other way, which the new `vertex()` helper gives directly.
 
 They also do not show that the skill got better. The two rounds used different models, one author and one
 judge each, and the judge is the same kind of agent as the author. A rise from 7.7 to 8.2 on seven and nine
@@ -104,39 +123,58 @@ Each of these stopped a model, or shows in a finished picture:
    check would need to know the cut is meant.
 3. **Opening a flat model into 3D** (the duck standing, the helmet and cup opened, the fortune teller in the
    hand, the seal's flippers). By design: every step ends flat.
-4. **An inside reverse fold that stays where it is.** The fold spreads every layer it is given, so the parrot's
-   body opens while its beak folds. And a small point inside a larger flap (the seal's snout) tears the crease
-   behind it unless the fold line is moved.
-5. **Paper thickness.** Flaps that meet on a line meet exactly, so the kimono's lapels touch where real ones leave
+4. **Paper thickness.** Flaps that meet on a line meet exactly, so the kimono's lapels touch where real ones leave
    a hair of a gap, and where several layers end on one line a sliver of the one beneath can show (pigeon,
    helmet).
-6. **A faint seam where a reverse fold leaves no crease** (pigeon's head, duck's neck, crane's neck), at large
+5. **A faint seam where a reverse fold leaves no crease** (pigeon's head, duck's neck, crane's neck), at large
    sizes only. I tried four fixes and dropped them all: giving the two sides one height split the crane's far
    wing; filling the step in the drawing put walls in the frog's legs. The fix left to try is in the paint order.
-7. **One motion that spans two diagram steps** (pinwheel, steps 6 and 7) plays as one step.
-8. **Marks on the paper.** The fortune teller's colours and numbers cannot be drawn.
+6. **One motion that spans two diagram steps** (pinwheel, steps 6 and 7) plays as one step.
+7. **Marks on the paper.** The fortune teller's colours and numbers cannot be drawn.
 
-Not a limit of the engine, but a wall for authors: **compound folds with no closed form.** Three authors derived
-a squash from spherical trigonometry. Two drove a fold by tracking an angle and found it stops about a degree
-short of flat, which tears a crease two steps later. The solver for free flaps picks its direction by chance
-from a flat start.
+Fixed since round 2, and so no longer on this list: an inside reverse fold that would not stay local (the
+parrot's body opened while its beak folded; the seal's snout tore unless its crease was moved), and compound
+folds that had no closed form (see the next section).
 
-## What round 2 asked for
+## What was built after round 2
 
-Being built in one run. The usage limit stopped it once, after the first item. Item 1 is built, passes its
-tests and is committed as work in progress; nothing has yet been through the run's last pass, which tries to
-break it all. Items 2 to 4 are under way. This report will say when each is finished.
+All of it is committed and pushed. A last agent then tried to break it (below).
 
-1. The bench: `render --beside` for one step, large; measuring and zooming a diagram picture; `diagram` retrying
-   the site's bot check and fetching a step's video as a sheet of frames; `where` (a point on the sheet to its
-   place in the model); a way to mark a diagram step as left out on purpose; clearer notes from `check`.
-2. The engine: a helper for the fold angles about one point, so a squash is a few lines and not a derivation;
-   tracked folds that end flat; a direction hint for free flaps; a reverse fold that stays local, and one that
-   works on a small point.
-3. The butterfly's two steps, tried again by an agent that has the judge's verdict.
-4. The skill's text: cuts named among what cannot be done; never leave a failing step in a model; the fish base
-   by folding; collapses whose neighbours must lift; a dozen smaller corrections authors asked for.
-5. A pass that tries to break everything above before it is called done.
+1. **The bench.** `render --beside <dir> --step N` draws one diagram step large, with every model step it
+   holds. `measure` and `zoom` read proportions off a diagram picture. `diagram` waits out the site's bot check,
+   and fetches a step's video as a sheet of twelve frames. `where` says where a point of the sheet is in the
+   model at a step. `F.compile({ leftOut })` marks a diagram step left out on purpose. `check` gains notes for a
+   loop that is too long or short and a fold line that misses the paper, says plainly what SIZE wants written,
+   and names every pair ORDER finds with which of them moves. `new --diamond --white-up` starts the way most
+   diagrams do.
+2. **Folds about one point.** `vertex(V, creases)` gives every crease's angle from one driven angle, exactly,
+   for either of the two ways the paper can fold. It reproduces the closed forms the kimono, parrot and goldfish
+   authors each derived by hand, to a millionth of a degree, from the creases alone. `tabulate()` turns an
+   angle worked out moment by moment into one smooth turn.
+3. **Tracked and solved folds.** `track()` now ends exactly flat when a flap lands (it stopped about a degree
+   short, which tore a crease two steps later in the seal and the butterfly). `angleAbout` can stay continuous
+   through half a turn. `s.rot(..., 'free', { sign })` says which way a solved flap first moves.
+4. **The inside reverse fold.** With `local: true` it now lifts only the point's own paper, and softly cuts the
+   faces that cross the bend so the rest stays still. A copy of the parrot folds its beak with the body shut; a
+   copy of the seal folds its snout where the diagram draws it. Its error for the wrong case names its cause.
+5. **The butterfly**, repaired as described above.
+6. **The skill's text**, twice: cuts named among what cannot be folded; a step that fails the check is never
+   left with later steps on top of it; the bench's new commands; the squash and the fish base taught with
+   `vertex()`; a collapse after its neighbours are folded, from the butterfly repair; a dozen smaller fixes
+   authors asked for. One bad tip removed: covering an ORDER fault with `s.layer` hid a wrong motion.
+
+**The last check.** An agent that had not built any of it ran everything: tsc clean, 157 of 157 tests, every
+model and snippet checked (80 pass; the one failure is round 2's butterfly, kept as it was as evidence). All 437
+pictures of every model and every step are identical to before the work began, so nothing that worked was
+changed. It tried each new command wrongly on purpose, changed the engine on purpose to see whether the tests
+notice (18 of 21 such changes were caught), and read every changed document against the code. It fixed eight
+small faults. Left for later, all minor: the SIZE note needs writing twice because of perspective; `vertex()`
+returns a plain fold for four creases crossing at right angles where the documents say it refuses; three of
+its deliberate breakages went unnoticed by the tests; the built-in examples do not yet declare the diagram
+steps they skip; a few bench commands give a raw error on wrong input.
+
+I ran tsc, the tests and every check again myself after it finished, with the same results, and looked at the
+repaired butterfly beside its photo and at every frame of its step 8.
 
 ## Not done
 
@@ -148,12 +186,14 @@ break it all. Items 2 to 4 are under way. This report will say when each is fini
   fault in the built-in frog that nothing reports today. And the butterfly's author ran the check 33 times with
   the failure showing each time: a bench that refuses to go on past a failing step would have stopped it.
 - **Sceptic's passes** on `engine.md`, `bench.md`, `diagrams.md` and `view.md`. Only `folds.md` has had one.
-- **A third round** on new models after the fixes, with the butterfly again. That is the test of whether the
-  fixes help; it has not been run.
+- **A third round** on new models after the fixes. That is the test of whether the fixes help; it has not been
+  run. The butterfly cannot be in it: the skill now teaches its steps.
+- **The round 2 models with the new calls.** The parrot and seal in `evals/round2/` keep their old code as
+  evidence; only scratch copies show the new reverse fold working on them.
 
 ## What needs you
 
-- **0.2.0.** `main` already holds 0.2.0 unreleased. This branch is about 50 commits ahead of it and adds to that
+- **0.2.0.** `main` already holds 0.2.0 unreleased. This branch is about 70 commits ahead of it and adds to that
   release. I have opened no pull request. Say so and I will; after it merges, the release is your click on Run
   workflow at https://github.com/rishiashar/origami-loaders/actions/workflows/publish.yml.
 - **Which models to keep.** Fourteen accepted models sit in `evals/`. Eleven look like their subject: christmas
