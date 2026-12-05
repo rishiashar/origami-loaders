@@ -69,6 +69,12 @@ function markCommand(model: string | undefined, k: number, at: number | 'strip',
 }
 /** Each number once, in the order first given. */
 const once = (fs: number[]) => [...new Set(fs)];
+/** How many colours `render --mark` has (MARK_COLOURS in fold.mjs). Past that, two faces share a colour. */
+const MARK_COLOURS = 8;
+/** For a command that marks more faces than there are colours: how to mark fewer, the first ones, instead. */
+const fewer = (faces: readonly number[], which: string) => (faces.length > MARK_COLOURS
+  ? `\nWith more than ${MARK_COLOURS} faces the colours repeat. To mark fewer at a time, give --mark only some of them, for example ${which}: --mark ${faces.slice(0, 6).join(',')}`
+  : '');
 
 /** A mistake the message explains in full (a step that does not exist, a missing return): fold.mjs prints it without a stack. */
 const usage = (msg: string) => Object.assign(new Error(msg), { usage: true });
@@ -288,13 +294,13 @@ function orderLine(m: Folded, player: Player, k: number, model?: string): { prob
   // The moment explained: the middle of the longest run, with as few decimals as keep it inside the run and the
   // fault still there when the check looks at that very moment. The line is worked out at it, so the render
   // command at the end draws what the line says. The middle itself is a moment with the fault, if nothing shorter is.
-  const at = (p: string) => {
+  const faultAt = (p: string) => {
     const u = Number(p) / 100;
     return u >= L.from && u <= L.to ? inspect(m, [u], { steps: [k] }).find((i) => i.kind === 'order') : undefined;
   };
   let inside = String(Number((middle.at * 100).toFixed(4))), issue = middle;
   for (const d of [0, 1, 2, 3]) {
-    const p = (middle.at * 100).toFixed(d), found = at(p);
+    const p = (middle.at * 100).toFixed(d), found = faultAt(p);
     if (found) { inside = p; issue = found; break; }
   }
   const { text, faces } = explain(m, player, issue);
@@ -525,7 +531,7 @@ export function stack(make: () => Folded, o: { step: string; x: number; y: numbe
   }
   if (!hit.length) out.push('  No flat paper there. Use `dump` to see where the faces lie.');
   else out.push('', '"from sheet" is the middle of the face. The corners say which piece of the sheet it is: two faces can have middles close together and be different parts.',
-    `To see these faces outlined, with their numbers: ${markCommand(o.model, k, u, hit)}`);
+    `To see these faces outlined, with their numbers: ${markCommand(o.model, k, u, hit)}${fewer(hit, 'the top 6')}`);
   return { ok: true, text: out.join('\n') };
 }
 
@@ -609,7 +615,7 @@ export function where(make: () => Folded, o: { step: string; points: P2[]; at?: 
     for (const w of where) out.push(`  ${w.text}`);
   }
   out.push('', 'Layer 0 is the bottom of the stack. "facing up" means the side that began toward +z still faces +z.');
-  if (named.length) out.push(`To see these faces outlined, with their numbers: ${markCommand(o.model, k, u, once(named))}`);
+  if (named.length) out.push(`To see these faces outlined, with their numbers: ${markCommand(o.model, k, u, once(named))}${fewer(once(named), 'the first 6')}`);
   return { ok: true, text: out.join('\n') };
 }
 

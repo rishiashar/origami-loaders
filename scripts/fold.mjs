@@ -38,8 +38,9 @@
 // no type error either), first (the first failing step as { step, label, diagram }, or null), problems (by step:
 // [{ step, label, kinds }], step null for the model's own), and for check typeErrors; error when the model did not
 // build. A line is written at once when its run ends, so runs at the same time do not mix their lines; log sorts
-// them by time. check and render end with the log's path. log prints, for one model, its check and render runs,
-// how many failed, the first failing step of each, and the time from the first run to the last.
+// them by time. check and render end with the log's path. A log inside the repository, or behind a link into it,
+// is refused before the run, and so is one that cannot be written. log prints, for one model, its check and render
+// runs, how many failed, the first failing step of each, and the time from the first run to the last.
 //
 // render options:
 //   --out <dir>            where the pictures go (default: out/ beside the model)
@@ -55,7 +56,8 @@
 //                          sheet.png, every step's end side by side, and final.png, the finished model large.
 //                          --step, --strip and --big take a step's number in check's list as well as its label.
 //   --mark 45,27           outline these faces on every frame drawn, each in its own colour with its number inside
-//                          it; repeat for more. The numbers are the faces check, dump, stack and where name.
+//                          it, or beside it on a short line when the face is too small for it; repeat for more. The
+//                          numbers are the faces check, dump, stack and where name.
 //   --look paper|ink|graphite|blueprint    --front "#E4685A"    --size 260    --cols 6
 //
 // A check problem that names faces (ORDER, THROUGH, TEAR, CANCEL) ends with a line "To see it: node scripts/fold.mjs
@@ -85,7 +87,7 @@
 // answers with a bot check, it waits 15, 30 and 60 s, trying again after each, before it gives up. <dir> must be
 // outside the repository: the pictures, videos and words are the site's, not ours to commit.
 import { build } from 'esbuild';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -194,14 +196,19 @@ const sha256 = (data) => createHash('sha256').update(data).digest('hex');
  */
 function logFile(file) {
   const p = process.env.FOLD_LOG ? resolve(process.env.FOLD_LOG) : join(tmpdir(), 'fold-log', `${basename(file, extname(file))}-${sha256(file).slice(0, 8)}.jsonl`);
-  if (inRepo(p)) fail(`The run log would be ${p}, inside the repository. The log lives outside it: set FOLD_LOG to a file outside, for example FOLD_LOG=/tmp/fold-work/log.jsonl.`);
+  if (inRepo(p)) fail(`The run log would be ${p}${realPath(p) === p ? '' : `, which is ${realPath(p)}`}, inside the repository. The log lives outside it: set FOLD_LOG to a file outside, for example FOLD_LOG=/tmp/fold-work/log.jsonl.`);
   return p;
 }
+
+/** What to say when the log cannot be read or written: where it is, why, and what to do. */
+const unusableLog = (log, e) => `The run log ${log} cannot be used (${e?.code ?? e?.message ?? e}). Set FOLD_LOG to a file you can write, outside the repository, for example FOLD_LOG=/tmp/fold-work/log.jsonl.`;
 
 /** The runs of one model in a log, oldest first. A line that does not parse (one another process is still writing) is skipped. */
 function runsOf(log, file) {
   if (!existsSync(log)) return [];
-  return readFileSync(log, 'utf8').split('\n').flatMap((line) => {
+  let text;
+  try { text = readFileSync(log, 'utf8'); } catch (e) { fail(unusableLog(log, e)); }
+  return text.split('\n').flatMap((line) => {
     try { const r = JSON.parse(line); return r?.file === file ? [r] : []; } catch { return []; }
   });
 }
@@ -209,17 +216,27 @@ function runsOf(log, file) {
 /**
  * A run about to start: the time, the model file's path and a hash of its text as it is now, and the command.
  * `end` adds what the run found and appends it to the log as one line, written at once, so the lines of runs
- * in other processes at the same time do not mix.
+ * in other processes at the same time do not mix. A log that cannot be written stops the run before it starts;
+ * if the line still cannot be written at the end, `end` says so and returns false.
  */
 function startRun(file, command) {
   const log = logFile(file);
+  try {
+    mkdirSync(dirname(log), { recursive: true });
+    appendFileSync(log, '');
+  } catch (e) { fail(unusableLog(log, e)); }
   const earlier = runsOf(log, file);
   const run = { time: new Date().toISOString(), file, hash: sha256(readFileSync(file)).slice(0, 16), command };
   return {
     log, earlier,
     end(found) {
-      mkdirSync(dirname(log), { recursive: true });
-      appendFileSync(log, JSON.stringify({ ...run, ...found }) + '\n');
+      try {
+        appendFileSync(log, JSON.stringify({ ...run, ...found }) + '\n');
+        return true;
+      } catch (e) {
+        console.error(`This run is not in the log. ${unusableLog(log, e)}`);
+        return false;
+      }
     },
     /** Where the log is, said once per run. */
     where: (arg) => `Log: ${log}, run ${earlier.length + 1} of this model. Its runs: node scripts/fold.mjs log ${arg}`,
@@ -237,16 +254,15 @@ async function checkRun(file, arg) {
     r = b.run('check', { earlier: run.earlier, model: arg });
   } catch (e) {
     console.error(failed(e));
-    run.end({ ok: false, first: null, problems: [], typeErrors: errs.length, error: failed(e).split('\n')[0] });
-    console.log(`\n${run.where(arg)}`);
+    if (run.end({ ok: false, first: null, problems: [], typeErrors: errs.length, error: failed(e).split('\n')[0] })) console.log(`\n${run.where(arg)}`);
     process.exitCode = 1;
     return;
   } finally { b?.done(); }
   console.log(r.text);
   const ok = r.ok && !errs.length;
-  run.end({ ok, first: r.first, problems: r.problems, typeErrors: errs.length });
-  console.log(`\n${run.where(arg)}`);
-  process.exitCode = ok ? 0 : 1;
+  const logged = run.end({ ok, first: r.first, problems: r.problems, typeErrors: errs.length });
+  if (logged) console.log(`\n${run.where(arg)}`);
+  process.exitCode = ok && logged ? 0 : 1;
 }
 
 /** "2026-12-05T06:01:12.345Z" as "2026-12-05 06:01:12". */
@@ -336,8 +352,7 @@ async function render(file, args, arg) {
   } catch (e) {
     b?.done();
     console.error(failed(e));
-    run.end({ ok: false, first: null, problems: [], error: failed(e).split('\n')[0] });
-    console.log(`\n${run.where(arg)}`);
+    if (run.end({ ok: false, first: null, problems: [], error: failed(e).split('\n')[0] })) console.log(`\n${run.where(arg)}`);
     process.exit(1);
   }
   try {
@@ -460,11 +475,14 @@ async function render(file, args, arg) {
     if (last > after) console.log(`Every frame of ${last > after + 1 ? `steps ${after + 1} to ${last}` : `step ${last}`} is stamped "${stamp(last)}" in red. The problems: node scripts/fold.mjs check ${arg}`);
   }
   if (verdict.hint) console.log(verdict.hint);
-  run.end({ ok: verdict.ok, first: verdict.first, problems: verdict.problems });
-  console.log(`${verdict.gate ? '' : '\n'}${run.where(arg)}`);
+  if (run.end({ ok: verdict.ok, first: verdict.first, problems: verdict.problems })) console.log(`${verdict.gate ? '' : '\n'}${run.where(arg)}`);
+  else process.exitCode = 1;
 }
 
-/** Colours of the faces --mark outlines, in the order it names them: dark and strong against the paper's red and cream. */
+/**
+ * Colours of the faces --mark outlines, in the order it names them: dark and strong against the paper's red and
+ * cream. Past the last they start again. fold-bench.ts counts them too (MARK_COLOURS), to say when they repeat.
+ */
 const MARK_COLOURS = [['blue', '#1f5bff'], ['green', '#0a8a3a'], ['violet', '#8e2fd0'], ['black', '#111111'], ['teal', '#00808c'], ['magenta', '#d0007d'], ['brown', '#7a4a12'], ['navy', '#0b2a6f']];
 
 /** Whether point q lies inside the convex polygon poly, either way round. */
@@ -805,8 +823,27 @@ function credit(html) {
   return /\btraditional\b/i.test(plain(html)) ? 'No credit line found, but the page says "traditional" somewhere. Read the page.' : 'No credit found on the page. Find the model on a site that credits it (diagrams.md).';
 }
 
-/** Whether `p` lies inside the repository. */
-const inRepo = (p) => { const r = relative(root, p); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
+/**
+ * Where a file written at `p` really goes: every link in the path followed, as far as the path exists, then the
+ * rest of it. A link that points into the repository is inside it, even when its target does not exist yet.
+ */
+function realPath(p) {
+  const rest = [];
+  let q = resolve(p);
+  for (let hops = 0; hops < 40; hops++) {
+    let st = null;
+    try { st = lstatSync(q); } catch { /* not there: look at the folder above */ }
+    if (st?.isSymbolicLink()) { q = resolve(dirname(q), readlinkSync(q)); continue; }
+    if (st) return join(realpathSync(q), ...rest);
+    const up = dirname(q);
+    if (up === q) break;
+    rest.unshift(basename(q));
+    q = up;
+  }
+  return join(q, ...rest);
+}
+/** Whether a file written at `p` lands inside the repository, links followed. */
+const inRepo = (p) => { const r = relative(realPath(root), realPath(p)); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
 const dataUri = (file) => `data:${MIME[extname(file).toLowerCase()] ?? 'image/png'};base64,${readFileSync(file).toString('base64')}`;
 /** Text cut to n characters, with an ellipsis if it was longer. */

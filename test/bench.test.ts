@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error: no types for Node's modules
 import { spawnSync } from 'node:child_process';
 // @ts-expect-error: no types for Node's modules
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 // @ts-expect-error: no types for Node's modules
 import { tmpdir } from 'node:os';
 import { Folder, type Folded } from '../src/index';
@@ -126,6 +126,23 @@ describe('check and a paint fault that lasts a moment', () => {
     expect(line).toMatch(/^ {2}ORDER {2}step 1 "Lift it and lay it back" from 60% to 61% of the step, 10 ms unbroken\. That is shorter than one frame at 60 Hz \(17 ms\), so at that rate a loop draws it in one frame at most, and some loops miss it\. At 60\.5%: a packet's layers are painted inside out/);
   });
 
+  it('with two runs, measures the longest run alone, not the stretch from the first run to the last', () => {
+    // Past upright twice: from 28% to 32% (40 ms) and from 69% to 71% (20 ms).
+    const twice = () => {
+      const F = new Folder({ rx: -20 });
+      F.step({ diagram: 1, label: 'Fold in half', duration: 1 }, (s) => { s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 }); });
+      const bump = (d: number, c: number, w: number) => Math.max(0, 100 * (1 - Math.abs((2 * (d - c)) / w)));
+      F.step({ diagram: 2, label: 'Lift it twice', duration: 1 }, (s) => {
+        s.attach(s.select(), s.rot([-1, 0], [1, 0], (d) => Math.max(bump(d, 0.3, 0.4), bump(d, 0.7, 0.2))));
+      });
+      F.step({ diagram: 3, label: 'Finished', duration: 1 });
+      return F.compile();
+    };
+    const r = check(twice);
+    expect(r.ok).toBe(false);
+    expect(orderLine(r.text)).toMatch(/^ {2}ORDER {2}step 1 "Lift it twice" from 28% to 71% of the step, in 2 runs; the longest is 40 ms unbroken, from 28% to 32%\. At 30%: /);
+  });
+
   it('inspect looks at only the steps it is given', () => {
     const m = lifted(0.4, 0.4)();
     expect(inspect(m, [0.4], { steps: [1] }).map((i) => [i.kind, i.step])).toEqual([['order', 1]]);
@@ -179,6 +196,20 @@ describe('the gate at the first failing step', () => {
       return F.compile();
     });
     expect(r.gate).toBe('First failing step: 0 "Fold nothing". Step 1 is built on it. Fix step 0 before you fold more (SKILL.md rule 9).');
+  });
+
+  it('names the first of two failing steps, not the last', () => {
+    const r = check(() => {
+      const F = new Folder({ rx: -20 });
+      F.step({ diagram: 1, label: 'Fold in half', duration: 4 }, (s) => { s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 }); });
+      F.step({ diagram: 2, label: 'Fold nothing', duration: 4 }, (s) => { s.fold([-1, 3], [1, 3], { side: [0, 4], toward: 1 }); });
+      F.step({ diagram: 3, label: 'Fold nothing again', duration: 4 }, (s) => { s.fold([-1, 3], [1, 3], { side: [0, 4], toward: 1 }); });
+      F.step({ diagram: 4, label: 'Finished', duration: 4 });
+      return F.compile();
+    });
+    expect(r.problems.map((p) => p.step)).toEqual([1, 2]);
+    expect(r.first).toEqual({ step: 1, label: 'Fold nothing', diagram: 2 });
+    expect(r.gate).toMatch(/^First failing step: 1 "Fold nothing"\. Clean up to step 0\. Steps 2 to 3 are built on it\./);
   });
 
   it('is not there when the folds pass, even when the check fails on the model as a whole', () => {
@@ -302,6 +333,20 @@ describe('the log of every run, through scripts/fold.mjs', () => {
     expect(r.status).toBe(1);
     expect(r.out).toContain(`The run log would be ${log}, inside the repository.`);
     expect(existsSync(log)).toBe(false);
+    // Nor through a link that points into it.
+    symlinkSync(root, `${dir}/repo`);
+    const linked = fold(['check', model], { FOLD_LOG: `${dir}/repo/fold-log-test.jsonl` });
+    expect(linked.status).toBe(1);
+    expect(linked.out).toContain(`The run log would be ${dir}/repo/fold-log-test.jsonl, which is ${log}, inside the repository.`);
+    expect(existsSync(log)).toBe(false);
+  }, 120_000);
+
+  it('says in a sentence, before the check, when the log cannot be written', () => {
+    const model = `${dir}/idle.ts`;
+    writeFileSync(model, IDLE_MODEL(0));
+    const r = fold(['check', model], { FOLD_LOG: dir });
+    expect(r.status).toBe(1);
+    expect(r.out.trim()).toBe(`The run log ${dir} cannot be used (EISDIR). Set FOLD_LOG to a file you can write, outside the repository, for example FOLD_LOG=/tmp/fold-work/log.jsonl.`);
   }, 120_000);
 });
 
@@ -312,5 +357,140 @@ describe('where', () => {
     expect(t).toMatch(/Sheet \(0\.500, -0\.500\): on face \d+: model \(0\.500, 0\.500, 0\.00\d\), screen \([^)]*\), layer 1, facing down\./);
     expect(t).toMatch(/Sheet \(0\.000, 0\.000\): on a crease, between face \d+ and face \d+\./);
     expect(t).toContain('Sheet (1.500, 0.000): off the sheet.');
+  });
+});
+
+/** A square folded in half, then its front layer alone folded over: the crease between the layers tears (TEAR, step 1). */
+const tearing = () => {
+  const F = new Folder({ rx: -20 });
+  F.step({ diagram: 1, label: 'Fold the bottom up', duration: 1 }, (s) => { s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 }); });
+  F.step({ diagram: 2, label: 'Fold the right side over', duration: 1 }, (s) => { s.fold([0, -1], [0, 1], { side: [1, 0], toward: 1, where: (f) => !f.up }); });
+  F.step({ diagram: 3, label: 'Finished', duration: 6 });
+  return F.compile();
+};
+/** A crease written as one step: a fold and a hinge back about the same line (CANCEL, step 0). */
+const cancelling = () => {
+  const F = new Folder({ rx: -20 });
+  F.step({ diagram: 1, label: 'Crease in half', duration: 1 }, (s) => {
+    const moved = s.fold([-1, 0], [1, 0], { side: [0, -1], toward: 1 });
+    s.attach(moved, s.hinge([-1, 0], [1, 0], [0, -1], -1, 180));
+  });
+  F.step({ diagram: 2, label: 'Finished', duration: 7 });
+  return F.compile();
+};
+/** A flap folded over, then its edge folded back down into the paper under it (THROUGH, step 1). */
+const through = () => {
+  const F = new Folder({ rx: -20 });
+  F.step({ diagram: 1, label: 'Fold the side over', duration: 1 }, (s) => { s.fold([0.2, -1], [0.2, 1], { side: [1, 0], toward: 1 }); });
+  F.step({ diagram: 2, label: 'Fold the edge back', duration: 1 }, (s) => {
+    s.fold([-0.3, -1], [-0.3, 1], { where: (f) => f.sheet[0] > 0.2, side: [-1, 0], toward: -1 });
+  });
+  F.step({ diagram: 3, label: 'Finished', duration: 6 });
+  return F.compile();
+};
+const lineOf = (text: string, kind: string) => text.split('\n').findIndex((l) => l.startsWith(`  ${kind}  `));
+
+describe('a problem line that names faces ends with the render command that draws them', () => {
+  it('TEAR names the two faces of the crease, and draws them at the moment it opens', () => {
+    const lines = check(tearing, { model: 'models/tear.ts' }).text.split('\n');
+    const i = lineOf(lines.join('\n'), 'TEAR');
+    expect(lines[i]).toContain('The crease runs (0.000, 0.000) to (1.000, 0.000) on the sheet, between face 0 at sheet (0.000, 0.500) and face 1 at sheet (0.500, -0.500).');
+    expect(lines[i]).toMatch(/^ {2}TEAR {2}step 1 "Fold the right side over" at 5%/);
+    // The first of the check's 40 moments, 1/40 of the step's 0.999, is clean; the second is 0.04995.
+    expect(lines[i + 1]).toBe('      To see it: node scripts/fold.mjs render models/tear.ts --big "1@0.04995" --mark 0,1');
+  });
+
+  it('CANCEL draws the face on a row of frames through its step, since it ends where it began', () => {
+    const lines = check(cancelling, { model: 'models/cancel.ts' }).text.split('\n');
+    const i = lineOf(lines.join('\n'), 'CANCEL');
+    expect(lines[i]).toBe('  CANCEL  step 0 "Crease in half" at 100%: face 1 rides joints 0, 1 that undo each other (face 1 is at sheet (0.000, -0.500)).');
+    expect(lines[i + 1]).toBe('      To see it: node scripts/fold.mjs render models/cancel.ts --strip "0" --mark 1');
+  });
+
+  it('THROUGH draws both faces at the moment the check found it', () => {
+    const lines = check(through, { model: 'models/through.ts' }).text.split('\n');
+    const i = lineOf(lines.join('\n'), 'THROUGH');
+    expect(lines[i]).toMatch(/^ {2}THROUGH {2}step 1 "Fold the edge back" at 17%: face 2 passes through face 0, which it lay on/);
+    expect(lines[i + 1]).toBe('      To see it: node scripts/fold.mjs render models/through.ts --big "1@0.174825" --mark 2,0');
+  });
+
+  it('IDLE names no face, so it has no such line', () => {
+    const lines = check(idle(1), { model: 'idle.ts' }).text.split('\n');
+    expect(lines[lineOf(lines.join('\n'), 'IDLE') + 1]).toBe('');
+  });
+
+  it('quotes a path the shell would split, and says <model.ts> when it was not told the path', () => {
+    expect(check(through, { model: 'my models/through.ts' }).text).toContain(`render 'my models/through.ts' --big`);
+    expect(check(through).text).toContain('To see it: node scripts/fold.mjs render <model.ts> --big "1@0.174825" --mark 2,0');
+  });
+});
+
+describe('an ORDER line, worked out at the moment its render command draws', () => {
+  beforeEach(() => { zOnly.on = true; });
+  afterEach(() => { zOnly.on = false; });
+
+  it('names the moment it explains, the check sees the fault at that very moment, and the command draws it', () => {
+    const make = lifted(0.4, 0.4);
+    const lines = check(make, { model: 'lifted.ts' }).text.split('\n');
+    const i = lineOf(lines.join('\n'), 'ORDER');
+    const pair = /At 40%: a packet's layers are painted inside out: 1 overlap\(s\) in a packet turning as one, e\.g\. face (\d+) drawn over face (\d+),/.exec(lines[i]);
+    expect(pair).not.toBeNull();
+    expect(lines[i + 1]).toBe(`      To see it: node scripts/fold.mjs render lifted.ts --big "1@0.4" --mark ${pair![1]},${pair![2]}`);
+    expect(inspect(make(), [0.4], { steps: [1] }).map((x) => x.kind)).toEqual(['order']);
+  });
+
+  it('does the same for a fault too short to be a problem, in the notes', () => {
+    const lines = check(lifted(0.601, 0.1), { model: 'lifted.ts' }).text.split('\n');
+    const i = lineOf(lines.join('\n'), 'ORDER');
+    expect(lines[i]).toContain('At 60.5%: a packet\'s layers are painted inside out');
+    expect(lines[i + 1]).toMatch(/^ {6}To see it: node scripts\/fold\.mjs render lifted\.ts --big "1@0\.605" --mark \d+,\d+$/);
+  });
+});
+
+describe('stack and where end with the command that outlines the faces they name', () => {
+  it('stack: every layer at the point, at the moment asked', () => {
+    const t = stack(half(), { step: '0', x: 0.5, y: 0.5, model: 'half.ts' }).text;
+    const faces = [...t.matchAll(/ {2}face +(\d+) {2}from sheet/g)].map((x) => x[1]);
+    expect(faces.length).toBe(2);
+    expect(t.split('\n').pop()).toBe(`To see these faces outlined, with their numbers: node scripts/fold.mjs render half.ts --big "0@0.999" --mark ${faces.join(',')}`);
+    expect(stack(half(), { step: '0', x: 0.5, y: 0.5, at: 0.5, model: 'half.ts' }).text).toContain('--big "0@0.5" --mark');
+    expect(stack(half(), { step: '0', x: 3, y: 3, model: 'half.ts' }).text).not.toContain('To see');
+  });
+
+  it('where: every face it names, once, and none for a point off the sheet', () => {
+    const t = where(half(), { step: '0', points: [[0.5, -0.5], [0, 0], [1.5, 0]], model: 'half.ts' }).text;
+    const named = [...new Set([...t.matchAll(/face (\d+)/g)].map((x) => x[1]))];
+    expect(named.length).toBe(2);
+    expect(t.split('\n').pop()).toBe(`To see these faces outlined, with their numbers: node scripts/fold.mjs render half.ts --big "0@0.999" --mark ${named.join(',')}`);
+    expect(where(half(), { step: '0', points: [[1.5, 0]], model: 'half.ts' }).text).not.toContain('To see');
+  });
+});
+
+describe('marks, the outlines render --mark draws', () => {
+  it('are the faces\' screen outlines as the renderer lays the frame out, with a point inside each', () => {
+    const m = half()();
+    const t = m.starts[0] + m.steps[0].duration * 0.3;
+    const [frame] = marks(half(), { faces: [1, 0], times: [t] });
+    // The loader's seek() takes the time round the loop, which can move it by a rounding error: so does marks().
+    const { scr } = layoutFrame(m, new Player(m).evaluate(((t % m.duration) + m.duration) % m.duration));
+    expect(frame.map((f) => f.outline)).toEqual([scr[1], scr[0]]);
+    for (const f of frame) {
+      const xs = f.outline.map((p) => p[0]), ys = f.outline.map((p) => p[1]);
+      expect(f.inside[0]).toBeGreaterThan(Math.min(...xs));
+      expect(f.inside[0]).toBeLessThan(Math.max(...xs));
+      expect(f.inside[1]).toBeGreaterThan(Math.min(...ys));
+      expect(f.inside[1]).toBeLessThan(Math.max(...ys));
+    }
+  });
+
+  it('take a time round the loop, as the loader\'s seek does', () => {
+    const m = half()();
+    const t = m.starts[0] + m.steps[0].duration * 0.3;
+    expect(marks(half(), { faces: [0, 1], times: [t + m.duration] })).toEqual(marks(half(), { faces: [0, 1], times: [t] }));
+  });
+
+  it('refuse a face the model does not have', () => {
+    expect(() => marks(half(), { faces: [0, 2], times: [] })).toThrow('There is no face 2: the model has 2 faces, 0 to 1.');
+    expect(marks(half(), { faces: [0, 1], times: [] })).toEqual([]);
   });
 });
