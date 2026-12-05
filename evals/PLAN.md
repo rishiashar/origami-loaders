@@ -294,4 +294,8 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   did not overlap when the step began (engine-layer.ts); printed commands assume the repository root. Also open,
   not taken up: render exits 0 when the check fails (by design: it still draws); runs started at the same moment
   print the same run number.
+- 09:13 UTC. Step 15 started: run `wf_456e3091-239`, script `fold-gaps-wf_456e3091-239.js` in the session's
+  workflow scripts folder, args `{"base": "6ad35ab9c266c17b6857bf7e6e0159925096346e"}`. Agents in turn:
+  check:hidden, check:apart, bench:paths, skill, verify. To resume: same script, `resumeFromRunId:
+  "wf_456e3091-239"`, same args.
 
