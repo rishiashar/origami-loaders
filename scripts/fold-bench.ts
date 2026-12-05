@@ -247,7 +247,8 @@ export function check(make: () => Folded): Report {
     const bound = most > LOOP_MAX
       ? `${most.toFixed(1)} s, which is ${LOOP_PER_STEP} s for each of the model's ${numbers} diagram steps, as that is more than ${LOOP_MAX} s`
       : `${LOOP_MAX} s (or ${LOOP_PER_STEP} s for each diagram step in the model when that is more; this one has ${numbers}, ${(LOOP_PER_STEP * numbers).toFixed(1)} s)`;
-    notes.push(`LOOP  the whole loop is ${m.duration.toFixed(1)} s. It should be ${LOOP_MIN} s at least and ${most.toFixed(1)} s at most. The bound used: ${bound}. ${m.duration < LOOP_MIN ? 'Lengthen the steps or the show.' : 'Shorten the steps, the crease-and-unfold pairs first, or the show.'}`);
+    const what = m.duration < LOOP_MIN ? 'Lengthen the steps or the show.' : `The bound used: ${bound}. Shorten the steps, the crease-and-unfold pairs first, or the show.`;
+    notes.push(`LOOP  the whole loop is ${m.duration.toFixed(1)} s. It should be ${LOOP_MIN} s at least and ${most.toFixed(1)} s at most. ${what}`);
   }
   const last = m.steps.map((s, k) => (s.phase === 'outro' ? -1 : k)).filter((k) => k >= 0).pop() ?? 0;
   const end = frameAt(m, player, last, 0.999);

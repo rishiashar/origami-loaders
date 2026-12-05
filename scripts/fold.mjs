@@ -783,6 +783,7 @@ async function measure(file, args) {
   const axis = args[0], at = Number(args[1]);
   if (!['row', 'col'].includes(axis) || !Number.isInteger(at)) fail('Usage: node scripts/fold.mjs measure <picture> row|col <n> [--dark 80]   row 250 scans across at y = 250; col 156 scans down at x = 156.');
   const dark = Number(flag(args, '--dark', 80));
+  if (!(dark >= 1 && dark <= 255)) fail(`--dark is a grey from 1 to 255: pixels below it count as lines. For example --dark 120, not "${flag(args, '--dark')}".`);
   const r = await withPicture(file, async ([axis, at]) => {
     const i = document.getElementById('i');
     await i.decode();
@@ -824,7 +825,7 @@ async function zoom(file, args) {
   const [x, y, w, h] = b ?? [0, 0, ...size];
   if (x < 0 || y < 0 || x + w > size[0] || y + h > size[1]) fail(`--box ${x},${y},${w},${h} runs outside ${basename(file)}, which is ${size[0]} x ${size[1]} pixels.`);
   const scale = Number(flag(args, '--scale', Math.max(1, Math.min(40, Math.floor(1200 / Math.max(w, h))))));
-  if (!(scale >= 1 && scale <= 40)) fail('--scale is how many screen pixels one picture pixel becomes, 1 to 40.');
+  if (!(Number.isInteger(scale) && scale >= 1 && scale <= 40)) fail('--scale is how many screen pixels one picture pixel becomes, a whole number from 1 to 40.');
   const out = resolve(flag(args, '--out', join(dirname(resolve(file)), `${basename(file, extname(file))}-zoom-${x}-${y}-${w}-${h}.png`)));
   const minor = nice(8, scale), major = nice(70, scale);
   const png = await withPicture(file, async ([x, y, w, h, scale, minor, major]) => {
@@ -861,6 +862,7 @@ async function zoom(file, args) {
     ticks(y, h, 'y');
     return c.toDataURL('image/png').split(',')[1];
   }, [x, y, w, h, scale, minor, major]);
+  mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, Buffer.from(png, 'base64'));
   console.log(`${out}\n${basename(file)} pixels ${x} to ${x + w - 1} across and ${y} to ${y + h - 1} down, each drawn ${scale} x ${scale}. The ruler counts the picture's own pixels: a small tick every ${minor}, a number and a faint red line every ${major}. A tick marks the left or top edge of its pixel.`);
 }
