@@ -114,6 +114,62 @@ export function minusConvex(subject: P2[], clipper: P2[]): P2[][] {
   return out;
 }
 
+/**
+ * A convex polygon grown by r: each side moved straight out by r, and the ends of each two neighbouring sides joined
+ * straight across the corner, through one more point r out from the corner, halfway round, where it turns more than
+ * a right angle. It holds every point within 0.7 r of the polygon, and no point further than r from it. Extending
+ * the moved sides to meet instead would reach r / sin(a / 2) past a corner of angle a: 29 r past a corner of 4°. A
+ * polygon with no area, such as a face seen edge on, grows into a band 2r wide. Counter-clockwise in and out.
+ */
+export function grow(poly: P2[], r: number): P2[] {
+  // Each side that has a length: its ends, and the unit normal out of it, which is to its right.
+  const sides: { a: P2; b: P2; nx: number; ny: number }[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    if (len >= 1e-12) sides.push({ a, b, nx: dy / len, ny: -dx / len });
+  }
+  const out: P2[] = [];
+  sides.forEach((s, i) => {
+    const t = sides[(i + 1) % sides.length];
+    out.push([s.a[0] + r * s.nx, s.a[1] + r * s.ny], [s.b[0] + r * s.nx, s.b[1] + r * s.ny]);
+    if (s.nx * t.nx + s.ny * t.ny >= 0) return;
+    // The corner turns more than a right angle. Halfway round from one normal to the next; for a corner that turns
+    // right round, as at the end of a polygon with no area, that is straight on along the side.
+    let mx = s.nx + t.nx, my = s.ny + t.ny, l = Math.hypot(mx, my);
+    if (l < 1e-9) { mx = -s.ny; my = s.nx; l = 1; }
+    out.push([s.b[0] + (r * mx) / l, s.b[1] + (r * my) / l]);
+  });
+  // The hull drops the points that coincide where two sides run on in one line, and puts the sides of a polygon
+  // with no area, whose way round is only rounding, in order.
+  return hull(out);
+}
+
+/**
+ * A convex polygon shrunk by r: each side moved straight in by r. That is exactly the points r or more inside it.
+ * Empty when it is nowhere more than 2r wide. Counter-clockwise in and out.
+ */
+export function shrink(poly: P2[], r: number): P2[] {
+  let out = poly;
+  for (let i = 0; i < poly.length && out.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    if (len < 1e-12) continue;
+    // In from a counter-clockwise side is to its left. Keep what lies r or more that way.
+    const nx = -dy / len, ny = dx / len, c = nx * a[0] + ny * a[1] + r;
+    const input = out;
+    out = [];
+    for (let j = 0; j < input.length; j++) {
+      const p = input[j], q = input[(j + 1) % input.length];
+      const sp = nx * p[0] + ny * p[1] - c, sq = nx * q[0] + ny * q[1] - c;
+      if (sp >= 0) out.push(p);
+      if (sp >= 0 !== sq >= 0) {
+        const t = sp / (sp - sq);
+        out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    }
+  }
+  return out.length >= 3 ? out : [];
+}
+
 /** Convex hull (monotone chain), counter-clockwise. */
 export function hull(points: P2[]): P2[] {
   const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);

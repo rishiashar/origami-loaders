@@ -21,7 +21,9 @@
  *   now faces the eye. Otherwise the packet is painted inside out.
  *   Either way, only the part of the overlap that shows counts. Where a face
  *   painted after both covers it, the two could be painted either way round
- *   and the picture would be the same.
+ *   and the picture would be the same. And of what shows, only the part half
+ *   a pixel wide or more counts, in pixels of the bench's 720 px pictures
+ *   (see misdrawn).
  * - cancel: a face rides joints that undo each other within one step. That is
  *   almost always a fold line running on into a flap it was not meant for.
  * - tear:  two faces that share a crease drift apart. Paper never does this,
@@ -44,7 +46,7 @@
  *   from, as the side test above has it.
  */
 import { apply, mul, type Mat, type Vec3 } from './math';
-import { ccw, centroid, clipConvex, minusConvex, signedArea, type P2 } from './geom';
+import { ccw, centroid, clipConvex, grow, minusConvex, shrink, signedArea, type P2 } from './geom';
 import { invRigid, jointMatrix, LAYER, type Folded } from './fold';
 import { Player, type Frame } from './player';
 import { defaultCamera, layoutFrame, type Layout } from './scene';
@@ -62,6 +64,13 @@ export interface Issue {
 export const MOMENTS = [0.25, 0.5, 0.75, 0.999];
 /** Smallest on-screen overlap worth checking, and the least of one that must show to count, in view-box units². */
 const MIN_AREA = 2e-4;
+/**
+ * One pixel of the bench's large pictures, in view-box units: the loader's view box is 3.2 across (element.ts), and
+ * `render --big` and final.png draw it 720 px across (scripts/fold.mjs).
+ */
+const PIXEL = 3.2 / 720;
+/** Half the least width of what shows that counts, which is half a pixel (see misdrawn). */
+const TRIM = PIXEL / 4;
 /** Depth difference below which two faces count as touching, not stacked. */
 const MIN_DEPTH = 2e-5;
 
@@ -241,20 +250,27 @@ const boxOf = (poly: P2[]): Box => {
 const apart = (A: Box, B: Box) => A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1];
 
 /**
- * How much of a convex screen polygon shows past `covers`, the outlines of faces painted over it: its area once
- * each cover is cut away. Once less than MIN_AREA is left it stops and returns what is left then: the covers
- * still to come could only leave less, so the pair counts or not all the same.
+ * What of a convex screen polygon shows past `covers`, the outlines of faces painted over it: the pieces left once
+ * each cover is cut away, convex and apart, and their area. Once less than `least` is left it stops and returns
+ * what is left then: the covers still to come could only leave less.
  */
-function uncovered(poly: P2[], covers: P2[][]): number {
-  let pieces = [poly];
-  let left = Math.abs(signedArea(poly));
+function uncovered(poly: P2[], covers: P2[][], least: number): { pieces: P2[][]; left: number } {
+  let pieces = poly.length < 3 ? [] : [poly];
+  let left = pieces.length ? Math.abs(signedArea(poly)) : 0;
   for (const c of covers) {
+    if (left < least) break;
     const box = boxOf(c);
     pieces = pieces.flatMap((q) => (apart(boxOf(q), box) ? [q] : minusConvex(q, c).filter((r) => Math.abs(signedArea(r)) > 1e-12)));
     left = pieces.reduce((s, q) => s + Math.abs(signedArea(q)), 0);
-    if (left < MIN_AREA) break;
   }
-  return left;
+  return { pieces, left };
+}
+
+/** The area the convex polygons `polys` cover between them, each counter-clockwise, worked out until it reaches `enough`. */
+function unionArea(polys: P2[][], enough: number): number {
+  let total = 0;
+  for (let i = 0; i < polys.length && total < enough; i++) total += uncovered(polys[i], polys.slice(0, i), 0).left;
+  return total;
 }
 
 /** Two faces painted the wrong way round at one moment: `far` is drawn over `near`, which should hide it where they overlap. */
@@ -263,7 +279,10 @@ export interface Misdrawn {
   far: number;
   /** How much the two overlap on screen, in view-box units². */
   area: number;
-  /** How much of that overlap shows: the part that no face painted after both covers. MIN_AREA or more. */
+  /**
+   * How much of that overlap shows: the part that no face painted after both covers. MIN_AREA or more of that part
+   * is half a pixel wide or more (see misdrawn).
+   */
   shown: number;
 }
 
@@ -274,6 +293,20 @@ export interface Misdrawn {
  * inside out (see packetOrder). Both in the order the pairs are met, face by face. A pair counts only when at
  * least MIN_AREA of its overlap shows: at every point that a face painted after both covers, the picture shows
  * that face, so the order of the two changes nothing there.
+ * What shows is judged by width as well as area, in pixels of the bench's 720 px pictures: only the part of it half
+ * a pixel wide or more counts, and that part must have MIN_AREA. A strip under half a pixel wide goes, however long,
+ * whether paper painted after both lies along both its sides, one, or none. Such a strip covers less than half of
+ * each pixel it crosses when it runs along a row or column of pixels, and less than 0.6 of one at any slant. A strip
+ * half a pixel wide or more keeps its area, but for a little at its corners, so it meets the same bar as before.
+ * The part half a pixel wide or more is the points a quarter pixel or more inside what shows, grown back by a
+ * quarter pixel. With convex polygons both steps are cheap. The points a quarter pixel or more inside what shows
+ * are those a quarter pixel or more inside the overlap (one convex polygon, shrunk) and a quarter pixel or more
+ * from every cover (each one convex polygon, grown), so they are cut out as what shows is (see uncovered).
+ * Shrinking the pieces of what shows one by one would not do: they are cut along every cover's sides, and a wide
+ * part cut into thin pieces would vanish. The pieces left are grown back each on its own, and the area they cover
+ * between them is the area of the part that counts. A grown polygon is exact along its sides and cut straight
+ * across at its corners (see grow). So a strip between straight edges of paper is judged by its width exactly, and
+ * one beside the corner of a cover counts from somewhere between 0.35 and 0.5 pixel wide.
  */
 export function misdrawn(m: Folded, k: number, lay: Layout, D = defaultCamera.distance): { back: (Misdrawn & { gap: number })[]; inside: Misdrawn[] } {
   const { W, pts, scr, panels, order } = lay;
@@ -284,10 +317,21 @@ export function misdrawn(m: Folded, k: number, lay: Layout, D = defaultCamera.di
   const polys = scr.map((s) => ccw(s.slice()));
   const boxes = polys.map(boxOf);
   const normals: Vec3[] = W.map((w) => [w[2], w[6], w[10]]);
-  // What shows of the overlap of f and g: what no face painted after both covers.
+  // Each face grown by TRIM, worked out the first time it covers an overlap.
+  const grown: P2[][] = [];
+  // How much shows of the overlap of f and g: what no face painted after both covers. -1 when the part of that half a
+  // pixel wide or more has less than MIN_AREA: the pair does not count.
   const showing = (f: number, g: number, inter: P2[]) => {
-    const top = Math.max(rank[panelOf[f]], rank[panelOf[g]]), box = boxOf(inter);
-    return uncovered(ccw(inter), polys.filter((_, c) => rank[panelOf[c]] > top && !apart(boxes[c], box)));
+    const top = Math.max(rank[panelOf[f]], rank[panelOf[g]]), [x0, y0, x1, y1] = boxOf(inter), r = TRIM;
+    const near: Box = [x0 - r, y0 - r, x1 + r, y1 + r];
+    const over: number[] = [];
+    for (let c = 0; c < polys.length; c++) if (rank[panelOf[c]] > top && !apart(boxes[c], near)) over.push(c);
+    const poly = ccw(inter);
+    const shown = uncovered(poly, over.map((c) => polys[c]), MIN_AREA).left;
+    if (shown < MIN_AREA) return -1;
+    // The points of what shows that lie TRIM or more inside it, then those grown back by TRIM.
+    const inner = uncovered(shrink(poly, r), over.map((c) => (grown[c] ??= grow(polys[c], r))).filter((c) => c.length >= 3), 0).pieces;
+    return unionArea(inner.map((q) => grow(q, r)), MIN_AREA) < MIN_AREA ? -1 : shown;
   };
   const back: (Misdrawn & { gap: number })[] = [];
   const inside: Misdrawn[] = [];
@@ -298,8 +342,8 @@ export function misdrawn(m: Folded, k: number, lay: Layout, D = defaultCamera.di
       const inter = clipConvex(polys[f], polys[g]);
       const area = inter.length < 3 ? 0 : Math.abs(signedArea(inter));
       if (area < MIN_AREA) continue;
-      // Worked out once, and only for a pair painted the wrong way round; -1 until then.
-      let shown = -1;
+      // Worked out once, and only for a pair painted the wrong way round; undefined until then.
+      let shown: number | undefined;
       const packed = packetOrder(m, f, g, k, pts, normals, D);
       if (packed && rank[panelOf[packed.near]] < rank[panelOf[packed.far]]) {
         shown = showing(f, g, inter);
@@ -313,7 +357,7 @@ export function misdrawn(m: Folded, k: number, lay: Layout, D = defaultCamera.di
       if (rank[panelOf[near]] > rank[panelOf[far]]) continue;
       const tuck = m.tracks[near][k].tuck;
       if (tuck !== undefined && m.tracks[far][k].under?.includes(tuck)) continue;
-      if (shown < 0) shown = showing(f, g, inter);
+      shown ??= showing(f, g, inter);
       if (shown < MIN_AREA) continue;
       back.push({ near, far, area, shown, gap: Math.abs(df - dg) });
     }
