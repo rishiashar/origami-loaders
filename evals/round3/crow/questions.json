@@ -1,0 +1,190 @@
+{
+  "stepsInDiagram": 17,
+  "steps": [
+    {
+      "step": "1",
+      "fold": "Crease and unfold both diagonals, coloured side up (valley).",
+      "result": "A square standing on a corner, coloured side up and flat, with two diagonal creases (one vertical, one horizontal) crossing at the centre.",
+      "hard": false,
+      "questions": [
+        "Is the coloured side up, with both diagonals creased?"
+      ]
+    },
+    {
+      "step": "2",
+      "fold": "Turn over.",
+      "result": "The same diamond with the white side up. The diagonals now read as mountain creases.",
+      "hard": false,
+      "questions": [
+        "Does the white side show after step 2?"
+      ]
+    },
+    {
+      "step": "3",
+      "fold": "Crease and unfold edge to edge both ways (book folds, valley on the white side).",
+      "result": "A flat white diamond with two more creases at 45° (parallel to the sheet's edges) through the centre. Eight creases now radiate from the centre, alternating diagonal and book fold.",
+      "hard": false,
+      "questions": [
+        "Are the new creases parallel to the sheet's edges (drawn at 45° in the diamond view), not more diagonals?"
+      ]
+    },
+    {
+      "step": "4",
+      "fold": "Collapse into a square base (preliminary base). Mountain the horizontal diagonal and valley the book folds. The top, left and right corners all come down to the bottom corner: the left and right quarters fold in half and swing inward while the top quarter comes down in front.",
+      "result": "A diamond 0.707 by 0.707 sheet sides (a quarter of the sheet's area), standing on a corner. The sheet's centre is the closed top point and the four loose corners are together at the bottom point. Front and back faces both show the coloured side. Between them, on each side, lies one quarter folded in half, coloured side inward, so there are two flaps on each side of the centre line. No white shows.",
+      "hard": true,
+      "questions": [
+        "After step 4, is the model a diamond with half the sheet's side, with the four loose corners at the bottom point and the sheet's centre at the top point (open end down)?",
+        "Is the coloured side showing on both the front and the back face, with the white side entirely inside?",
+        "Are the left and right quarters folded in half and tucked between the front and back faces, giving two flaps on each side of the centre line, rather than a flat triangle or a waterbomb base?",
+        "In the motion, do the sides fold in while the top corner comes down in front, in one collapse, rather than a series of flat folds that leaves the layers stacked in the wrong order?"
+      ]
+    },
+    {
+      "step": "5",
+      "fold": "Valley fold the front layer's two lower edges to the vertical centre line (kite folds). Front layer only.",
+      "result": "The two front flaps meet on the centre line. Each crease runs from the bottom point up to an upper edge and meets it about 71% of the way up from the bottom. The outline stays a diamond, and the back layers' side corners still show.",
+      "hard": false,
+      "questions": [
+        "Do the kite creases meet the upper edges about 70% of the way up, with only the front layer folded?"
+      ]
+    },
+    {
+      "step": "6",
+      "fold": "Valley fold the top corner down along the horizontal line through the top ends of the kite flaps. Crease well.",
+      "result": "The top triangle lies folded down over the kite flaps, its tip just below the line between the side corners. The outline's top is now a flat horizontal edge (the step 7 picture shows nothing standing above it).",
+      "hard": false,
+      "questions": [
+        "Is the step 6 fold line horizontal and exactly through the top ends of the kite flaps?"
+      ]
+    },
+    {
+      "step": "7",
+      "fold": "Unfold step 5: pull the kite flaps back out from under the triangle and leave the step 6 triangle folded down.",
+      "result": "A 'cut gem' outline: a flat top edge, slanting out to the side corners at mid-height, then down to the bottom point. The folded triangle shows as a V from the ends of the top edge to just below the centre. The kite creases run from the ends of the top edge down to the bottom point.",
+      "hard": false,
+      "questions": [
+        "After step 7, are the kite flaps open while the step 6 triangle is still folded down (the step 7 picture)?"
+      ]
+    },
+    {
+      "step": "8",
+      "fold": "Petal fold, front layer only. Lift the front face's bottom corner up on the horizontal step 6 crease while its sides fold in along the step 5 creases (mountain as seen now), so the lower edges meet on the centre line. The step 6 triangle goes back up behind the petal.",
+      "result": "Step 9 picture: a tall narrow petal point above the horizontal crease. Its tip is as far above the crease as the bottom point is below it, and its widest line lies on the crease. Below the crease, the front shows a triangle whose two raw edges meet on the centre line, with a seam the whole height. The back face's side corners still stick out at the sides: a tall spike over a wide diamond. Coloured side throughout. White shows only partway through the motion.",
+      "hard": true,
+      "questions": [
+        "Does the petal fold lift only the front layer's bottom corner, hinged on the horizontal step 6 crease, so that corner ends up pointing straight up above the old top point?",
+        "Do the sides fold inward along the kite creases at the same time, their lower edges meeting on the centre line, rather than the corner being valley folded up as one flat flap (which would leave wide flaps sticking out sideways)?",
+        "After step 8, is the petal's tip about as far above the horizontal crease as the bottom point is below it, with the petal's widest line exactly on that crease?",
+        "After step 8, do the back layer's left and right corners still stick out at the sides below the petal (the step 9 outline), with nothing folded down across the top?",
+        "Does the finished petal show the coloured side, with a seam down its centre where the raw edges meet?"
+      ]
+    },
+    {
+      "step": "9",
+      "fold": "Repeat steps 5 to 8 on the back, shown with a 'repeat behind' arrow: kite folds, crease the top, unfold, petal fold the back layer.",
+      "result": "Step 10 picture: a bird base. A long thin symmetric diamond about 1.0 tall and 0.41 wide (sheet units), widest at the horizontal crease at half height. Two petals point up (front and back, tips together). Two narrow legs hang at the bottom with a slit between them on the centre line. Coloured all round.",
+      "hard": true,
+      "questions": [
+        "Is step 9 done on the back layer (the model turned over or worked from behind), not as a second petal fold on the front?",
+        "After step 9, is the outline a symmetric long diamond, widest at half height, about 0.4 as wide as it is tall?",
+        "Are there two petals pointing up (front and back, tips coinciding) and two narrow legs at the bottom, separated by a slit on the centre line?",
+        "Does the back petal mirror the front one exactly, with the same height, the same crease line and no part of the back's old diamond corners left sticking out?"
+      ]
+    },
+    {
+      "step": "10",
+      "fold": "Valley fold the front petal down along the horizontal line at the widest point.",
+      "result": "Step 11 picture: the outline is unchanged. The folded petal's tip reaches exactly the bottom point. Above the crease the back petal shows, with an inverted V inside it (the front face's top triangle, apex about 40% of the way from the crease up to the tip).",
+      "hard": false,
+      "questions": [
+        "Does the folded-down petal's tip land exactly on the bottom point, with the inverted V of the top triangle visible above the crease?"
+      ]
+    },
+    {
+      "step": "11",
+      "fold": "Turn over.",
+      "result": "Step 12 picture: the petal that is still up points up at the front. Below the crease are the two legs with the slit between them. The folded-down petal is behind, hidden.",
+      "hard": false,
+      "questions": [
+        "After the turn, is the petal that is still up now at the front, with the folded-down petal hidden behind?"
+      ]
+    },
+    {
+      "step": "12",
+      "fold": "Crease and unfold (pictures 12 and 12 (2)). Valley fold the bottom-left leg ('top flap only': the leg, not the folded petal behind it) out to the left, then unfold.",
+      "result": "The step 12 shape again, with a crease on the left leg. It starts on the centre slit about two thirds of the way down from the horizontal crease to the bottom and runs down and to the left at about 45° to the leg's left edge. While folded, the leg tip points straight left, level with the crease's upper end.",
+      "hard": false,
+      "questions": [
+        "Does the step 12 crease run at about 45° from the centre slit, about two thirds of the way down the legs, to the left edge, with the leg flat again afterwards?"
+      ]
+    },
+    {
+      "step": "13",
+      "fold": "Inside reverse fold on the step 12 crease: push the leg's closed spine (along the centre slit) inward, so the end of the leg swings out to the left between the leg's own front and back layers. This is the first foot.",
+      "result": "Step 14 picture: a thin foot sticks out horizontally to the left from a point on the body's left edge. Its top edge is straight and level (the reversed spine) and its lower edge slants up to the tip. The tip is about as far left of the centre line as the leg was long below the crease, well beyond the outline. Below the foot, the step 10 petal now shows, its left edge continuing the body's outline to the bottom point. The right leg is untouched.",
+      "hard": true,
+      "questions": [
+        "Is the foot made by an inside reverse fold (the spine at the centre slit pushed in, the foot passing between the leg's front and back layers), not by a valley fold that lays the leg flat on top of the body?",
+        "After step 13, does the foot point horizontally left, with a level, straight top edge at right angles to the centre line? (The tip text says 'parallel to the vertical centerline', but every picture draws the foot horizontal. Go by the pictures.)",
+        "Does the fold follow the step 12 crease (from the slit, about two thirds of the way down the legs, at about 45° to the left edge), so the foot's top edge lies level with the crease's upper end?",
+        "Is the foot a thin triangle whose tip reaches well beyond the body's left edge, about as far left of the centre line as the leg was long below the crease?",
+        "Below the foot, does the folded-down petal from step 10 now show, its left edge continuing the body's left edge to the bottom point, with the right leg still hanging straight down?"
+      ]
+    },
+    {
+      "step": "14",
+      "fold": "Repeat steps 12 and 13 on the right leg, mirrored: crease and unfold, then inside reverse fold.",
+      "result": "Step 15 picture: two thin feet at the same height, one pointing straight left and one straight right. Between them is an inverted V at the centre where the reverse folds meet. Below that, a single point (the step 10 petal's tip) reaches the bottom. The upper body is still the long diamond.",
+      "hard": true,
+      "questions": [
+        "Is the right foot a mirror image of the left: the same height, the same length, pointing horizontally right?",
+        "Is the right foot also an inside reverse fold, spine pushed in, on a crease made first as in step 12?",
+        "After step 14, is the bottom made of the two feet, an inverted V between them at the centre, and one central point below reaching the bottom (the step 15 picture)?",
+        "Do both feet show the coloured side and stay thin, not opened out or flattened into wide triangles?"
+      ]
+    },
+    {
+      "step": "15",
+      "fold": "Valley fold the whole model in half along the vertical centre line, right half onto the left.",
+      "result": "Step 16 picture: a half-width shape. On the right is a straight vertical closed spine from the top point to the bottom point. The open edges are on the left, widest at the chest point. Both feet lie together, pointing left. The visible face is the side the petal was folded down on: a diagonal line runs from the chest point up to the spine, and a horizontal line from the chest point to the spine.",
+      "hard": false,
+      "questions": [
+        "Is the fold along the centre line from right to left, so the closed spine is on the right and both feet point left, lying together?",
+        "Does the visible face show the diagonal line from the chest point up to the spine, meeting it a little above halfway between the chest level and the top?"
+      ]
+    },
+    {
+      "step": "16",
+      "fold": "Crease and unfold (pictures 16 and 16 (2)). Valley fold the top corner (all layers) to the left, then return it upright. The diagram gives no exact reference point.",
+      "result": "The step 16 shape with a crease across the top part. It starts on the open left edge about 40% of the way down from the top point to the chest level, slopes down to the right at about 40 to 45°, and meets the spine about 55% of the way down, just above where the diagonal line meets the spine. While folded, the tip points left and a little down.",
+      "hard": false,
+      "questions": [
+        "Is the head crease a sloping line from the open edge down to the spine, in the top half of the upper point, ending on the spine just above the diagonal line's end?"
+      ]
+    },
+    {
+      "step": "17",
+      "fold": "Inside reverse fold on the step 16 crease: push the closed spine inward at the top, so the tip swings down and to the left between the neck's two halves. This forms the head and beak.",
+      "result": "Finished picture: the head at the top. Its top is a straight edge (the reversed crease) from the highest point, the front of the head, down to the back of the head on the spine. The beak is a thin point aimed left and slightly down, about 15 to 20° below horizontal in the untilted view, with its tip further left than the chest point. The rest is unchanged.",
+      "hard": true,
+      "questions": [
+        "Is the head made by an inside reverse fold (spine pushed in, the tip passing between the neck's two halves), not a valley fold that lays the head on one side, and not an outside reverse that wraps it around the neck?",
+        "Does the reverse fold follow the step 16 crease, so the top of the head is a straight sloping edge from the open side (the highest point) down to the spine?",
+        "After step 17, does the beak point left and somewhat downward, with its tip further left than the chest point?",
+        "Does the head look the same from front and back (the tip sits between the two neck layers), with the spine above the head now pushed in and gone from the outline?",
+        "In the motion, does the tip swing down and to the left inside the neck in one movement, rather than jumping or passing through the neck's outer layers?"
+      ]
+    }
+  ],
+  "finished": {
+    "looks": "A crow seen from the side, facing left and standing upright. It is tall and narrow, about four times as tall as its widest point. The right side is one long straight closed edge (the spine), from the back of the head down to a sharp tail point at the bottom right; that point is the step 10 petal's tip. At the top is a reverse-folded head. Its top edge slopes down from the highest point (front of the head) to the back of the head, and a thin, sharp beak points left and a little down, its tip further left than the chest. The front of the neck runs from under the beak down to the chest point. The chest is the widest point, on the left, about 40% of the height down. From the chest the belly edge slopes straight down and to the right to the tail point. A diagonal edge (the top triangle's edge) runs on the body from the chest point up to the back, ending just below the head. Two thin, roughly horizontal feet stick out to the left from the belly edge in the lower part: about three quarters of the way down in the drawing, nearer seven eighths in the photo. They almost overlap, one from each side. The coloured side shows everywhere, apart from at most a thin sliver of white under the beak, as in the photo. The drawn Finished picture tilts the crow about 20° (tail to the lower right) and the photo shows it nearly upright: the tilt is presentation, not folding. No step asks for a cut.",
+    "questions": [
+      "Is the finished model a left-facing crow in profile, about four times as tall as it is wide, with a straight closed back on the right running from the back of the head down to a sharp tail point at the bottom?",
+      "Is the head a reverse-folded flap at the top, with a straight top edge sloping down from front to back and a thin beak pointing left and slightly down, its tip further left than the chest?",
+      "Is the chest the widest point, on the left about 40% of the way down, with the belly edge running straight from it down to the tail, and a diagonal edge from the chest up to the back just below the head?",
+      "Do two thin, roughly horizontal feet stick out to the left from the belly edge in the lower quarter of the height, close together or overlapping?",
+      "Does only the coloured side show (at most a sliver of white under the beak), with no loose flaps, no gaps through the body, and no cuts?"
+    ]
+  }
+}

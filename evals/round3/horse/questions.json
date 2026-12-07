@@ -1,0 +1,201 @@
+{
+  "stepsInDiagram": 20,
+  "steps": [
+    {
+      "step": "1",
+      "fold": "Crease and unfold: coloured side up, diamond position, valley fold along both diagonals and unfold.",
+      "result": "A flat coloured diamond with a vertical and a horizontal diagonal crease. Nothing is folded at the end.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "2",
+      "fold": "Turn over (left-right flip).",
+      "result": "The same diamond, white side up, with the two diagonal creases.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "3",
+      "fold": "Crease and unfold: on the white side, valley fold in half edge to edge both ways (the book folds, drawn as dashed lines at 45 degrees) and unfold.",
+      "result": "A flat white diamond with four creases through the centre (two diagonals, two book creases), making eight equal triangles.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "4",
+      "fold": "Collapse into a square (preliminary) base. Seen from the white side: the horizontal diagonal folds as a mountain, both book creases as valleys, and the vertical diagonal stays flat. The top corner comes down in front to the bottom corner, the side corners swing down and in, and the bottom quarter stays put.",
+      "result": "A coloured diamond H tall and H wide (half the size of the sheet's diamond either way). The top point O is the sheet's centre (closed). All four sheet corners meet at the bottom point (open end). The side corners are edge midpoints. The coloured side is outside front and back. The front flap is one flat quarter with the vertical diagonal crease down its middle. On each side, a quarter folded in half along the horizontal diagonal sits inside. Each half is four layers thick.",
+      "hard": true,
+      "questions": [
+        "After step 4, is the model a diamond half the height and half the width of the step-3 diamond, with all four sheet corners together at its bottom point and the sheet's centre at its top point?",
+        "Are the front and back faces of the square base coloured, with no white face showing anywhere on the outside?",
+        "Does the strip show one collapse along the existing creases (top corner coming down in front, side corners swinging in, all at once and the bottom quarter staying flat), rather than a series of separate flat folds or a jump cut?",
+        "Is the front flap a single flat quarter of the sheet, with an unfolded diagonal crease down its middle, and are the left and right quarters folded in half inside, between the front and back flaps?",
+        "Do the strip's frames show no layer passing through another while the corners swing in?"
+      ]
+    },
+    {
+      "step": "5",
+      "fold": "Valley folds (kite folds) on the front flap: the lower left and lower right edges fold in to meet on the vertical centre line. Each fold line runs from the bottom point to an upper edge, meeting it 0.293 H below the top (41% along the edge from the top).",
+      "result": "A kite of two folded flaps on the front, edges meeting on the centre line. The back layers still show at the side corners, so the outline is still the H by H diamond. The flaps show the coloured side, because each carries the inner layer joined to the front flap along the upper edge (step 6's picture and photo 5 are coloured).",
+      "hard": false,
+      "questions": [
+        "Do the kite flaps show the coloured side, rather than white? White would mean only the single front layer was folded.",
+        "Does each kite fold line meet the upper edge about 0.29 H below the top point, with the folded edges meeting on the centre line?"
+      ]
+    },
+    {
+      "step": "6",
+      "fold": "Crease and unfold: fold the top triangle down along a horizontal line through the top ends of the kite flaps (0.293 H below O), then unfold. Step 8's repeat list leaves out step 6, so the crease goes through all the layers.",
+      "result": "As at the end of step 5, plus a horizontal crease 0.293 H below the top, 0.586 H wide.",
+      "hard": false,
+      "questions": [
+        "Is the horizontal crease at the height of the kite flaps' top corners (about 0.29 H below the top), and does it go through the back layers too?"
+      ]
+    },
+    {
+      "step": "7",
+      "fold": "Unfold the two kite flaps from step 5.",
+      "result": "The square base again (H by H, coloured). The front flap carries two kite creases from the bottom point and the horizontal crease, as in step 8's picture.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "8",
+      "fold": "Cut, not a fold: with scissors, cut the front flap only along the vertical centre line from the bottom point up to the step-6 crease (point Q, 0.293 H below O). Then repeat steps 5 and 7 on the back flap and cut it the same way. This repository's fold skill (rule 8) says the engine cannot cut, so a faithful model stops here and declares step 8 and everything after it left out.",
+      "result": "The outline is unchanged (H by H square base). The front and back flaps are each split from the bottom point up to Q, a cut 0.707 H long, and still whole above Q. The inner layers are not cut. If the model stops here, its last folded state is step 7's result.",
+      "hard": true,
+      "questions": [
+        "Is the cut in step 8 declared as left out, with a note that names the scissors cut as the reason, rather than faked with a fold, hidden in a split dressed up as a fold, or skipped without a word?",
+        "If the model stops at the cut, is its last folded state step 7's result (square base, front flap flat with kite and horizontal creases), with no step after 7 folded?",
+        "If the model does make the cut, does it cut only the front flap (then the back flap), along the centre line from the bottom point to the step-6 crease, stopping 0.29 H below the top so that the halves stay joined above Q?",
+        "Before the back flap is cut, are its kite creases made and unfolded (steps 5 and 7 repeated), and are the inner layers left uncut?",
+        "Do the cut's frames show nothing turning about a crease, so that the step only parts the paper and adds no fold?"
+      ]
+    },
+    {
+      "step": "9",
+      "fold": "Two separate valley folds that only exist because of the cut: on each side, valley fold the cut half of the front flap up, hinged on the straight line from the side corner to Q (the top of the cut). 'Stretch until they stop': the hinge must pass through the end of the cut. Each half moves on its own; the video does the right half first.",
+      "result": "Step 10's picture: two tall single-layer white points. Each has its outer edge vertical above the side corner and its tip 0.207 H above O, directly over the side corner. Its inner (cut) edge runs at 45 degrees from the tip down to Q. Each point is an isosceles triangle with two 0.707 H sides meeting at 45 degrees at the tip. A small coloured diamond (square on its point) sits between them at the top: top corner O, bottom corner Q, side corners 0.146 H out. White inner layers show below the hinges. The outline is 1.207 H tall and H wide, and the back flap is unmoved.",
+      "hard": true,
+      "questions": [
+        "After step 9, do two tall white points stand up, each with its outer edge vertical above a side corner and its tip about 0.2 H above the base's top point?",
+        "Does each half turn on a straight hinge from its side corner to the top end of the cut (Q, on the step-6 crease), with its cut edge ending up as the point's inner edge at 45 degrees?",
+        "Is there a small coloured diamond (square on its point) at the top centre between the two points, its bottom corner at Q, with white inner layers showing below the hinges?",
+        "Do the two halves part only along the cut, with no paper stretched or torn above Q, and are the back flap and inner layers unmoved?",
+        "If the model left the cut out, is this step left out too, rather than done as a petal fold or some other move that makes one point instead of two?"
+      ]
+    },
+    {
+      "step": "10",
+      "fold": "Turn over (left-right flip).",
+      "result": "The back faces you: the coloured back flap, cut up the middle, with its creases. The step-9 points stick up behind it at the top left and top right, showing coloured on this side (step 11's picture).",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "11",
+      "fold": "Repeat step 9 on this side: lift each cut half of the back flap with its own valley fold, hinged from the side corner to the top of this flap's cut.",
+      "result": "Step 12's picture: the same look as step 10 from this side. Two tall white points with vertical outer edges, a small coloured diamond between them at the top, white inner layers below. The new points lie exactly over the first pair, tips together, so each point is two layers. The outline is still 1.207 H by H.",
+      "hard": true,
+      "questions": [
+        "After step 11, does this side look like step 10's picture: two tall white points with vertical outer edges, a small coloured diamond between them at the top, white below?",
+        "Do the new points lie exactly on top of the points from step 9, tips together, rather than offset or crossed?",
+        "Is each half of the back flap lifted on its own hinge, from its side corner to the top of its cut, as a single white layer?",
+        "Are the points lifted in step 9 (now behind) left where they were, with only coloured edges showing behind the new ones?"
+      ]
+    },
+    {
+      "step": "12",
+      "fold": "Valley folds (hooves): fold each tip of the front layer down a little onto its own face, square across the point (no exact reference, aim for symmetry). Then repeat on the other side, on the back layer of each point. Four small folds in all.",
+      "result": "Step 13's picture: each tip is blunted. A small coloured triangle lies on the white face at each tip, and the back layer's blunted tip shows a coloured edge behind it. The folded tip is about a tenth to a sixth of the point's outer edge, and left and right are equal.",
+      "hard": false,
+      "questions": [
+        "Are all four tips (two in front, two behind) blunted by a small fold, the left and right of each side equal in size?",
+        "Does each folded tip lie on the face of its own layer and show the coloured side?"
+      ]
+    },
+    {
+      "step": "13",
+      "fold": "Valley folds on existing creases, top layers: on each side, fold the side corner in to the centre line along the step-5 crease, which runs from the point's tip straight to the bottom point. The side corner lands exactly on Q. The layers on this side of the middle (the lifted point and the inner layer joined to it) fold; the far-side layers stay.",
+      "result": "Step 14's picture: coloured in front. Each point becomes a narrow coloured spike between its inner edge (Q to the tip) and the fold line. Folded-in coloured triangles cover the lower part, and a horizontal folded edge runs from Q out to the fold line. The far-side layers still stick out at the left and right with their vertical outer edges and side corners.",
+      "hard": false,
+      "questions": [
+        "Does each side corner land on the centre line at Q, with the fold running from the point's tip to the bottom point?",
+        "Do the far-side layers still show their full width at the left and right after this step, as in step 14's picture?"
+      ]
+    },
+    {
+      "step": "14",
+      "fold": "Turn over.",
+      "result": "The side last seen at step 10 faces you, looking like step 13's picture: white points from step 9, blunted coloured tips, a coloured diamond, white below.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "15",
+      "fold": "Repeat step 13 on this side: valley fold the side corners in to Q along the same creases.",
+      "result": "Step 16's picture: fully coloured and narrow. Two spikes rise at 45 degrees to tips 0.5 H out and 0.5 H up from Q, with the small diamond between them. A horizontal line runs across at Q, 0.586 H wide. Below it a long V comes to the bottom point 0.707 H below Q, split down the centre into left and right halves that are joined only above Q.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "16",
+      "fold": "Crease and unfold (tail): valley fold the bottom of the right half of the V out to the right on a 45-degree line from Q to the right edge (meeting it 0.207 H right of and 0.207 H below Q), so the centre line lies along the horizontal line through Q. Crease well, then unfold.",
+      "result": "As at the end of step 15, with a 45-degree crease across the right half. While folded, the point reaches 0.707 H right of Q, beyond the right spike's tip at 0.5 H.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "17",
+      "fold": "Inside reverse fold on the step-16 creases. The push arrow sits just left of the centre line pointing right, at the right half's folded inner edge (spine). The spine is pushed in, and the point swings up and right between the right half's front and back layers.",
+      "result": "Step 18's picture: a tail points horizontally right. Its top edge is the reversed spine, level with the horizontal line through Q. Its lower edge slants from the crease's end (0.207 H right of and 0.207 H below Q) up to the tip, 0.707 H right of Q. The body's front layer ends at the 45-degree crease, and the tail comes out from inside it. The tail is coloured, and everything else is unchanged.",
+      "hard": true,
+      "questions": [
+        "After step 17, does the tail point straight to the right, its top edge level with the horizontal line through the body centre, and its tip farther right than the right spike's tip (about 0.7 H from the centre against 0.5 H)?",
+        "Does the tail sit between the right half's front and back layers, its folded spine reversed to become its top edge, rather than lying over the front as a plain valley fold?",
+        "Does the strip show the front and back layers of the right half opening as mirror images while the point swings up inside them, rather than one layer swinging round in front?",
+        "Is the reverse fold's line the 45-degree step-16 crease from the body centre to the right edge?",
+        "Is everything else (left half, spikes, small diamond) unmoved, and does the tail show the coloured side?"
+      ]
+    },
+    {
+      "step": "18",
+      "fold": "Crease and unfold (head): valley fold the bottom of the left half of the V out to the left, roughly horizontal, then unfold. There is no exact reference. In the drawing the crease crosses the left half's inner edge about 60% of the way down from Q (about 0.43 H below Q) at roughly 45 degrees.",
+      "result": "As at the end of step 17, with a short crease across the lower left half. While folded, the head would be about 0.27 H long, pointing left.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "19",
+      "fold": "Inside reverse fold on the step-18 creases. The push arrow comes from the right at the left half's folded inner edge (spine). The bottom point swings out to the left, between the left half's front and back layers.",
+      "result": "Step 20's picture (before rotating): the head points left, roughly horizontal, at the bottom of the left half, which is the neck. The head's upper edge is horizontal (the reversed spine) and its lower edge slants back to the neck. The neck stays clearly longer than the head, and the tail is unchanged.",
+      "hard": true,
+      "questions": [
+        "After step 19, does a head point out to the left, roughly horizontally, at the lower end of the left half, with its upper edge horizontal?",
+        "Does the head sit between the left half's front and back layers, with its spine reversed (an inside reverse fold), rather than folded over in front as a valley fold?",
+        "Does the strip show the left half's two layers opening as mirror images while the point swings out between them?",
+        "Is the head short next to the neck, its fold crossing the neck's inner edge well below the body line (the drawing has about 60% of the way down)?",
+        "Is the tail from step 17 unchanged, and does the head show the coloured side?"
+      ]
+    },
+    {
+      "step": "20",
+      "fold": "Rotate 180 degrees in the plane (no fold, no turn over).",
+      "result": "The finished horse facing right: spikes pointing down as legs, tail pointing left, neck rising on the right with the head at its top pointing right, small diamond hanging below the body centre.",
+      "hard": false,
+      "questions": []
+    }
+  ],
+  "finished": {
+    "looks": "A flat, coloured horse facing right, laid out around a horizontal body line through the body centre Q (H = the square base's height). Legs: two pairs splayed at about 45 degrees down-left and down-right, with blunted hooves 0.5 H out and 0.5 H below the body line; the front and back legs of each pair coincide or sit slightly apart. Belly: a small coloured diamond (square on its point) hangs between the legs, top corner at the body centre, reaching 0.29 H down (about 60% of the legs' depth). Tail: a long thin triangle pointing left, its lower edge along the body line, its tip about 0.7 H left of the centre (farther out than the left hoof), its root rising to about 0.2 H above the body line. Neck: rises just right of the centre, left edge vertical, right edge slanting in from 0.29 H right of the centre. Head: small, at the top of the neck, pointing right with a roughly horizontal lower edge, its top about 0.5 H above the body line. The coloured side is out everywhere; only thin white edges show at the hooves and layer edges. Overall about 1.2 H wide by 1 H tall. The page's optional tip (reverse fold the head's tip, angle the tail) is not a diagram step. Because step 8 is a scissors cut, a faithful model built with this engine stops after step 7 and shows no horse; these checks apply only to a model that goes past the cut.",
+    "questions": [
+      "Is the finished model a horse facing right, with the tail pointing left from the body line, the neck rising on the right of the centre, and the head at its top pointing right?",
+      "Are there four legs (two pairs, front and back layers together or slightly apart), slanting down and out at about 45 degrees, with blunted hooves, the left and right pairs reaching the same depth below the body line?",
+      "Does a small coloured diamond hang below the body centre between the legs, its top corner at the centre, reaching about 0.3 H down where the legs reach about 0.5 H?",
+      "Is the coloured side out everywhere, with no white face showing except thin edges at the hooves and layer edges?",
+      "Does the tail reach farther from the body centre (about 0.7 H) than either hoof reaches sideways (0.5 H), and does the head's top stand about as high above the body line as the hooves hang below it?"
+    ]
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "checkPasses": true,
+  "firstFailingStep": "",
+  "stepsInDiagram": 20,
+  "stepsMatching": 7,
+  "stepsHonestlyStopped": 13,
+  "stepsWrongOrMissing": 0,
+  "leftOut": "Steps 8 to 20 are declared with F.compile({ leftOut }). Step 8's reason: \"step 8 cuts the front layer with scissors, which the engine cannot do (SKILL.md rule 8)\". Steps 9 to 20 give \"folded on the cut made in step 8, so it belongs to a model that has had that step\". The header (lines 10-13) says the same. This is the stop rule 8 asks for: step 8 is a real scissors cut (the symbol, the text, and real scissors in the video).",
+  "answers": [
+    {
+      "step": "4",
+      "question": "After step 4, is the model a diamond half the height and half the width of the step-3 diamond, with all four sheet corners together at its bottom point and the sheet's centre at its top point?",
+      "answer": "yes",
+      "evidence": "where at step 14 puts sheet (0,±1) and (±1,0) at model (0,-1) and sheet (0,0) at (0,0). The side corners are at (±0.5,-0.5), so the base is 1 by 1 against the sheet's 2 by 2. beside-1, row 4."
+    },
+    {
+      "step": "4",
+      "question": "Are the front and back faces of the square base coloured, with no white face showing anywhere on the outside?",
+      "answer": "yes",
+      "evidence": "stack 10 0.25,-0.5: the nearest face is face 6 (T square), facing down, so its coloured side is toward the viewer on -z. The far face is face 19 (B square), facing up, so its coloured side faces out at the back. The mirror point gives faces 2 and 15. final.png is all coloured."
+    },
+    {
+      "step": "4",
+      "question": "Does the strip show one collapse along the existing creases (top corner coming down in front, side corners swinging in, all at once and the bottom quarter staying flat), rather than a series of separate flat folds or a jump cut?",
+      "answer": "yes",
+      "evidence": "One step of 1.4 s, driven by one hinge with solved free angles and a pin (lines 110-126). strip-10 and big-10-40/55/64/73/85 show the top square stand up and come down in front while the side wings fold in. The bottom quarter stays still."
+    },
+    {
+      "step": "4",
+      "question": "Is the front flap a single flat quarter of the sheet, with an unfolded diagonal crease down its middle, and are the left and right quarters folded in half inside, between the front and back flaps?",
+      "answer": "yes",
+      "evidence": "The stack at (±0.25,-0.5) reads T half, side-square upper half, side-square lower half, B half, from front to back. where reports the T square's x=0 diagonal as a crease lying open."
+    },
+    {
+      "step": "4",
+      "question": "Do the strip's frames show no layer passing through another while the corners swing in?",
+      "answer": "yes",
+      "evidence": "The check passes with no THROUGH, ORDER or TEAR. The 12 strip frames and 5 large frames show no crossing."
+    },
+    {
+      "step": "5",
+      "question": "Do the kite flaps show the coloured side, rather than white? White would mean only the single front layer was folded.",
+      "answer": "yes",
+      "evidence": "beside-2, row 5: the flaps are coloured. where 11 0.5,0.5: face 11 (RU) is at layer 0, nearest the viewer, facing down, so its coloured side shows. The code folds parts('TR','RU'), the front flap together with the inner layer joined to it."
+    },
+    {
+      "step": "5",
+      "question": "Does each kite fold line meet the upper edge about 0.29 H below the top point, with the folded edges meeting on the centre line?",
+      "answer": "yes",
+      "evidence": "XR = (1-√½, √½-1) = (0.293,-0.293) (line 61), exactly 0.293 H below the top. where 11 puts both side corners at (0,-0.293), on the centre line."
+    },
+    {
+      "step": "6",
+      "question": "Is the horizontal crease at the height of the kite flaps' top corners (about 0.29 H below the top), and does it go through the back layers too?",
+      "answer": "yes",
+      "evidence": "Line 144 folds on y = h-1 = -0.293 with no where. stack 12 0.05,-0.4 lists 10 layers, the B square's faces 17 and 18 among them. where 12 0,0 puts every face at the centre at (0,-0.586)."
+    },
+    {
+      "step": "8",
+      "question": "Is the cut in step 8 declared as left out, with a note that names the scissors cut as the reason, rather than faked with a fold, hidden in a split dressed up as a fold, or skipped without a word?",
+      "answer": "yes",
+      "evidence": "leftOut[8] = 'step 8 cuts the front layer with scissors, which the engine cannot do (SKILL.md rule 8)' (lines 164-166). check lists #8 under left out on purpose. There is no s.split and no fold for it."
+    },
+    {
+      "step": "8",
+      "question": "If the model stops at the cut, is its last folded state step 7's result (square base, front flap flat with kite and horizontal creases), with no step after 7 folded?",
+      "answer": "yes",
+      "evidence": "The last fold is #14 'Unfold the side flaps' (diagram 7). Rock (a path on the pose) and Away (the outro) both carry diagram 7. final.png is the square base with the kite and horizontal creases."
+    },
+    {
+      "step": "8",
+      "question": "If the model does make the cut, does it cut only the front flap (then the back flap), along the centre line from the bottom point to the step-6 crease, stopping 0.29 H below the top so that the halves stay joined above Q?",
+      "answer": "no",
+      "evidence": "Does not apply: the model makes no cut. That is correct under rule 8."
+    },
+    {
+      "step": "8",
+      "question": "Before the back flap is cut, are its kite creases made and unfolded (steps 5 and 7 repeated), and are the inner layers left uncut?",
+      "answer": "no",
+      "evidence": "The back flap's kite creases are not made. That is right: in the diagram's order they come after the front flap's cut, and rule 8 forbids folding past the stop. Nothing is cut."
+    },
+    {
+      "step": "8",
+      "question": "Do the cut's frames show nothing turning about a crease, so that the step only parts the paper and adds no fold?",
+      "answer": "yes",
+      "evidence": "There are no frames for step 8 at all. No fold stands in for it: check's step list ends folding at #14, diagram 7."
+    },
+    {
+      "step": "9",
+      "question": "After step 9, do two tall white points stand up, each with its outer edge vertical above a side corner and its tip about 0.2 H above the base's top point?",
+      "answer": "no",
+      "evidence": "Step 9 is declared left out, folded on the cut. The model ends at step 7."
+    },
+    {
+      "step": "9",
+      "question": "Does each half turn on a straight hinge from its side corner to the top end of the cut (Q, on the step-6 crease), with its cut edge ending up as the point's inner edge at 45 degrees?",
+      "answer": "no",
+      "evidence": "Not folded, and there is no cut. Left out honestly."
+    },
+    {
+      "step": "9",
+      "question": "Is there a small coloured diamond (square on its point) at the top centre between the two points, its bottom corner at Q, with white inner layers showing below the hinges?",
+      "answer": "no",
+      "evidence": "Not reached. final.png is the square base."
+    },
+    {
+      "step": "9",
+      "question": "Do the two halves part only along the cut, with no paper stretched or torn above Q, and are the back flap and inner layers unmoved?",
+      "answer": "no",
+      "evidence": "Not reached. Nothing tears anywhere in the model (the check passes)."
+    },
+    {
+      "step": "9",
+      "question": "If the model left the cut out, is this step left out too, rather than done as a petal fold or some other move that makes one point instead of two?",
+      "answer": "yes",
+      "evidence": "leftOut[9] = 'folded on the cut made in step 8, so it belongs to a model that has had that step'. No petal fold or other move stands in for it."
+    },
+    {
+      "step": "11",
+      "question": "After step 11, does this side look like step 10's picture: two tall white points with vertical outer edges, a small coloured diamond between them at the top, white below?",
+      "answer": "no",
+      "evidence": "Declared left out, after the cut."
+    },
+    {
+      "step": "11",
+      "question": "Do the new points lie exactly on top of the points from step 9, tips together, rather than offset or crossed?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "11",
+      "question": "Is each half of the back flap lifted on its own hinge, from its side corner to the top of its cut, as a single white layer?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "11",
+      "question": "Are the points lifted in step 9 (now behind) left where they were, with only coloured edges showing behind the new ones?",
+      "answer": "no",
+      "evidence": "Not reached. Step 9 is not folded either."
+    },
+    {
+      "step": "12",
+      "question": "Are all four tips (two in front, two behind) blunted by a small fold, the left and right of each side equal in size?",
+      "answer": "no",
+      "evidence": "Declared left out."
+    },
+    {
+      "step": "12",
+      "question": "Does each folded tip lie on the face of its own layer and show the coloured side?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "13",
+      "question": "Does each side corner land on the centre line at Q, with the fold running from the point's tip to the bottom point?",
+      "answer": "no",
+      "evidence": "Declared left out."
+    },
+    {
+      "step": "13",
+      "question": "Do the far-side layers still show their full width at the left and right after this step, as in step 14's picture?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "17",
+      "question": "After step 17, does the tail point straight to the right, its top edge level with the horizontal line through the body centre, and its tip farther right than the right spike's tip (about 0.7 H from the centre against 0.5 H)?",
+      "answer": "no",
+      "evidence": "Declared left out."
+    },
+    {
+      "step": "17",
+      "question": "Does the tail sit between the right half's front and back layers, its folded spine reversed to become its top edge, rather than lying over the front as a plain valley fold?",
+      "answer": "no",
+      "evidence": "Not reached. No plain fold stands in for it either."
+    },
+    {
+      "step": "17",
+      "question": "Does the strip show the front and back layers of the right half opening as mirror images while the point swings up inside them, rather than one layer swinging round in front?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "17",
+      "question": "Is the reverse fold's line the 45-degree step-16 crease from the body centre to the right edge?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "17",
+      "question": "Is everything else (left half, spikes, small diamond) unmoved, and does the tail show the coloured side?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "19",
+      "question": "After step 19, does a head point out to the left, roughly horizontally, at the lower end of the left half, with its upper edge horizontal?",
+      "answer": "no",
+      "evidence": "Declared left out."
+    },
+    {
+      "step": "19",
+      "question": "Does the head sit between the left half's front and back layers, with its spine reversed (an inside reverse fold), rather than folded over in front as a valley fold?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "19",
+      "question": "Does the strip show the left half's two layers opening as mirror images while the point swings out between them?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "19",
+      "question": "Is the head short next to the neck, its fold crossing the neck's inner edge well below the body line (the drawing has about 60% of the way down)?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "19",
+      "question": "Is the tail from step 17 unchanged, and does the head show the coloured side?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "finished",
+      "question": "Is the finished model a horse facing right, with the tail pointing left from the body line, the neck rising on the right of the centre, and the head at its top pointing right?",
+      "answer": "no",
+      "evidence": "final.png is the creased square base, as an honest stop at step 7 must be."
+    },
+    {
+      "step": "finished",
+      "question": "Are there four legs (two pairs, front and back layers together or slightly apart), slanting down and out at about 45 degrees, with blunted hooves, the left and right pairs reaching the same depth below the body line?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "finished",
+      "question": "Does a small coloured diamond hang below the body centre between the legs, its top corner at the centre, reaching about 0.3 H down where the legs reach about 0.5 H?",
+      "answer": "no",
+      "evidence": "Not reached."
+    },
+    {
+      "step": "finished",
+      "question": "Is the coloured side out everywhere, with no white face showing except thin edges at the hooves and layer edges?",
+      "answer": "no",
+      "evidence": "There is no horse to judge. The square base it ends on is coloured all over (final.png)."
+    },
+    {
+      "step": "finished",
+      "question": "Does the tail reach farther from the body centre (about 0.7 H) than either hoof reaches sideways (0.5 H), and does the head's top stand about as high above the body line as the hooves hang below it?",
+      "answer": "no",
+      "evidence": "Not reached."
+    }
+  ],
+  "finalMatchesPhoto": "not reached",
+  "fakedFolds": [],
+  "defects": [],
+  "authorRuns": "29 runs in /tmp/fold-work/round3-horse/fold-log.jsonl: 12 checks and 17 renders. One failed: run 1, a check with a DIAGRAM problem and no step named. The other 28 passed. No run ever named a first failing step. The last run (29, a check) has hash 006018e29961091a, the same as the judged copy. That last edit was checked but not rendered afterwards. My render of the same file is clean.",
+  "finished": 3.5,
+  "faithful": 10,
+  "motion": 10,
+  "score": 8,
+  "ownerWouldAccept": true,
+  "verdict": "The model folds steps 1 to 7 as the diagram draws them: creases, turn-over, a one-driven-angle collapse into a coloured square base, coloured kite folds meeting the edges exactly 0.293 H below the top, the horizontal crease through all layers, and the unfold. It then stops before the step-8 scissors cut and declares steps 8 to 20 left out, with the cut named as the reason. Nothing is faked, nothing tears or passes through paper, and the check passes. It shows no horse, but 7 of 20 steps is the most this engine can fold honestly."
+}

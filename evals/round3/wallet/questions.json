@@ -1,0 +1,140 @@
+{
+  "stepsInDiagram": 13,
+  "steps": [
+    {
+      "step": "1",
+      "fold": "Crease and unfold: valley fold in half left to right along the vertical centre x=1/2, then unfold. White side up.",
+      "result": "Flat square, white side up, one vertical centre crease at x=1/2.",
+      "hard": false,
+      "questions": [
+        "Is the sheet white side up at the start, with a single vertical centre crease after step 1?"
+      ]
+    },
+    {
+      "step": "2",
+      "fold": "Valley fold in half along the horizontal centre y=1/2: the bottom edge goes up to the top edge, the bottom half swinging up in front.",
+      "result": "Landscape rectangle 1 x 1/2 (2:1), all coloured (the outside of the folded half). Fold at the bottom, both raw edges at the top.",
+      "hard": false,
+      "questions": [
+        "After step 2, is the model a 2:1 landscape rectangle showing only the coloured side, with the fold at the bottom?"
+      ]
+    },
+    {
+      "step": "3",
+      "fold": "Rotate 180° in the plane (no fold).",
+      "result": "Same 2:1 coloured rectangle, fold now at the top, the two raw edges at the bottom.",
+      "hard": false,
+      "questions": [
+        "After step 3, is the folded edge at the top and are the raw edges at the bottom, with no paper moved in relation to the rest?"
+      ]
+    },
+    {
+      "step": "4",
+      "fold": "Crease and unfold through both layers: valley fold the bottom edges up so the fold line is 1/3 of the rectangle's height above the bottom (the bottom edge reaches the upper third mark), crease, unfold.",
+      "result": "Same 2:1 coloured rectangle with one horizontal crease 1/3 of its height (1/6 of the square) above the bottom raw edges. The crease is in both layers.",
+      "hard": false,
+      "questions": [
+        "Is the step 4 crease 1/3 of the folded rectangle's height above the raw edges (1/6 of the square), not 1/3 of the square?",
+        "Does it go through both layers, so two creases (y=1/6 and y=5/6) appear after step 5, not one?"
+      ]
+    },
+    {
+      "step": "5",
+      "fold": "Unfold completely: the hollow unfold arrow takes the front layer from its bottom raw edge up over the top fold, opening the sheet flat.",
+      "result": "Full square, white side up, with four creases: vertical x=1/2, horizontal y=1/2, horizontal y=1/6 and y=5/6.",
+      "hard": false,
+      "questions": [
+        "After step 5, is the full square flat and white side up, with creases at x=1/2 and at y=1/6, 1/2 and 5/6?"
+      ]
+    },
+    {
+      "step": "6",
+      "fold": "Four 45° valley folds: each corner folds in along a line from (1/6,0) to (0,1/6) (and its mirror images), so the corner point lands on the nearest 1/6 crease at (1/6,1/6) and so on, and the corner's side edge lies along that crease.",
+      "result": "White square with the four corners cut off at 45° (each cut 1/6 x 1/6). Four small coloured right triangles with legs 1/6 lie in front: one leg along the y=1/6 (or 5/6) crease from the side edge, the other vertical at x=1/6 (or 5/6) up to the top (or bottom) edge.",
+      "hard": false,
+      "questions": [
+        "Are all four corner triangles in front, coloured side showing, with legs 1/6 of the side and their right-angle corners on the 1/6 and 5/6 creases?"
+      ]
+    },
+    {
+      "step": "7",
+      "fold": "Two valley folds along the existing creases: the top strip folds down along y=1/6 and the bottom strip up along y=5/6, each carrying its corner triangles.",
+      "result": "Landscape rectangle 1 x 2/3 (3:2), white in the middle. Solid coloured trapezoid bands 1/6 deep lie at the top and bottom: the long side is the outer edge (full width), the short inner side is the original raw edge from x=1/6 to 5/6, and the ends slant at 45° to points at the model's corners. The corner triangles are hidden beneath the bands. The white middle reaches the full height at the left and right edges.",
+      "hard": false,
+      "questions": [
+        "After step 7, are the top and bottom bands solid coloured trapezoids with the long side on the outer edge and the short side (from 1/6 to 5/6) inside, ends slanting at 45° to points at the corners?",
+        "Are the step 6 corner triangles hidden under the bands (no triangle edges or white showing on top of the bands)?",
+        "Is the model a 3:2 landscape rectangle (1 by 2/3), white in the middle?"
+      ]
+    },
+    {
+      "step": "8",
+      "fold": "Turn over.",
+      "result": "Plain coloured 3:2 landscape rectangle with vertical and horizontal centre creases. The bands are behind.",
+      "hard": false,
+      "questions": [
+        "After step 8, is the front entirely coloured with no bands or white showing?"
+      ]
+    },
+    {
+      "step": "9",
+      "fold": "Rotate 90° clockwise in the plane (no fold).",
+      "result": "Plain coloured portrait rectangle 2/3 wide x 1 tall (2:3), centre creases both ways. The bands are behind, along the left and right long edges. The horizontal centre crease is the step 1 crease.",
+      "hard": false,
+      "questions": [
+        "After step 9, is the model portrait (2/3 wide, 1 tall), plain coloured in front?"
+      ]
+    },
+    {
+      "step": "10",
+      "fold": "Valley fold: the bottom edge goes up to slightly past the horizontal centre crease (about 0.04 of the side beyond it). The fold line is about 0.27 above the bottom.",
+      "result": "2/3 wide x about 0.73 tall (ratio about 0.91). A bottom flap about 0.27 tall shows the white side with coloured strips down both sides: 1/6 deep (a quarter of the model's width) near the fold, tapering at 45° to points at the flap's top corners. The white area is a funnel: full width at the flap's raw top edge, narrowing to half the model's width, then straight down to the fold. The flap's top edge lies just past and covers the centre crease. The body above is plain coloured with a vertical crease.",
+      "hard": false,
+      "questions": [
+        "Does the step 10 flap show white with coloured side strips that taper to points at its top corners (the step 11 picture), not plain coloured paper?",
+        "Does the flap's top edge stop a little past the centre crease (a few percent of the side), not exactly on it and not far beyond it?"
+      ]
+    },
+    {
+      "step": "11",
+      "fold": "Rotate 180° in the plane (no fold).",
+      "result": "The flap is now at the top, the top edge being the step 10 fold. Its white funnel is half the width at the top and full width at the flap's bottom raw edge, about 0.27 down, where the coloured strips end in points at the flap's bottom corners. Below, the body is plain coloured with only the vertical crease.",
+      "hard": false,
+      "questions": [
+        "After step 11, is the white and coloured flap at the top, with its strip tips at its bottom corners?"
+      ]
+    },
+    {
+      "step": "12",
+      "fold": "Valley fold plus tuck: fold the lower body up along a line about 0.24 above the bottom edge (a little below halfway down the exposed body). The bottom raw edge goes about 0.03-0.05 of the side past the upper flap's raw edge, and both its top corners tuck under the upper flap's coloured side strips (into the pockets between each strip and the upper flap's white face). The arrows end at the upper strip tips.",
+      "result": "Landscape rectangle 2/3 wide x about 0.49 tall (about 4:3). Both flaps show white with coloured strips down the outer edges, mirror images of each other: the upper strips taper down to points at the outer edges just below mid-height, and the lower strips taper up to points at the lower flap's top corners, which are hidden under the upper tips. The white area is a barrel or hexagon (half width at top and bottom, full width in the middle). The lower flap's top edge shows as a horizontal line across the white, a little above the upper flap's edge (in front of the upper flap's white middle). At the sides, the upper strips' slanted edges run on in front of the lower flap to the outer edges, crossing the lower strips' slants a little in from each edge.",
+      "hard": true,
+      "questions": [
+        "After step 12, does the lower flap's top edge lie a little above the upper flap's bottom edge (an overlap of roughly 0.03-0.05 of the square's side), so the flaps overlap rather than meeting edge to edge or leaving a gap?",
+        "Is the lower flap in front of the upper flap's white middle, its top edge visible as a horizontal line across the white? And at both sides do its corners go behind the upper flap's coloured strips, whose tips stay in front and reach the outer edges?",
+        "Does the folded-up lower flap show white with coloured side strips tapering at 45° toward its top corners, mirroring the upper flap, so the front reads as a white barrel (half width at top and bottom, full width at the middle) between coloured strips down both sides?",
+        "Is the result a landscape rectangle about 2/3 by 0.49 of the square's side (about 4:3), with the step 12 fold about 0.24 above the old bottom edge?",
+        "In the motion or the code, is the tuck made as a layer change, with the lower flap's corners ending beneath the upper strips (between strip and the upper flap's white face)? The wrong versions are the lower flap laid over everything (covering the upper strip tips) and the lower flap slid behind the whole upper flap (hiding its own top edge). Also, does no frame show it passing through the strips?"
+      ]
+    },
+    {
+      "step": "13",
+      "fold": "Valley fold in half along the vertical centre crease, the left half swinging forward over the right half.",
+      "result": "Portrait rectangle 1/3 wide x about 0.49 tall (about 2:3). The spine (fold) is on the left and the open edges are on the right. The front (the back of the body's left half) is white on the left half and coloured on the right half (the 1/6-wide step 7 band, now at the open edge). All the step 12 flaps are inside.",
+      "hard": false,
+      "questions": [
+        "Does the left half fold forward over the right (valley), so the front shows white on the left and coloured on the right, with no flap shapes visible on the outside?"
+      ]
+    }
+  ],
+  "finished": {
+    "looks": "A closed, book-like wallet, portrait, about 2:3 (width about 1/3 of the square's side, height a little under 1/2; finished.png measures about 0.65 width/height, and the photo, in perspective, a little narrower). The front panel shows two equal vertical bands, white (very pale pink in the photo) on the left half and coloured (orange in the photo, pink in the drawing) on the right half, meeting at the panel's vertical midline. The spine (step 13 fold) is the left edge. A back panel of the same size sits behind at the right. The drawing shows it slightly ajar, a coloured sliver above and right of the front's top right corner, and the photo shows its edge down the right side. The photo shows a faint horizontal crease across the front just above mid-height (about 47% from the top, the step 1 crease) and no slanted edges on the front. A tiny coloured point at the right edge near mid-height in the photo, where the inner strip tips meet, is only a detail; the drawing leaves it out.",
+    "questions": [
+      "Is the finished model a portrait rectangle about 2:3 (width about 1/3 of the square's side, height a little under 1/2), with the folded spine on the left and the open edges on the right?",
+      "Does the front panel show exactly two equal vertical bands, white on the left half next to the spine and coloured on the right half, meeting at the panel's midline?",
+      "Are the step 12 flaps (white barrel, slanted coloured strips, tucked edges) all inside the wallet, with none of their slanted edges or white funnels visible on the outside?",
+      "Is there a second, back panel of the same size behind the front, joined at the spine, coloured where its edge shows at the right (or top right)?",
+      "Does a faint horizontal crease cross the front panel just above mid-height (the step 1 crease), as in the photo?"
+    ]
+  }
+}

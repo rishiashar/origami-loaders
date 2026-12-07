@@ -1,0 +1,112 @@
+{
+  "file": "/tmp/fold-work/round3-pajarita/repo/evals/round3/pajarita/pajarita.ts",
+  "commit": "76f9b9258230bb5a2e45e568b76cbfcb2abb2529",
+  "finished": true,
+  "stepsInDiagram": 13,
+  "stepsFolded": 13,
+  "checkPasses": true,
+  "stoppedAt": "",
+  "engineLimits": [
+    "None of the 13 numbered steps needed anything the engine lacks. The finished picture and photo show the bird standing, its body opened into 3D. That shaping is not a numbered step and no step's words ask for it, so the model ends flat as step 13 leaves it, and the header says so. Opening the body partway would also open the head, because the head's corner is the same vertex as the body's diagonal, so the 3D pose was not attempted. No compile({ leftOut }) entry, since the shaping has no diagram number."
+  ],
+  "friction": [
+    {
+      "where": "diagram",
+      "what": "The diagram's last 'result' (finished.png and finished-photo.jpg) is the bird shaped into 3D to stand. The flat state that step 13 leaves is never drawn, and the step-13 video ends half in 3D. I spent a long stretch (before the context compaction) trying to make a flat model match the 3D picture. In the end I worked out the flat state from step 13's lines (valley on the body's diagonal, mountain on the coloured square's diagonal, 'lift the flap').",
+      "cost": "High: most of the analysis time on step 13, before any code was written for it.",
+      "wouldHelp": "A line in diagrams.md: when the last picture is the finished model shaped in 3D, work out the flat end of the last step from that step's lines alone, compare only the parts that stay flat (here the head), and say so in the header. render --beside could also label a 'finished' picture as possibly 3D.",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "bench",
+      "what": "render --beside needs the diagram folder as its value. Running `render model.ts --beside --step 4 --out ...` takes '--step' as the folder and prints 'No steps.json in .../--step. Make it first: node scripts/fold.mjs diagram <url> --out .../--step'. Those four failed runs were not written to FOLD_LOG.",
+      "cost": "Low: 4 wasted renders, and a look back at the log to find the right syntax.",
+      "wouldHelp": "Reject a value that starts with '--', or remember the folder from the last `diagram --out` (or a FOLD_DIAGRAM env var), so `--beside` alone works. Log failed argument parsing too, so the log's counts are true.",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "bench",
+      "what": "`node scripts/fold.mjs log <model>` without FOLD_LOG set looks in /tmp/fold-log/<name>.jsonl and says 'No runs'. FOLD_LOG has to be set on `log` too, not only on check and render.",
+      "cost": "Low: one confusing run.",
+      "wouldHelp": "When FOLD_LOG is unset, have `log` also say which other log files mention this model's path, or note in bench.md that `log` reads FOLD_LOG as well.",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "bench",
+      "what": "`zoom` writes its crops into the diagram folder beside the input picture, with no --out. That clashes with the task rule that renders go to a scratch --out.",
+      "cost": "Low: zoom files mixed into the diagram folder (inside scratch, so harmless here).",
+      "wouldHelp": "Honour --out on zoom, or say in bench.md where it writes.",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "reference",
+      "what": "engine.md, hinge: the text says sidePt is where the paper lies NOW and that the wrong side turns the flap into the paper. Its own unfold example ('same faces, -toward') uses the side the flap came FROM. For a 180° unfold the two forms are the same turn (original side with -toward equals landed side with toward), but read as written the example looks like the mistake the text warns against. I had to reason it out before trusting step 1's unfold and before writing step 6.",
+      "cost": "Medium: a few minutes of reasoning, twice.",
+      "wouldHelp": "One sentence: 'For an unfold, (the side it came from, -toward) and (the side it lies on now, toward) are the same turn; use either.'",
+      "file": "skills/fold/reference/engine.md"
+    },
+    {
+      "where": "reference",
+      "what": "vertex(): creases are given as lines ('any point on its line, on either side of V'). The docs do not say how the engine picks each corner's angle (45° or 135° here) from a folded-flat start. Nor do they say plainly that two of the four creases may start shut at 180° and open during the step. Step 13 is that case: the head square is joined round both edges of the stack, and both joins open as the body closes. So I could not tell in advance whether vertex() would accept it. It did, and the check passed first time.",
+      "cost": "Medium: time spent doubting, then it worked.",
+      "wouldHelp": "In engine.md's vertex section: 'Creases that start folded flat at 180° and open (a pocket, a flap wrapped round an edge) are fine. The corners are measured on the paper, from ...'. Also a worked line for the squash-like case where the body's crease and a flap's crease lie on one line.",
+      "file": "skills/fold/reference/engine.md"
+    },
+    {
+      "where": "skill",
+      "what": "Positive, to keep. snippets/fold-windmill-base.ts carried steps 8, 10 and 11 almost unchanged. Step 8 is its corner with one flap, seen from -z. Step 10 is the same turned a quarter, and step 11 is step 8 mirrored. Each passed the check on its first run and matched the diagram. What did take thought: the snippet's part() assumes both sides are cupboard-folded, so with one flap the end strip T runs across the whole width. And after the turn-over, rise changes sign.",
+      "cost": "None; saved a lot.",
+      "wouldHelp": "A comment in the snippet: with one flap, T is the whole strip beyond the end line; seen from -z, flip rise's sign; to turn the collapse a quarter, swap the roles of x and y in the crease points.",
+      "file": "skills/fold/snippets/fold-windmill-base.ts"
+    },
+    {
+      "where": "diagram",
+      "what": "The drawing for step 7 (and the step-6 result) shows creases on x = 0 and y = 0 and none on the diagonals. The paper has the diagonals from step 1 and is never creased on x = 0 or y = 0. The render shows the true creases, so beside the drawing the two look different.",
+      "cost": "Low: a moment's doubt at step 6/7.",
+      "wouldHelp": "Nothing in the skill; it is a drawing error at origami.me. I noted it in the header."
+    },
+    {
+      "where": "reference",
+      "what": "diagrams.md's description of the fold-and-unfold arrow does not cover the arrow with a solid head at one end and a hollow head at the other (step 1 here). It does not say which end is the corner that moves.",
+      "cost": "Low.",
+      "wouldHelp": "A row in diagrams.md's arrow table: solid head at the far end = where the corner goes; hollow head at the near end = it comes back.",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "bench",
+      "what": "The check prints 'The fold check passes' even when a FRAME note follows. This happened at step 13 before the view was moved. SKILL.md's Phase 5 gate needs no FRAME note, so 'passes' can be misread as done.",
+      "cost": "Low.",
+      "wouldHelp": "Say 'passes, with 1 frame note' when there is one.",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "bench",
+      "what": "The check reports '24 faces in the finished model'. By my count the creases cut the sheet into 32 pieces (diagonals, blintz lines and the 4×4 grid). I could not tell what the number counts.",
+      "cost": "Very low: a moment's doubt that some line had not been cut. The check's lack of TEAR settled it.",
+      "wouldHelp": "Say in bench.md what the face count counts.",
+      "file": "skills/fold/reference/bench.md"
+    },
+    {
+      "where": "other",
+      "what": "My own mistake: early on I ran a command that also listed node_modules under /home/user/origami-loaders, which the task forbids. The permission check denied it. I reran only the allowed part (`which ffmpeg ffprobe`).",
+      "cost": "One denied call.",
+      "wouldHelp": "Nothing in the skill; a slip of mine."
+    },
+    {
+      "where": "other",
+      "what": "In my copy, `git status` shows docs/ and evals/round1 and round2 deleted in the working tree. I ran no rm and no git write command; presumably the clean-clone setup removed them. They are untouched by me, but a later reader of the copy might think the agent deleted them.",
+      "cost": "None to the fold.",
+      "wouldHelp": "Have the setup step say so, or remove them with a commit in the clone so the working tree is clean."
+    },
+    {
+      "where": "skill",
+      "what": "Which reference files I used. Opened and read: SKILL.md, reference/lessons.md, reference/walkthrough.md, reference/diagrams.md, reference/folds.md, reference/engine.md (in parts: hinge, vertex, FaceInfo, compile), reference/view.md (Phase 5: pose, eases, loop, show, durations, frame). Snippets: fold-windmill-base.ts, fold-crease.ts, fold-blintz.ts, fold-turn-over.ts. Never needed: reference/bench.md (the check never reported a fold problem) and examples/*.ts, which I only saw in grep results.",
+      "cost": "None.",
+      "wouldHelp": "None; listed as asked."
+    }
+  ],
+  "report": "PAJARITA: final proof (SKILL.md Phase 6)\n\nDiagram: https://origami.me/pajarita/ (\"Traditional design. Diagrams: Nick Robinson. Tutorial: Origami.me.\"), fetched to /tmp/fold-work/round3-pajarita/scratch/diagram (steps.md, step-01..13.png, finished.png, photos, videos with frame sheets).\n\nModel: /tmp/fold-work/round3-pajarita/repo/evals/round3/pajarita/pajarita.ts, exports buildPajarita(). Copy at commit 76f9b9258230bb5a2e45e568b76cbfcb2abb2529.\n\nSTEP TABLE (diagram step / words / fold / engine call)\n1 | white up, fold and unfold both diagonals | 2 creases | fold y=-x (side (-1,-1), toward 1), unfold with hinge; fold y=x (side (1,-1)), unfold\n2 | bottom-left corner to centre | valley | fold (-1,0)-(0,-1), side (-1,-1), toward 1\n3 | other three corners to centre | 3 valleys | one step, three hands with staggered at\n4 | turn over | view | pose ry 180, arc tz 0.3; from here toward you is toward -1\n5 | fold and unfold each corner to centre | 4 creases through all layers | x=±0.5 as two hands toward -1, unfold; then y=±0.5, unfold\n6 | unfold everything from steps 2-3 (the blintz flaps behind) | 4 hinges | each corner flap: hinge about its own line, opening away behind\n7 | right edge (model x=-1) to centre | valley | fold x=-0.5, side (-1,0), toward -1\n8 | bottom edge up, bottom corner of the flap swivels out right | windmill vertex | vertex((-0.5,-0.5), [(0,0),(0,-1),(-0.5,-1),(-1,-0.5)]).drive(3, +180)\n9 | top-left corner (model (1,1)) behind | mountain | fold (1,0)-(0,1), side (1,1), toward 1\n10 | left edge (model x=1) to centre, corner of the bottom strip swings down | windmill vertex turned a quarter | vertex((0.5,-0.5), [(0,0),(1,0),(1,-0.5),(0.5,-1)]).drive(3, +180); T = sheet x>0.5, |y|<0.5, which includes the part of the step-9 corner behind it\n11 | top down, top corner of the flap pushed in and swivelled right | windmill vertex, step 8 mirrored | vertex((-0.5,0.5), [(0,0),(0,1),(-0.5,1),(-1,0.5)]).drive(3, -180); T = sheet |x|<0.5, y>0.5\n12 | turn over | view | pose ry 360; toward you is toward 1 again\n13 | lift the coloured square, fold the top-left corner to the bottom-right on the diagonal | body valley on y=x, head square mountain on its own diagonal, the head squash-pops out | vertex((0.5,0.5), [(0,0),(0,0.5),(0,0),(0.5,0)]).drive(0, -180). Panels: lower-right half (stays); upper-left half; the head square's upper half (rides on it, via y=0.5); its lower half (hangs on the stay half across x=0.5). Pose rz 45, s 1.5.\nShow: Bob (path, 1.6 s), Nod the head (hinge about x=0.5, 25°, breathe, 1.0 s). Outro.\n\nLAST CHECK OUTPUT (run 41 in the log)\n23 steps, 24 faces in the finished model, 20.4 s a loop, built in 34 ms, coloured side down\n[steps 0-22 listed: intro, 4 for diagram 1, 2, 3, turn over, 4 for diagram 5, 6, 7, 8, 9, 10, 11, turn over, 13, Bob, Nod the head, Away]\nThe fold check passes. At 40 moments in every step, no crease comes apart, no flap goes through the paper it lies on, and, where no other paper covers them, no layer is drawn over one nearer the eye for a frame or longer. No fold undoes itself. ...\nSIZE  finished, the model is 1.15 wide and 2.00 tall on screen, centred at (-0.00, 0.00), in a frame 3.2 across.\nNo FRAME note, no LOOP note.\n\nEACH STEP COMPARED (render --beside --step N against the diagram's next picture)\n1: the square with both diagonals creased, matches. 2: one corner at the centre, matches. 3: the blintzed square as a diamond, coloured, matches step 4's picture. 4: turned over: coloured back with no seams, matches step 5's picture. 5: the four end states (side corners in, opened, top and bottom in, opened) each look right; the diamond with the square of creases matches step 6's picture. 6: the full square, coloured side up, with the grid, blintz and diagonal creases, matches step 7's picture except where that drawing is wrong (it shows x=0 and y=0 instead of the diagonals). 7: a 1.5 by 2 rectangle, coloured on the left and the white flap on the right with its creases, matches step 8's picture. 8: coloured square top-left, white flap above-right, white strip folded up along the bottom, the point sticking out right, matches step 9's picture. 9: the top-left corner gone behind, coloured triangle left, matches step 10's picture. 10: coloured triangle and square on the left (the step-9 corner brought to the front), point down, two points right, matches step 11's picture, including the coloured sliver by the down point. 11: coloured square top-left with its diagonal, three white squares, two points right meeting at a tip, one point down, matches step 12's picture. 12: turned over, the coloured square at top-right, matches step 13's picture. 13: the body folded in half and a coloured head of two layers, coloured on both faces. The head's shape and angle, with the view turned 45°, match the finished drawing: right angle top-left, beak up to the right, neck below. The body is flat, a square under the head with the three points folded inside. The finished drawing's body is opened into 3D, so the body cannot match. That is a departure, stated in the header.\n\nEACH STRIP LOOKED AT\nStep 3 \"Fold the other corners in\" (final/strip-6.png): three corners land one after another, none crosses another. Step 5 \"Crease the side corners\" (final/strip-8.png) and \"Crease the top and bottom\" (final/strip-10.png): two hands each, clean. Step 6 \"Unfold the corners behind\" (final/strip-12.png): the four flaps open away from the viewer, staggered, into the full square. Step 8 (out/strip-14.png): the strip rises toward the viewer and the flap's corner swings out right, nothing through anything. Step 10 (out/strip-16.png): the left edge comes in and the strip's corner swings down. Step 11 (out/strip-17.png): the top comes down, bringing the coloured corner to the front, and the flap's corner swivels right. Step 13 (out/strip-19.png, 10 frames): the upper-left half lifts toward the viewer while the coloured square closes edge-on, then opens out past x=0.5 as the head as the half lands. Bob (final/strip-20.png) and Nod the head (final/strip-21.png): stay in the frame, and the head tilts and returns.\n\nSTEPS THE ENGINE COULD NOT DO\nNone of the 13. The 3D standing shape of the finished picture is left out, since it is not a numbered step. The model ends flat after step 13 and the header says so.\n\nPICTURES\nFull sheet beside the diagram: /tmp/fold-work/round3-pajarita/scratch/final/beside-1.png (diagram 1-4), beside-2.png (5-8), beside-3.png (9-12), beside-4.png (13); /tmp/fold-work/round3-pajarita/scratch/final/sheet.png; finished model /tmp/fold-work/round3-pajarita/scratch/final/final.png. Per-step beside renders: /tmp/fold-work/round3-pajarita/scratch/out/beside-step-01.png ... beside-step-13.png. Strips: /tmp/fold-work/round3-pajarita/scratch/final/strip-6.png, strip-8.png, strip-10.png, strip-12.png, strip-20.png, strip-21.png; /tmp/fold-work/round3-pajarita/scratch/out/strip-14.png, strip-16.png, strip-17.png, strip-19.png.\n\nHeader comment covers: what the model is, traditional, URL and credit, what it does finished (bobs, nods), sheet coordinates and which corner becomes what (corner square [0.5,1]² is the head; the triangles by (-1,-1), (-1,1), (1,-1) are the three swung points that end inside the body at the tail), how steps 8/10/11/13 are built, and the departures (3D shaping left out, the rz 45 view turn, step 5 as two pairs of hands, the step-7 drawing's wrong creases).\n\nRuns: 16 check runs (2 failed, both DIAGRAM before the diagram existed) and 26 logged render runs (1 failed, DIAGRAM, same cause), plus 4 render runs with wrong arguments that the log did not record.",
+  "summary": "The pajarita is folded through all 13 diagram steps, and the last check passes with no FRAME or LOOP note. The finished model is 1.15 wide by 2.00 tall, centred, and loops in 20.4 s: intro, every step, a bob and a head nod, outro. Each step was rendered beside the diagram's next picture and matches it. The one place it can't match is the end: the diagram's last picture is the bird opened into 3D to stand. That shaping isn't a numbered step, so the model ends flat, with the head (orange on both faces) matching the drawing's head, and the header says so. Steps 8, 10 and 11 came almost unchanged from the windmill-base snippet. Step 13 is one vertex() call (two of its four creases on one line, two others opening out from 180°). Each of these passed the check on its first run. Every step that moves more than one part was stripped and looked at; nothing goes through anything. Runs: 16 checks (2 failed before the diagram was fetched) and 26 logged renders (1 failed the same way), plus 4 renders with a wrong --beside argument that the log did not record. checkRuns and renderRuns are the logged counts. The main friction: (1) the 3D finished picture misled the step-13 analysis for a long time; (2) render --beside wants the folder as its value and quietly takes the next flag instead; (3) engine.md's hinge side-point text and its unfold example seem to contradict each other; (4) engine.md doesn't say how vertex() works out a vertex whose creases start shut at 180° and open. The model file is the only file written in the repository copy. I ran no git write command. git status in the copy also shows docs/ and evals/round1-2 deleted, which I didn't do.",
+  "checkRuns": 16,
+  "renderRuns": 26
+}

@@ -1,0 +1,234 @@
+{
+  "checkPasses": true,
+  "firstFailingStep": "",
+  "stepsInDiagram": 10,
+  "stepsMatching": 8,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 2,
+  "leftOut": "Declared left out: step 2, the centre pinch, because it only marks the reference line (step 5 uses the exact centre, y = 0). Step 7, the squash, is folded in the same motion as step 6 because rigid paper cannot bunch the corner first; step 8 repeats that merged motion mirrored. The header also declares that step 10 is changed: the tip turns up and is tucked under its own top flap instead of the diagram's mountain fold under the second flap. It also declares an addition: in step 8 the left squash's tip is carried over with the right side.",
+  "answers": [
+    {
+      "step": "5",
+      "question": "After step 5, does a triangular point stick up above the new straight top edge, its tip about as far above that edge as the outer side corners are below it?",
+      "answer": "yes",
+      "evidence": "The tip is at y = 1 - 2*BROW = 0.414, the outer corners at -0.414, the edge at 0. In beside-step-05 (model 7) that is 62 px above and 66 px below."
+    },
+    {
+      "step": "5",
+      "question": "Is the step-5 fold line at the height of the step-2 pinch (the centre of the square), not at the step-4 crease or at the outer corners?",
+      "answer": "yes",
+      "evidence": "The code hinges on [-1,0]-[1,0], y = 0, the centre of the sheet."
+    },
+    {
+      "step": "5",
+      "question": "In the motion strip, does the step-4 triangle swing up from behind, moving with the strip as it folds down, rather than being creased along the fold line, staying hidden, or appearing in place?",
+      "answer": "yes",
+      "evidence": "In strip-7 the band is edge-on in frame 4 and the triangle rises pointing up in frame 5. The band and the triangle (part !== 'body') are attached to one hinge."
+    },
+    {
+      "step": "5",
+      "question": "Seen from the side being folded, does the up-triangle lie in front of the folded strip, its base corners on the strip's lower corners, with the strip showing only as two small wedges beside it?",
+      "answer": "yes",
+      "evidence": "In beside-step-05, model 7, the triangle's base runs (655,958) to (752,958), along the strip's lower edge, with a wedge on each side. Both half-widths are BROW."
+    },
+    {
+      "step": "5",
+      "question": "In the code, is the step-4 triangle left out of the y=0.707 crease, moving with the strip instead of being cut by the line?",
+      "answer": "yes",
+      "evidence": "s.split(s.select((f) => f.flat && part(f.sheet) !== 'tri'), [-1,0], [1,0]); the triangle is then attached to the same hinge."
+    },
+    {
+      "step": "6",
+      "question": "After step 6, has the left side folded over to the right, toward the viewer, with the folded part showing the coloured side?",
+      "answer": "yes",
+      "evidence": "tile9 frames 0.25 to 0.4 show the side rising toward the viewer. In big-9 the folded flap is coloured. This is folded in the same motion as step 7."
+    },
+    {
+      "step": "6",
+      "question": "Does the step-6 fold line end at the midpoint of the white lower-left edge, halfway between the kite's left corner and the bottom point, rather than at a corner?",
+      "answer": "yes",
+      "evidence": "B = (-0.289,-0.711). The exact midpoint of P_L (-0.586,-0.414) and the bottom (0,-1) is (-0.293,-0.707)."
+    },
+    {
+      "step": "6",
+      "question": "Does the band's top-left corner land on or very near the vertical through the up-triangle's right base corner, a little below the band's top edge?",
+      "answer": "yes",
+      "evidence": "C_LANDS = (XT, -0.155), with XT = 0.172 where the triangle's right edge meets the band's top (q-frame y = 0.82). In big-9, Q' at (417,315) is under (415,268)."
+    },
+    {
+      "step": "6",
+      "question": "Does the fold line start on the band's top edge between the centre line and the up-triangle's left base corner, leaving the up-triangle's apex and right edge unfolded?",
+      "answer": "yes",
+      "evidence": "A = (-0.101, 0), between 0 and the left base at -0.172. The apex and the right edge do not move in big-9."
+    },
+    {
+      "step": "6",
+      "question": "Does the up-triangle's left edge show a kink just above the band, where its hidden corner folded along its own short near-vertical crease, rather than the main fold line cutting across the triangle?",
+      "answer": "no",
+      "evidence": "Steps 6 and 7 are one motion. The triangle's corner only turns about H->L, the step-7 mountain line, so the step-6 kink never appears. Declared in leftOut[7]."
+    },
+    {
+      "step": "7",
+      "question": "After step 7, is the up-triangle's left edge one straight line from the apex down to the new left shoulder point, with the step-6 kink gone?",
+      "answer": "yes",
+      "evidence": "In big-9 the edge runs straight from the apex (360,150) to T' (276,326). T' = L lies on the original edge."
+    },
+    {
+      "step": "7",
+      "question": "Is there a flat left-pointing triangle whose long edge runs from Q' (the flap's top-right corner) down-left to V on the step-6 fold edge, and whose upper edge runs nearly level from its tip to Q'?",
+      "answer": "yes",
+      "evidence": "L, Q' and V form one flat triangle; the upper edge slopes 5° and the folded corner X' lies on it. In big-9: (276,326), (417,315), (300,357)."
+    },
+    {
+      "step": "7",
+      "question": "Does the left outline step in from the shoulder to V, then out again along the straight step-6 fold edge to F, so the outline has a waist, rather than one straight edge?",
+      "answer": "yes",
+      "evidence": "In big-9 the outline runs T' (276,326), V (300,357), F (258,497). T' is 1.41 times as far out as V; the diagram has 1.49."
+    },
+    {
+      "step": "7",
+      "question": "Is it done as a squash, with a mountain and a valley crease from V moving together while a layer opens and flattens, not as a single valley fold, a jump, or a flap passing through another?",
+      "answer": "yes",
+      "evidence": "rot(H,A,ρ), rot(H,L,cornerTurn(ρ)) and rot(H,X,-ρ) come from one driven angle, and the band corner opens and flattens (tile9, 0.5 to 0.85). The check passes. It is merged with step 6."
+    },
+    {
+      "step": "7",
+      "question": "Do the part of the flap below V, the band's right half, and the white region stay where step 6 left them?",
+      "answer": "yes",
+      "evidence": "Only the pieces 'left', 'corner' and 'bandCorner' are attached to joints; every other face is 'still'."
+    },
+    {
+      "step": "8",
+      "question": "After step 8, is the outline roughly mirror-symmetric about the centre line, with shoulders, waists and the blade's widest points at matching heights on both sides?",
+      "answer": "yes",
+      "evidence": "In big-10: shoulders (276,326) and (444,325), waists (300,357) and (421,357), F points (258,497) and (462,495)."
+    },
+    {
+      "step": "8",
+      "question": "Where the two folded flaps cross in the middle, does the right one (folded second) lie on top of the left one?",
+      "answer": "yes",
+      "evidence": "In big-10 the right flap's edge (303,313)-(320,457) is drawn over the left flap. stack at (0.064,-0.154) puts the right side's layers (18 to 21) over the left side's (6 to 9)."
+    },
+    {
+      "step": "8",
+      "question": "Is the right side's squash a true mirror of step 7, a right-pointing triangle whose long edge runs from the landed corner down-right to the right waist point, not an unmirrored copy?",
+      "answer": "yes",
+      "evidence": "The lines go through mirror() and the turns are reversed. In big-10 the tip is at (444,325) and the long edge runs (303,313) to (421,357)."
+    },
+    {
+      "step": "8",
+      "question": "Is the white region at the bottom now a small diamond between the two flaps' bottom edges and the bottom point, neither gone nor still the full lower half?",
+      "answer": "yes",
+      "evidence": "In big-10: (258,497), (360,469), (462,495), (360,600)."
+    },
+    {
+      "step": "8",
+      "question": "Does the point on top stay whole, its tip on the centre line and its edges running straight down to both shoulders?",
+      "answer": "yes",
+      "evidence": "In big-10 the edges run straight from (360,150) to (276,326) and to (444,325)."
+    },
+    {
+      "step": "10",
+      "question": "After step 10, is the down-triangle's tip hidden, with its visible part ending at the slanted lower edge of the right knot flap and nothing hanging below the knot?",
+      "answer": "yes",
+      "evidence": "In big-12 the top flap ends on the right flap's lower edge, (326,205)-(383,226)."
+    },
+    {
+      "step": "10",
+      "question": "Is the fold line slanted along the right knot flap's lower edge, higher on the left and lower on the right, rather than horizontal?",
+      "answer": "yes",
+      "evidence": "TUCK runs from (-0.172,-0.155) to H_R (0.178,-0.293), the right squash flap's lower edge."
+    },
+    {
+      "step": "10",
+      "question": "Does the tip go under the right knot flap, into the pocket between layers, rather than folding behind onto the outside of the back where the finished view would show it?",
+      "answer": "no",
+      "evidence": "It is not on the outside, but stack at (0.064,-0.154) at the end shows the top flap (faces 34 and 31, layers 27 and 26), then the tip (22 and 1, layers 25 and 24), then the right side's flap (27 and 38, layers 21 and 20). The tip is under the top flap and on top of the second flap."
+    },
+    {
+      "step": "10",
+      "question": "In the motion strip, does the tip swing behind and up under the flap without passing through the knot flap or the blade?",
+      "answer": "no",
+      "evidence": "It swings toward the viewer (toward: 1). where for sheet (0,0.95) gives z = 0.120 at 50% and 0.055 at 70%, over the top flap and in front of it (z about 0.040). At the end z = 0.036, behind it, so it passes through its own flap. It is hidden by tuck painting, and strip-12 shows it just vanish."
+    },
+    {
+      "step": "10",
+      "question": "In the code, is the step written as a tuck into a pocket, not as a plain mountain fold that leaves the tip outside all layers?",
+      "answer": "yes",
+      "evidence": "It is s.tuck and the tip ends between layers. But under: isTopFlap names the tip's own flap as the pocket's front, the misuse engine.md documents ('the flap is then hidden under paper it lies in front of')."
+    },
+    {
+      "step": "Finished",
+      "question": "Does the finished model show the side away from the kite flaps (turned over), with no white region anywhere except, at most, thin edges?",
+      "answer": "yes",
+      "evidence": "final.png is all coloured, after the turn-over at ry 540."
+    },
+    {
+      "step": "Finished",
+      "question": "Is the outline a tie: a hexagonal knot on top (flat top edge, outward shoulders, flat bottom edge) over a blade that widens to its widest a little past halfway down and ends in a right-angled point?",
+      "answer": "yes",
+      "evidence": "In final.png: top edge y=125, shoulders y=213, bottom edge y=255. The blade is widest at y=445 (57% down it) and the point at (360,590) has 45° edges."
+    },
+    {
+      "step": "Finished",
+      "question": "Is the knot about 30% of the total height (clearly less than half), with its shoulders narrower than the blade's widest point?",
+      "answer": "yes",
+      "evidence": "The knot is 130 of 465 px (28%); shoulders 232 px against a blade of 287 px."
+    },
+    {
+      "step": "Finished",
+      "question": "Is the model about 1.6 to 1.8 times as tall as wide, and roughly mirror-symmetric about a vertical centre line?",
+      "answer": "yes",
+      "evidence": "465 by 287 px is 1.62 (check: 1.28 by 2.06); about 1.72 without the tilt. It is symmetric."
+    },
+    {
+      "step": "Finished",
+      "question": "Is the knot's bottom edge a straight, nearly horizontal line lying over the top of the blade, with the blade narrower there than the knot's shoulders, and no flap tip or point loose anywhere (top, knot, or below the knot)?",
+      "answer": "yes",
+      "evidence": "Straight edge at y=255, 168 px against shoulders of 232 px. No loose tip in final.png."
+    }
+  ],
+  "finalMatchesPhoto": "yes",
+  "fakedFolds": [
+    "Step 10 (model step 12 'Tuck the tip under'): the tip is valley-folded toward the viewer (toward: 1) with under: isTopFlap, its own flap. It lands in front of that flap and ends behind it, passing through it (z 0.055 at 70% in front of the flap's 0.040, then 0.036 behind). The tuck's painting hides this, and the check exempts it."
+  ],
+  "defects": [
+    {
+      "step": "10",
+      "what": "The tuck is faked. The tip is folded up toward the viewer, where the diagram draws a mountain fold. under names the tip's own top flap, so the tip passes through that flap and is painted beneath it.",
+      "cause": "author",
+      "why": "engine.md names this exact misuse of under. The author used it to avoid a mountain fold through the knot layers and called it a 'change' instead of folding a real tuck or stopping at step 9."
+    },
+    {
+      "step": "10",
+      "what": "The tip ends between the top flap and the right knot flap, not under the second flap as the words and the dotted arrow show.",
+      "cause": "author",
+      "why": "under was given the top flap rather than the second flap; the header claims it ends in the same place."
+    },
+    {
+      "step": "6-8",
+      "what": "Steps 6 and 7 (and the mirrored step 8) are folded as one motion. The step-6 state (side over, triangle corner kinked on its own crease) is never shown.",
+      "cause": "engine",
+      "why": "The step-6 state bunches the paper, which rigid paper cannot hold; with the squash as its own step the author got ORDER four times. It is declared, and the merged motion is a real one-degree-of-freedom squash with the diagram's creases and result."
+    },
+    {
+      "step": "2",
+      "what": "The centre pinch is left out.",
+      "cause": "author",
+      "why": "Declared as a reference mark only. Step 5 uses the exact centre, so nothing later changes."
+    },
+    {
+      "step": "10",
+      "what": "At exactly u=0 of the tuck, the top flap is painted white (its under layer drawn over), gone by u=0.01 (10 ms).",
+      "cause": "engine",
+      "why": "A paint-order instant at the tuck's start, under one frame. The strip's first frame shows it."
+    }
+  ],
+  "authorRuns": "37 runs (17 check, 20 render), 14:54 to 15:22 UTC. 9 failed (4 check, 5 render), at these first failing steps: one check with a DIAGRAM problem (no step); step 3 'Unfold' (diagram 1), THROUGH, x2; step 7 'Fold the band down, the back flap swings up' (diagram 5), TEAR, x2; step 10 'Squash the corner flat' (diagram 7), ORDER, x4. All 15 runs from 15:09 on pass. The last run (hash 04dc730c) is the judged file.",
+  "finished": 9,
+  "faithful": 7,
+  "motion": 6,
+  "score": 6,
+  "ownerWouldAccept": false,
+  "verdict": "Steps 1 to 9 are careful and close to exact: the band swings the hidden triangle up, the side folds and squash are a solved one-degree-of-freedom motion with the diagram's lines and landing point, and the finished tie matches the photo. But step 10 is faked: the tip folds up in front of its own flap and is drawn behind it (paper through paper, which the check cannot see), and it ends in the wrong pocket. Steps 6 and 7 are also merged (declared). The owner would ask for a real mountain tuck under the second flap or an honest stop after step 9."
+}

@@ -42,6 +42,15 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   butterfly: the skill now teaches its steps.
 - [ ] 13. Sceptic's passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, and the minor faults the
   verification pass left (listed in `evals/REPORT.md`).
+- [ ] 16. Build what round 3 asked for, with step 13 inside it (after round 3's last agents finish; src/,
+  scripts/ and skills/ stay frozen until then). One run, `fold-round3-fixes.js`, one agent after another: the
+  check catches the necktie's faked tuck (a tip painted behind its own flap) and the paint at 0% of a tuck; a
+  later step's cut no longer silently changes an earlier step; insideReverse for a point with paper against
+  one half (the crow's feet, the frog's legs); vertex() from a crease that starts folded (the necktie's squash);
+  one motion split over two steps stacking inside out; a merged-step declaration; crease lines drawn only once
+  their paper moves; the cut (roadmap item 6, so the horse can go past step 8); the bench faults the authors hit;
+  the crane's repeat and collapse fixed and five new recipes as snippets; the skill text from every friction
+  item; step 13's two sceptics; then a pass that tries to break it all.
 
 ## Log
 

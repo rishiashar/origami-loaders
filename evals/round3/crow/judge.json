@@ -1,0 +1,316 @@
+{
+  "checkPasses": true,
+  "firstFailingStep": "",
+  "stepsInDiagram": 17,
+  "stepsMatching": 17,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 0,
+  "leftOut": "None. The header says \"The engine could do every step; no step is left out\", there is no F.compile leftOut, and check lists diagram steps 1 to 17 as present.",
+  "answers": [
+    {
+      "step": "1",
+      "question": "Is the coloured side up, with both diagonals creased?",
+      "answer": "yes",
+      "evidence": "Colour toward +z; precreases on both diagonals (code lines 137-138); sheet.png frame 4 is coloured with both creases."
+    },
+    {
+      "step": "2",
+      "question": "Does the white side show after step 2?",
+      "answer": "yes",
+      "evidence": "sheet.png frame 5: a white diamond after ry 180."
+    },
+    {
+      "step": "3",
+      "question": "Are the new creases parallel to the sheet's edges, not more diagonals?",
+      "answer": "yes",
+      "evidence": "Folds on sheet y=0 and x=0 (lines 144-145); frame 9 shows them at 45 degrees in the diamond view."
+    },
+    {
+      "step": "4",
+      "question": "After step 4, is the model a diamond with half the sheet's side, corners at the bottom, centre at the top?",
+      "answer": "yes",
+      "evidence": "c=(0,0.707) and B0=(0,-0.707); `where` puts the sheet's corners at the open point; the last frame of strip-10."
+    },
+    {
+      "step": "4",
+      "question": "Is the coloured side showing on both front and back, white inside?",
+      "answer": "yes",
+      "evidence": "Frame 10 (front) and frame 16 after the turn (back) are both coloured."
+    },
+    {
+      "step": "4",
+      "question": "Are the left and right quarters folded in half between the faces, two flaps each side, not a waterbomb base?",
+      "answer": "yes",
+      "evidence": "TL and BR are on free joints about their diagonals, pinned at (1,0) (lines 153-168); the stacks at step 26 show TL's halves on either side of the centre line."
+    },
+    {
+      "step": "4",
+      "question": "In the motion, do the sides fold in while the top corner comes down in front, in one collapse?",
+      "answer": "yes",
+      "evidence": "strip-10 (12 frames) is one driven collapse. Two departures: the whole sheet spins 135 degrees in its plane during it, and the corner that comes over is the opposite one (crane.ts's collapse)."
+    },
+    {
+      "step": "5",
+      "question": "Do the kite creases meet the upper edges about 70% of the way up, with only the front layer folded?",
+      "answer": "yes",
+      "evidence": "The B0 to XR crease meets the upper edge at exactly 70.7%; where: flapR/flapL takes the front flap only; frame 11's outline is still a diamond."
+    },
+    {
+      "step": "6",
+      "question": "Is the step 6 fold line horizontal and exactly through the top ends of the kite flaps?",
+      "answer": "yes",
+      "evidence": "s.fold(XL, XR); XR is the kite crease's upper end, at y = 1-sqrt2/2."
+    },
+    {
+      "step": "7",
+      "question": "After step 7, are the kite flaps open while the step 6 triangle is still folded down?",
+      "answer": "yes",
+      "evidence": "Model frame 14 and beside-2, row 7: the gem outline with the V, matching the step 8 picture."
+    },
+    {
+      "step": "8",
+      "question": "Does the petal fold lift only the front layer's bottom corner, hinged on the step 6 crease, ending straight up?",
+      "answer": "yes",
+      "evidence": "C = outer(σ) faces on hinge XL-XR; frame 15: the tip is at y=1.293, straight above."
+    },
+    {
+      "step": "8",
+      "question": "Do the sides fold inward along the kite creases at the same time, edges meeting on the centre line?",
+      "answer": "yes",
+      "evidence": "SR and SL are on free rot about the kite lines, pinned to IR and IL; strip-15 at 57% and 71%."
+    },
+    {
+      "step": "8",
+      "question": "After step 8, is the petal tip about as far above the crease as the bottom point is below, widest on the crease?",
+      "answer": "yes",
+      "evidence": "The tip is 1.0 above the waist and the bottom 1.0 below; frame 15."
+    },
+    {
+      "step": "8",
+      "question": "After step 8, do the back layer's corners still stick out, with nothing folded across the top?",
+      "answer": "yes",
+      "evidence": "Frame 15 and beside-2, row 8: a spike over a wide diamond; the top reopened during the step."
+    },
+    {
+      "step": "8",
+      "question": "Does the finished petal show the coloured side, with a seam down its centre?",
+      "answer": "yes",
+      "evidence": "Frame 15: a coloured petal with a centre line."
+    },
+    {
+      "step": "9",
+      "question": "Is step 9 done on the back layer, not as a second petal fold on the front?",
+      "answer": "yes",
+      "evidence": "Turn over (ry 360), then petalSide(1, true) on the +z side."
+    },
+    {
+      "step": "9",
+      "question": "After step 9, is the outline a symmetric long diamond, widest at half height, about 0.4 as wide as tall?",
+      "answer": "yes",
+      "evidence": "0.83 wide by 2.0 tall (0.41), widest at the waist; frame 21."
+    },
+    {
+      "step": "9",
+      "question": "Are there two petals with tips coinciding and two narrow legs with a slit between them?",
+      "answer": "yes",
+      "evidence": "Both petal tips are at (0,1.293); the TL and BR legs meet on the centre line; frame 21."
+    },
+    {
+      "step": "9",
+      "question": "Does the back petal mirror the front exactly, with no old diamond corners left?",
+      "answer": "yes",
+      "evidence": "The same petalSide code, mirrored; frame 21 is a clean diamond."
+    },
+    {
+      "step": "10",
+      "question": "Does the folded-down petal's tip land exactly on the bottom point, with the inverted V visible above the crease?",
+      "answer": "yes",
+      "evidence": "The tip at yw+1 folds to yw-1 = B0; frame 22 shows the V at 41% (the drawing has 37%)."
+    },
+    {
+      "step": "11",
+      "question": "After the turn, is the standing petal in front, with the folded petal hidden behind?",
+      "answer": "yes",
+      "evidence": "Frame 23 and beside-3, row 11."
+    },
+    {
+      "step": "12",
+      "question": "Does the crease run at about 45 degrees from the slit, about two thirds down the legs, with the leg flat again afterwards?",
+      "answer": "yes",
+      "evidence": "FOOT_AT 0.37 from the tip (0.63 down), FOOT_LEAN 45; frame 25 is flat."
+    },
+    {
+      "step": "13",
+      "question": "Is the foot made by an inside reverse fold, not a valley fold laid on top?",
+      "answer": "yes",
+      "evidence": "stack 26 at 0.1,-0.36, viewer side first: near main 21,18; near point 19,20; far point 1,2; far main 3,0; petal 7,6."
+    },
+    {
+      "step": "13",
+      "question": "After step 13, does the foot point horizontally left with a level, straight top edge?",
+      "answer": "yes",
+      "evidence": "The 45 degree crease reflects the spine to horizontal; big-26.png."
+    },
+    {
+      "step": "13",
+      "question": "Does the fold follow the step 12 crease, the foot's top edge level with its upper end?",
+      "answer": "yes",
+      "evidence": "The same footCrease(1); sheet corner (-1,1) lands at y=-0.337, V's height."
+    },
+    {
+      "step": "13",
+      "question": "Is the foot a thin triangle reaching about the leg's length left of the centre line?",
+      "answer": "yes",
+      "evidence": "The tip is at x=0.370; the body edge there is at 0.15; the leg below the crease is 0.37."
+    },
+    {
+      "step": "13",
+      "question": "Below the foot, does the step 10 petal show, with the right leg still hanging?",
+      "answer": "yes",
+      "evidence": "big-26.png."
+    },
+    {
+      "step": "14",
+      "question": "Is the right foot a mirror image of the left?",
+      "answer": "yes",
+      "evidence": "reverseFoot(-1); big-29.png: the same height and length."
+    },
+    {
+      "step": "14",
+      "question": "Is the right foot also an inside reverse fold, on a crease made first?",
+      "answer": "yes",
+      "evidence": "Steps 27 and 28 crease and unfold; stack 29 at -0.1,-0.36 gives the mirrored order."
+    },
+    {
+      "step": "14",
+      "question": "After step 14, two feet, an inverted V between them and one point below?",
+      "answer": "yes",
+      "evidence": "big-29.png against the step 15 picture."
+    },
+    {
+      "step": "14",
+      "question": "Do both feet show the coloured side and stay thin?",
+      "answer": "yes",
+      "evidence": "big-29.png."
+    },
+    {
+      "step": "15",
+      "question": "Is the fold right to left, spine on the right, both feet pointing left together?",
+      "answer": "yes",
+      "evidence": "s.fold on x=0, side -x, toward the viewer; big-30.png."
+    },
+    {
+      "step": "15",
+      "question": "Does the visible face show the diagonal line from the chest up to the spine, a little above halfway?",
+      "answer": "yes",
+      "evidence": "The line is there in the diagram's place. It meets the spine at 41% of the way from chest level to the top (fixed by the square base); step-16.png draws 36%. Neither is above halfway, so the question misreads the picture."
+    },
+    {
+      "step": "16",
+      "question": "Is the head crease a sloping line from the open edge to the spine, ending just above the diagonal's end?",
+      "answer": "yes",
+      "evidence": "HEAD: open edge at y 0.90 (39% down), spine at 0.753 (54%), diagonal end at 0.707; 16 (2) has 40% and 56%."
+    },
+    {
+      "step": "17",
+      "question": "Is the head an inside reverse fold, not a valley or outside reverse?",
+      "answer": "yes",
+      "evidence": "s.insideReverse; stack 33 at 0.15,0.80: tip faces 25,26,32,34 between neck faces 31,35 and 24,27."
+    },
+    {
+      "step": "17",
+      "question": "Does it follow the step 16 crease, a straight sloping top edge from the open side down to the spine?",
+      "answer": "yes",
+      "evidence": "The same HEAD constant; big-33.png."
+    },
+    {
+      "step": "17",
+      "question": "Does the beak point left and somewhat down, its tip further left than the chest?",
+      "answer": "yes",
+      "evidence": "Beak tip x 0.537, chest 0.414; about 17 degrees below square to the spine in model space."
+    },
+    {
+      "step": "17",
+      "question": "Is the head the same from front and back, with the spine above it gone?",
+      "answer": "yes",
+      "evidence": "The tip layers sit between the two neck layers; the old top point is gone from the outline (big-33.png)."
+    },
+    {
+      "step": "17",
+      "question": "Does the tip swing down and left inside the neck in one movement?",
+      "answer": "yes",
+      "evidence": "strip-33 (12 frames) and big-33-30, 50 and 70: the neck spreads and the tip swings in one motion; no THROUGH."
+    },
+    {
+      "step": "Finished",
+      "question": "A left-facing crow about four times as tall as wide, with a straight closed back down to a sharp tail point?",
+      "answer": "yes",
+      "evidence": "final.png."
+    },
+    {
+      "step": "Finished",
+      "question": "A reverse-folded head with a sloping top edge and a thin beak left and down, past the chest?",
+      "answer": "yes",
+      "evidence": "final.png, big-33.png."
+    },
+    {
+      "step": "Finished",
+      "question": "Is the chest the widest point, about 40% down, with a straight belly and a diagonal edge up to just below the head?",
+      "answer": "yes",
+      "evidence": "Chest at 38% of the height; final.png."
+    },
+    {
+      "step": "Finished",
+      "question": "Two thin horizontal feet low on the belly edge, close or overlapping?",
+      "answer": "yes",
+      "evidence": "Feet at 77% of the height, lying exactly together; final.png."
+    },
+    {
+      "step": "Finished",
+      "question": "Only the coloured side, no loose flaps, gaps or cuts?",
+      "answer": "yes",
+      "evidence": "final.png is all coloured; no cut; check passes."
+    }
+  ],
+  "finalMatchesPhoto": "close",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "9",
+      "what": "The repeated step 6 fold (model steps 18 and 20) runs through every layer, so the finished front petal swings down with the back's top triangle and back up, twice. In the page's video the front petal stays standing.",
+      "cause": "reference",
+      "why": "crane.ts's repeat does the same 'every layer meets at the closed point' fold, and the author copied it."
+    },
+    {
+      "step": "4",
+      "what": "The collapse also spins the whole sheet 135 degrees in its plane (with the view turning back 45 degrees), and the quarter that comes over in front is the opposite one from the diagram's. The result is the same by symmetry.",
+      "cause": "reference",
+      "why": "This is crane.ts's collapse, taken as it is."
+    },
+    {
+      "step": "13",
+      "what": "The foot reverse folds (steps 13 and 14) open the leg's near half about a temporary straight soft line, to 90 degrees and back to flat, which the paper never has. The final order is set with s.layer, but it is the true inside-reverse order.",
+      "cause": "engine",
+      "why": "insideReverse throws or tears with the step 10 petal lying flat behind the leg, and paper cannot curve, so the author built it from rot with a solved angle. The header declares it."
+    },
+    {
+      "step": "7",
+      "what": "Folded as lift the top, open the edges, fold the top down again: an extra unfold and refold that the diagram's words do not mention, though its video does it.",
+      "cause": "engine",
+      "why": "There is no way to slide flaps out from under a fold. The model follows the page's video and says so in the header."
+    },
+    {
+      "step": "1",
+      "what": "Precrease folds take 0.5 to 0.55 s and their unfolds 0.35 to 0.38 s, below the 0.6 to 1.4 s the skill asks for a fold.",
+      "cause": "author",
+      "why": "Chosen to keep the loop under 25 s."
+    }
+  ],
+  "authorRuns": "The log has 44 runs over 22 versions of the file; the last hash, 687bd7c1b5f1e3bd, is the file judged. There were 24 check runs, 5 of them failed: runs 1 and 2 (DIAGRAM numbers unset), runs 30 and 31 (the model failed while built, during the insideReverse attempts on the foot) and run 32 (TEAR, first failing step 26 'Reverse fold the left foot', diagram 13). Every check from run 33 on passes. There were 20 render runs, none failed.",
+  "finished": 10,
+  "faithful": 9,
+  "motion": 8,
+  "score": 9,
+  "ownerWouldAccept": true,
+  "verdict": "The model folds all 17 steps of the crow diagram in order with the diagram's own folds, and the check passes with no problems. The feet and head are true inside reverse folds: the layer stacks show each point between its layers. The finished model matches the drawn finished picture closely and the photo nearly. What remains are small motion departures, mostly inherited from crane.ts: the front petal moves in the step 9 repeat, the sheet spins during the collapse, and the foot folds use a temporary soft crease. None of them fakes a fold. Verdict written to /home/user/origami-loaders/evals/round3/crow/JUDGE.md."
+}

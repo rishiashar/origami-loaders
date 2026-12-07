@@ -1,0 +1,250 @@
+{
+  "checkPasses": true,
+  "firstFailingStep": "",
+  "stepsInDiagram": 13,
+  "stepsMatching": 12,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 1,
+  "leftOut": "None. The model declares no step left out: no leftOut in compile, and check lists all 13 diagram steps. The header says the model ends flat because the photo's bird 'stands, opened into 3D'. The photo is flat, so that does not account for the difference at step 13.",
+  "answers": [
+    {
+      "step": "1",
+      "question": "Does the model start white side up, and is the sheet flat again after both diagonals?",
+      "answer": "yes",
+      "evidence": "sheet.png frame 0 is white, frame 4 is flat and white with an X; compile({ colourDown: true })"
+    },
+    {
+      "step": "2",
+      "question": "Is the folded triangle coloured and in front, with its tip exactly on the centre?",
+      "answer": "yes",
+      "evidence": "beside-1 model 5: red triangle over the white, tip at the centre; fold([-1,0],[0,-1], toward 1)"
+    },
+    {
+      "step": "3",
+      "question": "Is the result a half-area diamond with all four coloured flaps in front, their tips meeting at the centre?",
+      "answer": "yes",
+      "evidence": "beside-1 model 6"
+    },
+    {
+      "step": "4",
+      "question": "After the turn, is the diamond all coloured with no flap edges visible?",
+      "answer": "yes",
+      "evidence": "beside-1 model 7: plain red diamond, only crease lines"
+    },
+    {
+      "step": "5",
+      "question": "Do the four creases form a centred square (half the original side), and does the model end flat as a diamond again?",
+      "answer": "yes",
+      "evidence": "beside-2 models 8-11; creases at x,y = +-0.5 on a side of 2"
+    },
+    {
+      "step": "6",
+      "question": "Is the result the full sheet, coloured side up, with the four flaps swinging out from behind the diamond, rather than a new flat sheet swapped in?",
+      "answer": "yes",
+      "evidence": "strip-12: the flaps swing out one after another; each is hinged about its own blintz crease"
+    },
+    {
+      "step": "6",
+      "question": "After step 6, do the step 5 creases run the full width of the sheet as lines at 1u and 3u in both directions?",
+      "answer": "yes",
+      "evidence": "beside-2 model 12: lines edge to edge at the quarters, both ways"
+    },
+    {
+      "step": "6",
+      "question": "Is the paper still one square with no faces added or removed (same size as at step 1)?",
+      "answer": "yes",
+      "evidence": "sheet.png frame 12 is the same size as frame 0; hinges only"
+    },
+    {
+      "step": "7",
+      "question": "Is the result a 3u x 4u rectangle with a white strip 1u wide on the right, in front, its free edge on the centre line?",
+      "answer": "yes",
+      "evidence": "beside-2 model 13"
+    },
+    {
+      "step": "8",
+      "question": "After step 8, is the bottom quarter folded up in front, white side showing, its old bottom edge on the centre line: 3u tall, a 1u band under a 2u x 2u coloured square, the upper strip unchanged?",
+      "answer": "yes",
+      "evidence": "big-14.png"
+    },
+    {
+      "step": "8",
+      "question": "Does a white right-isosceles triangle with legs 1u stick out from the band's right end at (3,1),(3,2),(4,2), its top edge continuing the band's top edge?",
+      "answer": "yes",
+      "evidence": "big-14.png: triangle (478,404),(596,404),(482,521), right angle top left, top edge level with the band"
+    },
+    {
+      "step": "8",
+      "question": "Is that triangle the strip's bottom corner unfolded out of the strip and carried up with the band, not a new flap, cut, or piece from nowhere?",
+      "answer": "yes",
+      "evidence": "where 18: it is sheet corner (-1,-1); parts B and C turn on vertex() joints; big-14-40.png shows it lifting out of the strip"
+    },
+    {
+      "step": "8",
+      "question": "Does the strip fold on its two existing diagonals, leaving a coloured triangle hidden under the band and no colour on the band's face?",
+      "answer": "yes",
+      "evidence": "joints about (3,1)-(2,2) and (3,1)-(2,0); stack 14 -0.25,-0.1: band face 22 nearest the viewer, coloured face 17 under it; band white in big-14.png"
+    },
+    {
+      "step": "8",
+      "question": "In the motion strip, does the strip's lower part visibly lift and swing out right while the band rises, without passing through the band or snapping?",
+      "answer": "yes",
+      "evidence": "strips12/strip-14 frames 3-7, big-14-40.png; one driven angle; check passes"
+    },
+    {
+      "step": "9",
+      "question": "Did the top-left half go behind (a mountain fold), leaving a coloured triangle with its right angle at (2,2)?",
+      "answer": "yes",
+      "evidence": "beside-3 model 15; toward +z, away from a viewer on -z; the corner is on top after the step 12 turn (where 18 0.75,0.75)"
+    },
+    {
+      "step": "10",
+      "question": "Is the model's left edge at x = 1, the coloured area (1,2),(1,3),(2,4),(2,2), with a vertical 1u left side and the slant running to the strip's top-left corner?",
+      "answer": "yes",
+      "evidence": "beside-3 model 16"
+    },
+    {
+      "step": "10",
+      "question": "Is the lower-left triangle (1,2)-(1,3)-(2,2) the folded-over flap showing colour, and the square below it white?",
+      "answer": "yes",
+      "evidence": "beside-3 model 16: an edge on the red square's diagonal; white square below"
+    },
+    {
+      "step": "10",
+      "question": "Does a white half-point hang below the band's left part at (1,1),(2,1),(2,0), its vertical side on the centre line?",
+      "answer": "yes",
+      "evidence": "beside-3 model 16"
+    },
+    {
+      "step": "10",
+      "question": "Is that half-point the band's left end swung down on mountain (0,2)-(1,1) and valley (1,1)-(2,2), not folded flat with the rest?",
+      "answer": "yes",
+      "evidence": "vertex([0.5,-0.5]) joints about (1,1)-(2,2) and (1,1)-(0,2); big-16-55.png shows the end turning down"
+    },
+    {
+      "step": "10",
+      "question": "Does everything right of x = 2 stay as after step 9, while the motion strip shows the band's left end turning downward?",
+      "answer": "yes",
+      "evidence": "strips12/strip-16"
+    },
+    {
+      "step": "11",
+      "question": "Is the top quarter folded down in front, top edge at y = 3, body a 2u x 2u square?",
+      "answer": "yes",
+      "evidence": "beside-3 model 17"
+    },
+    {
+      "step": "11",
+      "question": "Is the coloured area exactly the top-left quarter, split by an edge from (1,3) to (2,2), with the top-right quarter white?",
+      "answer": "yes",
+      "evidence": "beside-3 model 17"
+    },
+    {
+      "step": "11",
+      "question": "Does the right side carry one full white point, long side 2u on x = 3, tip at (4,2), made of two half-points meeting on the centre line?",
+      "answer": "yes",
+      "evidence": "beside-3 model 17"
+    },
+    {
+      "step": "11",
+      "question": "Is the new upper half-point the top of the strip swung out to the right on mountain (2,4)-(3,3) and valley (3,3)-(2,2)?",
+      "answer": "yes",
+      "evidence": "vertex([-0.5,0.5]) joints about (3,3)-(2,2) and (3,3)-(2,4); big-17-55.png"
+    },
+    {
+      "step": "11",
+      "question": "Does the top quarter come down toward the viewer, showing its coloured inside mid-fold, while the strip's top corner turns out right, not folding behind?",
+      "answer": "yes",
+      "evidence": "big-17-55.png; rise -180 about +x toward -z, the viewer's side"
+    },
+    {
+      "step": "12",
+      "question": "Is the turn a left-right mirror: full point to the left, half-point at the bottom right of centre, the only colour one u x u square at the top right?",
+      "answer": "yes",
+      "evidence": "beside-3 model 18"
+    },
+    {
+      "step": "13",
+      "question": "Is the main fold a valley along the diagonal from bottom-left to top-right, bringing the top-left corner onto the bottom-right?",
+      "answer": "yes",
+      "evidence": "driven angle about V-(0,0), the half at y > x comes to +z toward the viewer; strips12/strip-19"
+    },
+    {
+      "step": "13",
+      "question": "Is the coloured square folded the opposite way on that line, ending folded in half with the colour outside as a coloured triangle?",
+      "answer": "yes",
+      "evidence": "where 19 0.75,0.75: top face 4 faces down, bottom face 11 faces up, so both outer faces are coloured; final.png"
+    },
+    {
+      "step": "13",
+      "question": "Does the head end with its right angle at the top of the fold line, one leg along its upper half, its long side back to the midpoint, poking past the right edge?",
+      "answer": "yes",
+      "evidence": "final.png: right angle (248,135), top edge to (470,135), long side to the spine midpoint (240,342)"
+    },
+    {
+      "step": "13",
+      "question": "Does the left point split, its lower half and white covering triangle staying behind as the tail, its upper half going onto the half-point as a two-layer foot?",
+      "answer": "no",
+      "evidence": "Upper half does reach the foot (stack 19 0.1,-0.7: faces 0,12 over 19,7). But sheet corner (-1,-1) goes from model (-0.9,-0.05) to (-0.05,-0.9), and the band (sheet -0.4,-0.9) from layer 0 to layer 7. big-19.png: faces 22, 23, 16 lie right of the spine, in the gap; no tail"
+    },
+    {
+      "step": "13",
+      "question": "In the motion strip, does the coloured square visibly lift and swing out while the halves close, not appearing only at the end, with no layer through another?",
+      "answer": "yes",
+      "evidence": "strips12/strip-19: colour tilts from 27%, pokes out at 45-55%; big-19-50.png; check passes"
+    },
+    {
+      "step": "finished",
+      "question": "Is the head a coloured right-isosceles triangle with its right angle at the top of the vertical fold line, top edge horizontal right, long side down-left to the midpoint?",
+      "answer": "yes",
+      "evidence": "final.png"
+    },
+    {
+      "step": "finished",
+      "question": "Is the tail a white right-isosceles triangle the size of the head, left of the lower fold line, point-symmetric to the head?",
+      "answer": "no",
+      "evidence": "final.png: nothing left of the fold line below the head; the tail is folded to the right (big-19.png faces 23, 16)"
+    },
+    {
+      "step": "finished",
+      "question": "Is the body a white right-isosceles triangle right of the fold line, the whole fold line its long side, right-angle corner at mid-height, upper corner under the head?",
+      "answer": "yes",
+      "evidence": "final.png: corner at (480,342); white triangle visible between the head and that corner"
+    },
+    {
+      "step": "finished",
+      "question": "Do the two-layer white feet hang below the body's right corner down to the tail's bottom level, with a background gap between feet and tail?",
+      "answer": "no",
+      "evidence": "feet are right (vertical side (480,342)-(488,585), the two corner flaps), but the gap (231,584),(360,460),(489,584) is filled by the folded-over tail"
+    },
+    {
+      "step": "finished",
+      "question": "Is the model about as wide as tall, head tip, body corner and feet tip on one vertical line, the head the only coloured part?",
+      "answer": "no",
+      "evidence": "check SIZE: 1.15 wide, 2.00 tall. Vertical line and colour are right, proportions are not"
+    }
+  ],
+  "finalMatchesPhoto": "no",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "13",
+      "what": "The fold takes every face above y = x except the head square (selector !head(f.sheet) && f.model[1] > f.model[0]). That includes the band from step 8 (layer 0 to layer 7) and the step 8 half-point (sheet corner (-1,-1)), which in the diagram stay behind as the tail. The finished model has no tail, the gap between tail and feet is filled, and it is 1.15 x 2.00 instead of about square.",
+      "cause": "author",
+      "why": "The band's hinge lies wholly on the side that stays, so it was free to stay. The where was written for every layer on that side, and final.png was not compared against the flat photo, where the tail is plain to see."
+    },
+    {
+      "step": "finished",
+      "what": "The header claims the photo's bird 'stands: its body is opened into 3D' and that the three points 'lie together inside the bottom of the body, their tips at the tail'. The finished photo and drawing are flat, with the tail on the far side of the fold line from the feet.",
+      "cause": "author",
+      "why": "It explains away a visible difference that comes from the step 13 fold itself, not from shaping after it."
+    }
+  ],
+  "authorRuns": "The author's log at /tmp/fold-work/round3-pajarita/fold-log.jsonl has 42 runs from 15:52 to 16:13, over 15 file versions. Check ran 16 times (2 failed) and render 26 times (1 failed). All 3 failures were DIAGRAM with no step, on the starting file (diagram: 0), in the first 13 seconds. No run ever failed at a fold step. The last run's hash (7289a8817374eea8) matches the judged file.",
+  "finished": 9,
+  "faithful": 7,
+  "motion": 9,
+  "score": 6,
+  "ownerWouldAccept": false,
+  "verdict": "Steps 1-12 match the diagram, including three real swivel folds, each one driven angle on existing creases, and the head comes out of step 13 correctly, coloured on both faces. But step 13 folds every layer over, including the band and the step 8 corner, so the finished bird has no tail and the gap between tail and feet is filled. The header blames 3D shaping for the difference, though the flat photo shows a tail. A different fold with a visibly different result from the photo is what the owner rejects. The fix is small: leave the band and corner (-1,-1) out of the step 13 fold."
+}

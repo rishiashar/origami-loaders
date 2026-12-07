@@ -1,0 +1,115 @@
+{
+  "stepsInDiagram": 10,
+  "steps": [
+    {
+      "step": "1",
+      "fold": "Crease and unfold. Start white side up, turned 45 degrees to a diamond, and valley fold left corner to right corner along the vertical diagonal, then unfold.",
+      "result": "A flat white diamond with one vertical crease from the top corner to the bottom corner. Nothing stays folded. Frame: side = 1, top corner (0,0), y down, bottom corner B (0,1.414), centre line x=0.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "2",
+      "fold": "Pinch (crease and unfold): bring the bottom corner up to the top corner, pinch only at the centre, and unfold.",
+      "result": "A white diamond with the vertical crease plus a short horizontal pinch mark at the centre (0,0.707). It is a short mark, not a full horizontal diagonal. This pinch is the reference for step 5.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "3",
+      "fold": "Kite fold: two valley folds carry the upper-left and upper-right edges onto the centre line. The creases start at the top corner, at 22.5 degrees from the centre line, and run to P_L (-0.414,1.0) and P_R (0.414,1.0) on the lower edges.",
+      "result": "A kite with a narrow 45-degree point at the top and a 90-degree corner at the bottom. The two flaps show the coloured side and meet edge to edge on the centre line without overlapping. The lower region is still white. The old side corners meet on the centre line at (0,1.0), level with the kite's outer corners, about 71% of the way down, so the flaps' bottom edges are horizontal. The kite is 0.83 wide and 1.41 tall.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "4",
+      "fold": "Valley fold the top point down to the point where the flap tips meet on the centre line (0,1.0). The crease is horizontal at y=0.5.",
+      "result": "A flat top edge 0.41 wide, half the kite's widest width. A coloured triangle (the back of the top corner) points down, its tip touching the flap tips' meeting point. The outline is a flat top, sides out to the kite corners, then down to the 90-degree bottom point. Height 0.91.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "5",
+      "fold": "Turn over, then a valley fold of the front layers only. The fold is horizontal through the step-2 pinch (y=0.707); the front strip from the top edge (y=0.5) to the line folds down in front. The back flap (the step-4 triangle) is NOT creased on this line: it is carried round with the strip and swings up from behind to stand in front, pointing up. The second arrow runs, dotted while hidden, from the triangle's tip behind (y about 1.0) up past the top edge.",
+      "result": "Seen from this (all-coloured) side: the new top edge is the fold at y=0.707, 0.59 wide. A coloured triangle stands in front pointing up, tip at y=0.414, so it rises 0.29 above the top edge, the same distance as from the top edge down to the outer corners. Its base corners sit on the folded strip's lower corners (y=0.914, half-width 0.207), and the strip shows only as two small slanted wedges beside it. The coloured pentagon below is unchanged. From the triangle's tip to the bottom point measures one side (1.0).",
+      "hard": true,
+      "questions": [
+        "After step 5, does a triangular point stick up above the new straight top edge, its tip about as far above that edge as the outer side corners are below it?",
+        "Is the step-5 fold line at the height of the step-2 pinch (the centre of the square), not at the step-4 crease or at the outer corners?",
+        "In the motion strip, does the step-4 triangle swing up from behind, moving with the strip as it folds down, rather than being creased along the fold line, staying hidden, or appearing in place?",
+        "Seen from the side being folded, does the up-triangle lie in front of the folded strip, its base corners on the strip's lower corners, with the strip showing only as two small wedges beside it?",
+        "In the code, is the step-4 triangle left out of the y=0.707 crease, moving with the strip instead of being cut by the line?"
+      ]
+    },
+    {
+      "step": "6",
+      "fold": "Turn over (flap side up), then a valley fold that carries everything left of a line across to the right. The line runs from A on the band's top edge, about halfway between the centre line and the up-triangle's left base corner, down-left at about 16 degrees from vertical to F, the midpoint of the white lower-left edge between P_L and B. 'To the point indicated': the band's top-left corner lands on the thin dotted vertical through the up-triangle's right base corner, at about y=0.83 (Q'). The up-triangle's hidden lower-left corner folds with it along its own short, near-vertical crease, starting on the triangle's left edge at about y=0.63. Hard because the landing hits a reference point and the fold carries several layers, with the hidden flap on its own line.",
+      "result": "A coloured, slanted four-sided flap lies across the centre, on top of the band's right half. Its edges: the left edge is the new fold A-F; the top edge runs down-right from A to Q'; the right edge runs from Q' down to where P_L lands (about (0.08,1.14)); the bottom edge runs back to F. The left half of the white lower region is gone: the left outline runs down the fold edge to F, then along the old edge from F to B. The up-triangle's apex and right edge are unchanged; its left edge kinks at about y=0.63 and runs nearly straight down below that. The right half of the model is unchanged.",
+      "hard": true,
+      "questions": [
+        "After step 6, has the left side folded over to the right, toward the viewer, with the folded part showing the coloured side?",
+        "Does the step-6 fold line end at the midpoint of the white lower-left edge, halfway between the kite's left corner and the bottom point, rather than at a corner?",
+        "Does the band's top-left corner land on or very near the vertical through the up-triangle's right base corner, a little below the band's top edge?",
+        "Does the fold line start on the band's top edge between the centre line and the up-triangle's left base corner, leaving the up-triangle's apex and right edge unfolded?",
+        "Does the up-triangle's left edge show a kink just above the band, where its hidden corner folded along its own short near-vertical crease, rather than the main fold line cutting across the triangle?"
+      ]
+    },
+    {
+      "step": "7",
+      "fold": "Squash fold at the top of the flap folded in step 6, making two new folds that both start at V (on the step-6 fold edge, level with the up-triangle's hinge, about (-0.12,0.915)). The valley fold runs from V up-right to Q', the flap's top-right corner. The mountain fold runs from V up-right to the edge of the triangle's folded-in corner, about 0.08 above V. The triangle's folded-in corner is pulled back out to the left (the long left arrow), and the paper between opens and flattens into a left-pointing triangle. The small triangle below the valley line flips up (the short curled arrow).",
+      "result": "Step-8 picture. The up-triangle's left edge is one straight line again, from the apex down to a new left shoulder T' at about (-0.18,0.83), roughly level with Q'; the step-6 kink is undone and stays only as a crease. A flat left-pointing triangle has its tip at T': the upper edge runs nearly level from T' to Q', the long lower edge runs along the valley crease from Q' down-left to V, and a short edge runs from V back up-left to T'. Above it lies the flap's top part, a triangle A, Q', (-0.10,0.84). Below V the folded flap goes on unchanged as a straight strip down to F. The left silhouette reads: apex, shoulder T', waist V, blade's widest point F, bottom point. T' sticks out about 1.5 times as far from the centre line as V does.",
+      "hard": true,
+      "questions": [
+        "After step 7, is the up-triangle's left edge one straight line from the apex down to the new left shoulder point, with the step-6 kink gone?",
+        "Is there a flat left-pointing triangle whose long edge runs from Q' (the flap's top-right corner) down-left to V on the step-6 fold edge, and whose upper edge runs nearly level from its tip to Q'?",
+        "Does the left outline step in from the shoulder to V, then out again along the straight step-6 fold edge to F, so the outline has a waist, rather than one straight edge?",
+        "Is it done as a squash, with a mountain and a valley crease from V moving together while a layer opens and flattens, not as a single valley fold, a jump, or a flap passing through another?",
+        "Do the part of the flap below V, the band's right half, and the white region stay where step 6 left them?"
+      ]
+    },
+    {
+      "step": "8",
+      "fold": "Repeat steps 6 and 7 mirrored on the right. First a valley fold carries the right side over to the left: the line runs from the band's top edge, halfway between the centre and the up-triangle's right base corner, down to the midpoint of the white lower-right edge, and the band's top-right corner lands on the vertical through the up-triangle's left base corner. Then the same squash mirrored, making a right-pointing triangle with its tip at the right shoulder.",
+      "result": "Step-9 picture. The outline is close to mirror-symmetric: the tall coloured point on top; shoulders both sides at y about 0.83-0.85 (half-width about 0.18-0.19); waists at y about 0.92 (half-width about 0.12-0.14); the blade flaring to the F points at y about 1.2 (half-width about 0.21-0.25). The right folded flap and its squash triangle lie on top of the left ones where they overlap in the middle. A small white diamond is left at the bottom centre, between the two flaps' bottom edges and the bottom point.",
+      "hard": true,
+      "questions": [
+        "After step 8, is the outline roughly mirror-symmetric about the centre line, with shoulders, waists and the blade's widest points at matching heights on both sides?",
+        "Where the two folded flaps cross in the middle, does the right one (folded second) lie on top of the left one?",
+        "Is the right side's squash a true mirror of step 7, a right-pointing triangle whose long edge runs from the landed corner down-right to the right waist point, not an unmirrored copy?",
+        "Is the white region at the bottom now a small diamond between the two flaps' bottom edges and the bottom point, neither gone nor still the full lower half?",
+        "Does the point on top stay whole, its tip on the centre line and its edges running straight down to both shoulders?"
+      ]
+    },
+    {
+      "step": "9",
+      "fold": "Valley fold the up-triangle down along a horizontal line at the knot's top edge (the step-5 fold edge, y=0.707). Its tip comes over that edge and down in front.",
+      "result": "Step-10 picture. The top is a flat edge about 0.24 wide, about two thirds of the shoulder width. A coloured triangle (one continuous layer, no white slit) points down in front of the middle of the knot, its tip on the centre line at about y=1.0, a little below the knot's lower corners. The top now reads as a hexagonal knot and no point sticks up. Height from the top edge to the bottom point is 0.707.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "10",
+      "fold": "Tuck. Mountain fold the lower part of the down-pointing triangle behind, along the slanted lower edge of the right knot flap (the 'second flap'): higher on the left, about (-0.04,0.87), lower on the right, about (0.04,0.89), spanning exactly the triangle's width. Slide the tip into the pocket under that right knot flap. The arrow, dotted while hidden, curls behind and up to the upper right.",
+      "result": "The down-triangle's tip is hidden. Its visible part ends along the slanted lower edge of the right knot flap, and nothing of it hangs below the knot. The tip sits between layers, under the right knot flap, not on the outside of the back (the side the Finished picture shows).",
+      "hard": true,
+      "questions": [
+        "After step 10, is the down-triangle's tip hidden, with its visible part ending at the slanted lower edge of the right knot flap and nothing hanging below the knot?",
+        "Is the fold line slanted along the right knot flap's lower edge, higher on the left and lower on the right, rather than horizontal?",
+        "Does the tip go under the right knot flap, into the pocket between layers, rather than folding behind onto the outside of the back where the finished view would show it?",
+        "In the motion strip, does the tip swing behind and up under the flap without passing through the knot flap or the blade?",
+        "In the code, is the step written as a tuck into a pocket, not as a plain mountain fold that leaves the tip outside all layers?"
+      ]
+    }
+  ],
+  "finished": {
+    "looks": "The Finished picture has a turn-over symbol and shows the back, the side away from the kite flaps. It is entirely coloured: no white region, at most thin white edges as in the photo. On top sits a hexagonal knot: a straight flat top edge about 0.24 of the side wide; sides slanting out to shoulders about 0.36 wide, about 0.13 below the top; then slanting in to a straight, nearly horizontal bottom edge about 0.25 wide, about 0.21 below the top. Below it the blade comes out from under the knot's bottom edge about as wide as the knot's top. It widens to its widest, about 0.42-0.44, a little more than halfway down the blade (about 55-60%), then tapers to a right-angled point (the sheet's original bottom corner). The knot is about 30% of the total height; its shoulders are about 80-85% of the blade's widest. The model is about 1.6-1.8 times as tall as wide and roughly mirror-symmetric. A centre crease runs down the blade and the knot, and two slanted layer lines run inside the knot. The knot's bottom edge overlaps the top of the blade. The photo shows the knot lighter, the blade shading to teal at the tip, and a thin white edge at the knot's top. Full write-up: /tmp/fold-work/round3-questions-necktie/QUESTIONS.md",
+    "questions": [
+      "Does the finished model show the side away from the kite flaps (turned over), with no white region anywhere except, at most, thin edges?",
+      "Is the outline a tie: a hexagonal knot on top (flat top edge, outward shoulders, flat bottom edge) over a blade that widens to its widest a little past halfway down and ends in a right-angled point?",
+      "Is the knot about 30% of the total height (clearly less than half), with its shoulders narrower than the blade's widest point?",
+      "Is the model about 1.6 to 1.8 times as tall as wide, and roughly mirror-symmetric about a vertical centre line?",
+      "Is the knot's bottom edge a straight, nearly horizontal line lying over the top of the blade, with the blade narrower there than the knot's shoulders, and no flap tip or point loose anywhere (top, knot, or below the knot)?"
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "file": "/tmp/fold-work/round3-horse/repo/evals/round3/horse/horse.ts",
+  "commit": "76f9b9258230bb5a2e45e568b76cbfcb2abb2529",
+  "finished": false,
+  "stepsInDiagram": 20,
+  "stepsFolded": 7,
+  "checkPasses": true,
+  "checkRuns": 12,
+  "renderRuns": 17,
+  "stoppedAt": "Diagram step 8, a cut. Step 8 cuts the front layer up the centre line with scissors (the drawing shows scissors, the text says \"Cut\", and the video shows the cut). The engine has no cut, so rule 8 ends the model at step 7. Steps 9 to 20 are all folded on that cut (the cut halves fold up into legs, then hooves, narrowing, tail and head reverse folds), so they are left out too. Every step through 7 is in the model and passes.",
+  "engineLimits": [
+    "No cut. Diagram step 8 cuts the top layer from the open point up to the step 6 crease. Steps 9 to 20 depend on it, so none of the horse itself (legs, hooves, tail, head) can be folded honestly. The model stops at a creased square base, the bird-base preparation."
+  ],
+  "friction": [
+    {
+      "where": "skill",
+      "what": "I was given a fixed model whose diagram has a cut at step 8 of 20. SKILL.md Phase 1 says 'Prefer another model if the cut comes early', but in this exercise there was no other model to pick. The skill gives no guidance for a model that by rule 8 stops long before it looks like the thing it is named after. Phase 5 item 1 ('the finished model does what it is: the boat rocks, the frog hops') does not fit a square base. I chose a whole-model rock with a path. I had to decide this myself.",
+      "cost": "About 5 minutes of deciding, no runs.",
+      "wouldHelp": "A short paragraph for when rule 8 cuts the model short, saying what the header, the show and the label of the finished state should be. Or a bench warning at diagram time when the first cut comes before about half the steps, so the owner can choose another model before an agent spends time on it.",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "skill",
+      "what": "It is unclear whether steps after the stopping point belong in leftOut. Rule 8 says to declare steps 'left out on purpose' and gives a last step that opens the model as the example. view.md says to name each number you skip. Neither says whether the 13 steps after a rule-8 stop should be declared. I declared 8 to 20, and check and render --beside then showed them as left out, which reads well.",
+      "cost": "About 2 minutes.",
+      "wouldHelp": "One sentence in rule 8: 'Declare the stopping step and every step after it in leftOut, with the reason.'",
+      "file": "skills/fold/SKILL.md"
+    },
+    {
+      "where": "reference",
+      "what": "The preliminary base exists only in the square [-1,1]^2 frame (fold-preliminary-base.ts, crane.ts). There the top-right quadrant stays and a spin plus a lift turn the finished base upright. This diagram, like most of origami.me's, starts from a diamond and keeps the bottom corner still while the other three come down to it. To follow it I had to rotate the whole construction 225 degrees and scale it by 1/sqrt2 (H(x,y) = ((y-x)/2, -(x+y)/2)), map every joint, side point, region and the pin, and re-root the chain on the bottom square so that the spin and lift could go. It passed the first time, but only because I did the mapping by hand.",
+      "cost": "About 15 minutes of working out, 0 failed runs.",
+      "wouldHelp": "A diamond version of fold-preliminary-base.ts with the bottom square fixed, or a note in folds.md that spin and lift are only a rigid motion of the whole model and can go when the part the diagram keeps still is made the root. Also how to carry the joints into a rotated frame.",
+      "file": "skills/fold/reference/folds.md"
+    },
+    {
+      "where": "reference",
+      "what": "folds.md, 'Preliminary (square) base', describes the creases and says 'two flaps each side'. It does not say what the flat result is: which diagonal ends folded and which stays flat (only crane.ts's comment says 'one diagonal valley, the other stays flat'), which quadrant ends at the front, or the layer order. I needed all three to pick the root that makes the top square land in front, as the video shows, and to know what stack to expect.",
+      "cost": "About 10 minutes of reasoning (Maekawa and Kawasaki by hand), and one stack run to confirm.",
+      "wouldHelp": "Add the finished state to the section: front to back is the front square, the two halves of a side square on each side, then the back square. The diagonal between the side squares' halves is folded; the other diagonal stays flat. Give the stack output for one point.",
+      "file": "skills/fold/reference/folds.md"
+    },
+    {
+      "where": "reference",
+      "what": "engine.md, hinge: 'sidePt is a point on the paper the hinge turns, where that paper lies **now**'. Yet its own unfold example, and fold-crease.ts and crane.ts, pass the point where the paper was before the fold, with -toward. Both descriptions give the same turn, and folds.md ('A finished part that flicks') says so. engine.md does not. Read on its own, it suggests the current position AND -toward, which together turn the flap into the paper.",
+      "cost": "About 3 minutes of checking, no failed run.",
+      "wouldHelp": "Say it in engine.md's hinge entry: 'the original side point with -toward, or the current side point with the fold's own toward; never the current point with -toward'.",
+      "file": "skills/fold/reference/engine.md"
+    },
+    {
+      "where": "reference",
+      "what": "diagrams.md: 'Fold and unfold: arrow with a head at each end (often one solid, one hollow) ... The arrow's tail is the corner that moves'. When both ends have heads, there is no tail. In step 1 and step 3 I took the hollow-head end as the corner that moves (solid = where it goes on the fold, hollow = its return). That matches Robinson's convention, but the reference does not state it.",
+      "cost": "About 2 minutes.",
+      "wouldHelp": "'On a fold-and-unfold arrow, the end with the hollow head is the corner that moves; the solid head is where it lands before it comes back.'",
+      "file": "skills/fold/reference/diagrams.md"
+    },
+    {
+      "where": "diagram",
+      "what": "Step 6 ('Fold the top corner down ... Then unfold') does not say whether only the top layer folds or every layer. I settled it from the photo and video (the folded top is flat, with no back point standing above it) and from step 8 repeating only steps 5 and 7 behind, so all layers fold. In step 3, the drawing is seen white side up after a turn-over, so its arrows had to be mirrored to model space to know which half moves. The check cannot tell either way, because the crease is the same; the beside frames confirmed it.",
+      "cost": "About 3 minutes.",
+      "wouldHelp": "Nothing in the bench could catch this. folds.md's 'Top layer or the whole stack: the photo's colours decide' covers the first case well enough."
+    },
+    {
+      "where": "bench",
+      "what": "The first diagram fetch hit origami.me's bot check four times over 105 s and gave up. Running the same command again worked.",
+      "cost": "About 2 minutes.",
+      "wouldHelp": "After the fourth failure, wait once more (60 to 90 s) and retry by itself before giving up, since a second run is what works."
+    },
+    {
+      "where": "bench",
+      "what": "In the strip of 'Unfold the side flaps', the 86% frame showed no crease lines at all, not even the centre line, which looked like a render fault. render --big at the same moment showed every line. The thumbnail scaling loses the faint crease lines.",
+      "cost": "About 2 minutes, one extra render.",
+      "wouldHelp": "Draw crease lines at a minimum width in strip frames, or make strip frames larger."
+    },
+    {
+      "where": "bench",
+      "what": "`new` writes a fold step and a hold with diagram 0, so its first check fails (DIAGRAM). SKILL.md's Phase 3 gate asks for 'the file checks with only its intro step', so I had to strip the template down to reach that state.",
+      "cost": "About 1 minute, one failing check.",
+      "wouldHelp": "Have `new` write only the intro and outro, with the fold in a comment, or reword the gate to match the template.",
+      "file": "scripts/fold.mjs"
+    },
+    {
+      "where": "bench",
+      "what": "view.md says to check a lesson by listing lessonSteps in a scratch script or opening <origami-lesson> on a page. The bench has no command for it, so I did not check the lesson.",
+      "cost": "Not done.",
+      "wouldHelp": "A `fold.mjs lesson <model>` command that prints which steps the lesson teaches and where it stops.",
+      "file": "skills/fold/reference/view.md"
+    },
+    {
+      "where": "reference",
+      "what": "FRAME at 50% of the collapse: the top square stands up toward the viewer mid-step and the view was already half scaled. view.md says to leave room, or to scale less. I used `arc: { ty: -0.15 }` to lower the view while the square stands up, which kept the end SIZE at 1.92. view.md does not mention arc as a fix for FRAME in the middle of a step.",
+      "cost": "One check run.",
+      "wouldHelp": "Add 'or lower the view mid-step with an arc on ty' to the FRAME advice in view.md and bench.md.",
+      "file": "skills/fold/reference/view.md"
+    }
+  ],
+  "report": "The horse is not finished. The model folds diagram steps 1 to 7 of 20 and ends on a creased square base. It stops at step 8 because that step is a cut, which the engine cannot do (rule 8).\n\nDIAGRAM\nhttps://origami.me/horse/ (\"How to Make an Easy Origami Horse\")\nCredit on the page: \"Traditional design. Diagrams: Nick Robinson. Tutorial: Origami.me.\" The page's own credit says it is traditional.\nFirst cut: step 8. It cuts the front layer up the centre line from the open point to the step 6 crease. The drawing shows scissors and the video shows the cut. Steps 9 to 20 are all folded on that cut.\n\nSTEP TABLE\nSheet: the diamond, corners T(0,1) R(1,0) B(0,-1) L(-1,0), coloured side +z. Diagonals x=0 and y=0; book folds y=±x.\n| Dgm | Diagram says | Fold | Call |\n| 1 | colour up, fold and unfold both diagonals | two valley creases. They cross, so two fold/unfold pairs. The moving corners are at the hollow-head ends: bottom corner up, right corner over | crease(y=0, side (0,-1), toward 1); crease(x=0, side (1,0), toward 1) |\n| 2 | turn over | change of view | pose ry 180, arc tz 0.3 (from now on the viewer is at -z, valley = toward -1, model +x on the screen's left) |\n| 3 | fold and unfold in half both ways | two valley creases from the white side. Screen arrows mirrored to model space | crease(y=-x, side (-0.5,-0.5), toward -1); crease(y=x, side (0.5,-0.5), toward -1) |\n| 4 | collapse into a square base | preliminary base: the bottom square stays, the top, left and right corners come down | crane.ts's collapse rotated 225° and scaled by 1/sqrt2 into the diamond, re-rooted on the B square (no spin or lift). Hinges on three book-fold halves toward -1; free angle (shared index 0) on both halves of y=0; pin at sheet (-0.5,-0.5) |\n| 5 | bottom edges, top layer only, to the centre line | kite fold, two hands. The front flap is the T square's half plus the side square's upper triangle joined behind it at the upper edge | fold O(0,-1)→XR(1-h,h-1), where TR+RU, side VR, toward -1, at [0,0.72]; mirror with TL+LU, at [0.28,1] |\n| 6 | top corner down along the flaps' top edges, then unfold | plain fold through every layer (the photo shows a flat top; step 8 repeats only 5 and 7 behind), then the unfold | fold y=h-1, side C, toward -1; hinge back toward 1 |\n| 7 | unfold the flaps from step 5 | two hinges, two hands | hinge kiteR on O→XR side VR toward 1 at [0,0.7]; kiteL mirrored at [0.3,1] |\n| 8 | CUT | engine cannot (rule 8) | left out, with steps 9 to 20 |\nNothing is measured. Every line is exact: the diagonals, the book folds, the kite crease at 22.5° (XR = (1-h, h-1)), and the waist y = h-1, where the folded flaps' top edges lie.\n\nLAST CHECK OUTPUT (exit 0)\n17 steps, 20 faces in the finished model, 12.7 s a loop, built in 21 ms\n  0 #1 Start with a diamond 0.70 s [intro]\n  1 #1 Fold the bottom corner up 0.60 s 50% of the paper moves\n  2 #1 Unfold 0.40 s\n  3 #1 Fold the right corner over 0.60 s\n  4 #1 Unfold 0.40 s\n  5 #2 Turn over 0.80 s the view changes\n  6 #3 Fold in half edge to edge 0.60 s\n  7 #3 Unfold 0.40 s\n  8 #3 Fold in half the other way 0.60 s\n  9 #3 Unfold 0.40 s\n 10 #4 Collapse into a square base 1.40 s 75% of the paper moves\n 11 #5 Fold the lower edges to the centre 0.95 s 21%\n 12 #6 Fold the top corner down 0.65 s 17%\n 13 #6 Unfold 0.42 s 17%\n 14 #7 Unfold the side flaps 0.80 s 21%\n 15 #7 Rock 2.20 s moves along a path\n 16 #7 Away 0.80 s [outro]\nDiagram steps left out on purpose: #8 (step 8 cuts the front layer with scissors, which the engine cannot do (SKILL.md rule 8)); #9 to #20 (folded on the cut made in step 8, so it belongs to a model that has had that step).\nThe fold check passes. No problems. No FRAME or LOOP note.\nSIZE: finished, the model is 1.92 wide and 1.80 tall on screen, centred at (0.00, -0.00).\n\nEACH STEP COMPARED (render --beside)\n- Step 1: matches. The result is the coloured diamond with both diagonals creased, as in picture 2.\n- Step 2: matches. White side up after the turn.\n- Step 3: matches. The fold frames show the screen's lower-right half, then lower-left half, rising as the arrows draw. The result is the white diamond with all four creases, as in picture 4.\n- Step 4: matches picture 5: a coloured diamond with its centre line, closed point at the top, open point at the bottom. stack at (±0.2,-0.5) shows, nearest the viewer first: the T half (coloured side out), the side square's upper triangle, its lower triangle, then the B half, as a square base should. One small difference: the diagram draws the back layers' edges slightly offset at the upper edges, as a drawing convention. In the model the layers coincide exactly.\n- Step 5: matches picture 6: the kite on the front flap, with the flaps' top edges forming the horizontal line.\n- Step 6: the fold frame shows a flat top across the flaps, as in the step 6 photo. The unfold frame matches picture 7.\n- Step 7: matches picture 8: a square base with both kite creases and the waist crease. Picture 8 also draws the dotted cut line, which is the left-out step 8.\n- final.png against the finished photo: very different. The photo is a standing horse; the model is a creased square base. This difference is the whole of steps 8 to 20, left out because of the cut. It is reported here, not hidden.\n\nSTRIPS LOOKED AT\n- Collapse (12 frames, plus --big at 45%, 62% and 70%): the y=0 diagonal kinks as the centre pushes in. The sheet becomes a star. The top square tips toward the viewer, its coloured back showing, while the side squares fold in half inward. All of it lands flat. It looks like the video. The first try was off the top of the frame by 0.09 at 50%; arc ty -0.15 fixed it.\n- Kite folds: the screen-left flap folds first, then the right. They meet on the centre line and do not overlap.\n- Unfold the side flaps: each flap returns away from the viewer in turn. The 86% thumbnail lost its crease lines, but --big at that moment shows them; it is a thumbnail artefact.\n- Rock: the whole model rocks ±3° with a small bob, and returns to rest at both ends.\n- The crease pairs each move one part. I looked at their end frames in beside-step-01 and -03.\n\nWHAT THE ENGINE COULD NOT DO\n- Step 8: the cut. Steps 9 to 20 (the cut flaps folded up into legs, the hooves, the narrowing, then the tail and head inside reverse folds and the rotation) are built on it, so by rule 8 they are not folded. They are declared in leftOut and named in the header.\n\nDEPARTURES FROM THE DIAGRAM\n- No step through 7 departs from the diagram, apart from the stop at 8.\n- The show (a gentle rock, a path on the pose) is the model's own small show, not a diagram step.\n- The view lowers mid-collapse (an arc) so the paper stays in the frame. This is a view change only.\n\nPICTURES\n/tmp/fold-work/round3-horse/scratch/final/beside-1.png to beside-5.png, sheet.png, final.png, strip-10.png (collapse, 12 frames), strip-15.png (rock), big-10-70.png\n/tmp/fold-work/round3-horse/scratch/out/beside-step-01.png, -03, -04, -05, -06, -07, strip-10.png, strip-11.png (kite folds), strip-14.png (unfold), big-10-45.png, big-10-62.png, big-14-86.png\nDiagram: /tmp/fold-work/round3-horse/scratch/diagram/ (diagram.png, steps.md, step and video sheets)\nNotes and step table: /tmp/fold-work/round3-horse/scratch/notes.md\n\nReference files opened: SKILL.md; reference/lessons.md, walkthrough.md, diagrams.md, folds.md and view.md in full; engine.md lines 1 to 360; examples/crane.ts; snippets/fold-preliminary-base.ts and fold-crease.ts. Only the headings of bench.md: the check never reported a problem that needed it. No other snippet or example was needed.\nRuns: check 12 (1 failed: the template's diagram 0), render 17. The log is /tmp/fold-work/round3-horse/fold-log.jsonl.",
+  "summary": "The horse is not finished: the model folds only diagram steps 1 to 7 of 20, ending on a creased square base, and it passes the check. Step 8 cuts the front layer with scissors, which the engine cannot do, and steps 9 to 20 are all built on that cut. So, by rule 8, the model stops at step 7. Steps 8 to 20 are declared in leftOut and explained in the header.\n\nThe model is at /tmp/fold-work/round3-horse/repo/evals/round3/horse/horse.ts. It imports from 'origami-loaders' and exports buildHorse.\n\n- **Steps 1 and 3:** the diagonal and book creases are fold-and-unfold pairs, with step 2's turn-over between them.\n- **Step 4:** the collapse into a square base is crane.ts's collapse turned 225° into the diamond. The bottom square stays still, as in the diagram, and the top square lands in front. stack confirmed the layer order.\n- **Steps 5 to 7:** the kite folds on the front flap, the top folded down through all layers and unfolded, then the kite flaps unfolded.\n- **Finish:** the model rocks gently, then the outro.\n\nThe check exits 0 with no problems, and SIZE is 1.92 wide. Each folded step matches the diagram's next picture in the beside renders. I looked at the strips of every step that moves more than one part. Runs: check 12 (one failure, the starting template), render 17. Nothing outside evals/round3/horse/ was edited.\n\nThe main friction points:\n- The preliminary base exists only in the square frame, so I had to carry it into the diamond by hand.\n- folds.md never gives the base's finished layer order.\n- engine.md's wording on the hinge side point disagrees with its own unfold example.\n- Neither the skill nor diagrams.md settles which end of a double-headed arrow moves, or whether steps after a rule-8 stop go in leftOut.\n- The bench gives up after one round of bot checks, strip thumbnails can drop crease lines, the `new` template does not match the Phase 3 gate, and there is no lesson command."
+}

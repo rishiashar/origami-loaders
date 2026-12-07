@@ -1,0 +1,150 @@
+{
+  "stepsInDiagram": 13,
+  "steps": [
+    {
+      "step": "1",
+      "fold": "Crease and unfold both diagonals, white side up (valley, crease and unfold).",
+      "result": "A flat white square with an X of diagonal creases.",
+      "hard": false,
+      "questions": [
+        "Does the model start white side up, and is the sheet flat again after both diagonals?"
+      ]
+    },
+    {
+      "step": "2",
+      "fold": "Valley fold the bottom-left corner to the centre.",
+      "result": "A pentagon. The folded corner is a coloured right-isosceles triangle in front (legs half the side). Its tip is at the centre, and its fold runs from the midpoint of the left edge to the midpoint of the bottom edge.",
+      "hard": false,
+      "questions": [
+        "Is the folded triangle coloured and in front, with its tip exactly on the centre?"
+      ]
+    },
+    {
+      "step": "3",
+      "fold": "Valley fold the other three corners to the centre (blintz).",
+      "result": "A half-area square (side = side/sqrt2), drawn as a diamond with its corners at the midpoints of the original edges. All four coloured flaps are in front with their tips meeting at the centre, and their edges make a + from the centre to the diamond's corners.",
+      "hard": false,
+      "questions": [
+        "Is the result a half-area diamond with all four coloured flaps in front, their tips meeting at the centre?"
+      ]
+    },
+    {
+      "step": "4",
+      "fold": "Turn over.",
+      "result": "A plain coloured diamond (the back of the sheet) with the flaps underneath and no flap edges showing. The blintz is symmetric, so the axis of the turn does not matter.",
+      "hard": false,
+      "questions": [
+        "After the turn, is the diamond all coloured with no flap edges visible?"
+      ]
+    },
+    {
+      "step": "5",
+      "fold": "Crease and unfold each corner of the diamond to the centre (four valley creases through all layers).",
+      "result": "The same diamond with four creases forming a centred square, half the original side, edges horizontal and vertical.",
+      "hard": false,
+      "questions": [
+        "Do the four creases form a centred square (half the original side), and does the model end flat as a diamond again?"
+      ]
+    },
+    {
+      "step": "6",
+      "fold": "Unfold the four corner flaps out from behind. This undoes the plain valley folds of steps 2-3. The text says 'previous step', but the picture and video unfold the blintz flaps.",
+      "result": "The whole sheet, side x side, coloured side up. Frame from here on: u = side/4, origin at the bottom-left, the sheet spans 0..4 both ways. Creases: the quarter grid at 1 and 3 both ways (step 5's creases, now running the full width), the diamond joining the edge midpoints, and the diagonals. The step 7 picture draws centre lines and leaves out the diagonals, which changes nothing about the shape.",
+      "hard": false,
+      "questions": [
+        "Is the result the full sheet, coloured side up, with the four flaps swinging out from behind the diamond, rather than a new flat sheet swapped in?",
+        "After step 6, do the step 5 creases run the full width of the sheet as lines at 1u and 3u in both directions?",
+        "Is the paper still one square with no faces added or removed (same size as at step 1)?"
+      ]
+    },
+    {
+      "step": "7",
+      "fold": "Valley fold the right edge to the vertical centre line, along the existing crease x = 3.",
+      "result": "A 3:4 rectangle (x 0..3, y 0..4). The folded strip (x 2..3) is in front and white, with its free edge on the centre line x = 2. The left two thirds are coloured.",
+      "hard": false,
+      "questions": [
+        "Is the result a 3u x 4u rectangle with a white strip 1u wide on the right, in front, its free edge on the centre line?"
+      ]
+    },
+    {
+      "step": "8",
+      "fold": "Swivel fold. Valley along y = 1 brings the bottom edge up to the centre line y = 2, in front. On the strip: valley (2,2)-(3,1) and mountain (3,1)-(2,0), both existing creases. The strip's step 7 hinge at x = 3 opens below y = 1, and that corner rides up with the band.",
+      "result": "The model is 3u tall (y 1..4). Coloured 2u x 2u square at top-left (x 0..2, y 2..4). The upper half of the white strip (x 2..3, y 2..4) is unchanged. A white band 3u x 1u lies in front across the bottom (x 0..3, y 1..2), with its top edge on the centre line. A white right-isosceles triangle with legs 1u, at (3,1), (3,2), (4,2), sticks out right of the band: its top edge continues the band's top edge along the centre line to x = 4, and its right angle is at (3,2). A coloured triangle (3,1), (2,2), (4,2) is hidden under the band, seen at most as a sliver along the band's top edge.",
+      "hard": true,
+      "questions": [
+        "After step 8, is the bottom quarter folded up in front, white side showing, with its old bottom edge on the horizontal centre line? That makes the model 3u tall, with a 1u band under a 2u x 2u coloured square, and the upper half of the white strip (x 2..3, y 2..4) unchanged.",
+        "Does a white right-isosceles triangle with legs 1u stick out from the band's right end, at (3,1), (3,2), (4,2)? Its top edge should continue the band's top edge along the centre line to x = 4.",
+        "Is that triangle the strip's bottom corner unfolded out of the strip and carried up with the band (the step 7 hinge at x = 3 opening below y = 1)? It must not be a new flap, a cut, or a piece that appears from nowhere.",
+        "Does the strip fold on its two existing diagonals, valley (2,2)-(3,1) and mountain (3,1)-(2,0)? That leaves a coloured triangle hidden under the band, with its long side on the centre line from x = 2 to 4, and no coloured paper on the band's face.",
+        "In the motion strip, does the strip's lower part visibly lift and swing out to the right while the band rises? It must not pass through the band or snap into place at the end."
+      ]
+    },
+    {
+      "step": "9",
+      "fold": "Mountain fold the top-left corner behind, along the existing crease (0,2)-(2,4).",
+      "result": "The coloured square becomes a coloured right triangle (0,2), (2,4), (2,2) with its right angle at (2,2). Its long side runs from the band's top-left corner to the strip's top-left corner. The folded half is behind, out of sight.",
+      "hard": false,
+      "questions": [
+        "Did the top-left half go behind (a mountain fold), leaving a coloured triangle with its right angle at (2,2)?"
+      ]
+    },
+    {
+      "step": "10",
+      "fold": "Swivel fold, step 8 turned a quarter turn. Valley along x = 1 brings the left quarter over to the centre line, in front, together with the step 9 flap behind it. On the band: mountain (0,2)-(1,1) and valley (1,1)-(2,2). The band's step 8 crease opens for its left quarter.",
+      "result": "The model is 3u wide (x 1..4) and 4u tall (y 0..4). Coloured four-sided shape with corners (1,2), (1,3), (2,4), (2,2). Its lower-left triangle (1,2), (1,3), (2,2) is the folded-over flap showing colour, with an edge from (1,3) to (2,2). Below it is a white square (x 1..2, y 1..2). Hanging below that is a white half-point (1,1), (2,1), (2,0): its vertical side runs down the centre line x = 2 to the old bottom-edge level, its long side runs from (1,1) to (2,0), and its right angle is at (2,1). A coloured triangle (1,1), (2,2), (2,0) is hidden behind it, seen at most as a sliver along x = 2. The right side is unchanged.",
+      "hard": true,
+      "questions": [
+        "After step 10, is the model's left edge at x = 1, so the coloured area has corners (1,2), (1,3), (2,4), (2,2)? Its left side should be vertical and 1u long, and its slanted side should continue up to the strip's top-left corner.",
+        "Is the lower-left triangle (1,2)-(1,3)-(2,2) of that area the folded-over flap showing colour, and is the square below it (x 1..2, y 1..2) white?",
+        "Does a white half-point hang below the band's left part, at (1,1), (2,1), (2,0)? Its vertical side should run down the vertical centre line to the sheet's old bottom-edge level.",
+        "Is that half-point the band's left end swung down (the band's step 8 crease opening for its left quarter), folding on mountain (0,2)-(1,1) and valley (1,1)-(2,2)? The band must not simply fold over flat with the rest.",
+        "Does everything right of x = 2 (strip, band, right half-point) stay as it was after step 9, while the motion strip shows the band's left end turning downward as the left quarter comes over?"
+      ]
+    },
+    {
+      "step": "11",
+      "fold": "Swivel fold, the mirror image of step 8 about the horizontal centre line. The top quarter folds down in front along y = 3 (the diagram draws no line for this, but the result shows it). On the strip: mountain (2,4)-(3,3) and valley (3,3)-(2,2). The strip's top corner swings out to the right.",
+      "result": "A 2u x 2u square (x 1..3, y 1..3), 3u x 3u overall. Top-left quarter coloured (x 1..2, y 2..3), made of two coloured triangles meeting on the diagonal from (1,3) to the centre (2,2). The other three quarters are white; the top-right quarter is the folded-down top, in front of the strip. Right side: one full white point, long side 2u on x = 3 from y = 1 to 3, tip at (4,2), made of two half-points meeting on the centre line. Bottom: the half-point (1,1), (2,1), (2,0). A coloured triangle is hidden under the top.",
+      "hard": true,
+      "questions": [
+        "After step 11, is the top quarter folded down in front, so the top edge is at y = 3 and the body is a 2u x 2u square (x 1..3, y 1..3)?",
+        "Is the coloured area exactly the top-left u x u quarter of that square, split by a layer edge from (1,3) to the centre (2,2), with the top-right quarter white?",
+        "Does the right side now carry one full white point: long side 2u on x = 3 from y = 1 to 3, tip at (4,2), made of two half-points meeting on the centre line?",
+        "Is the new upper half-point the top of the strip swung out to the right, folding on mountain (2,4)-(3,3) and valley (3,3)-(2,2)? It must not be a plain fold through the strip that leaves no point.",
+        "In the motion strip, does the top quarter come down toward the viewer (showing its coloured inside mid-fold) while the strip's top corner turns out to the right? It must not fold behind."
+      ]
+    },
+    {
+      "step": "12",
+      "fold": "Turn over, left to right (about a vertical axis).",
+      "result": "In the step 13 frame (2u square at x 2..4, y 1..3): all white with crease lines, except one coloured u x u square lying in front at the top-right quarter (x 3..4, y 2..3), which is the sheet's top-left corner square. The full white point is on the left, tip at (1,2), split along y = 2 into its two halves. The white half-point is at the bottom right, (3,1), (3,0), (4,1): its vertical side runs down the square's vertical centre line and its long side runs up to the square's bottom-right corner.",
+      "hard": false,
+      "questions": [
+        "Is the turn a left-right mirror, so the full point moves to the left, the half-point stays at the bottom (now right of centre), and the only colour is one u x u square at the top-right?"
+      ]
+    },
+    {
+      "step": "13",
+      "fold": "Valley fold the 2u square in half along its diagonal from bottom-left (2,1) to top-right (4,3), bringing the top-left corner onto the bottom-right corner. The coloured square's diagonal lies on the same line and folds the other way (mountain): the square is lifted, folded in half with the colour outside, and swung out past the square's right edge to become the head.",
+      "result": "In the step 13 frame: spine (2,1)-(4,3), length 2*sqrt2 u. Body: the two-layer right-isosceles triangle (2,1), (4,1), (4,3). Head: a coloured triangle (3,2), (4,3), (5,2), coloured on both outer faces. Its right angle is at the spine's top end (4,3), one leg runs along the upper half of the spine, and its long side runs from its tip (5,2) back to the spine's midpoint. It covers the body's corner and pokes out beyond x = 4. Tail: the lower half of the old left point, with its white covering triangle, stays put as a white right-isosceles triangle (1,2), (2,1), (3,2) on the far side of the spine, right angle at (2,1), the same size as the head. Feet: the upper half of the old left point goes over with the fold onto the half-point, making a two-layer foot (3,1), (3,0), (4,1). A background gap separates the tail and the feet. The finished picture shows this turned 45 degrees anticlockwise.",
+      "hard": true,
+      "questions": [
+        "Is the main fold a valley along the 2u square's diagonal from its bottom-left corner to its top-right corner, bringing the top-left corner onto the bottom-right corner?",
+        "Is the coloured square folded the opposite way (mountain) on that same line, ending folded in half with the colour outside and sticking out as a coloured triangle? It must be neither trapped flat inside the fold nor left as a flat coloured square.",
+        "Does the head end with its right angle at the top end of the fold line, one leg along the upper half of the fold line, and its long side running back to the fold line's midpoint, so it pokes out past the 2u square's right edge?",
+        "Does the left point split, with its lower half (and the white triangle over it) staying behind as the tail on the far side of the fold line, while its upper half goes over with the fold onto the half-point to make a two-layer foot?",
+        "In the motion strip, does the coloured square visibly lift and swing out while the two halves close? The head must not appear only at the end, and no layer may pass through another."
+      ]
+    }
+  ],
+  "finished": {
+    "looks": "Seen as in the photo (the step 13 result turned 45 degrees anticlockwise, so the fold line is vertical, head at the top). The model fits a square about half the sheet's diagonal on a side (0.71 x the side), with the fold line as its vertical centre. Head (top right, the only coloured part): a right-isosceles triangle with its right angle at the top of the fold line, its top edge horizontal to the right, and its long side running down-left to the fold line's midpoint, with a crease from the right angle to the middle of the long side. Tail (bottom left, white): the same triangle turned half a turn, with its right angle at the bottom of the fold line, its bottom edge horizontal to the left, and its long side running up to the fold line's midpoint. Head and tail are point-symmetric about that midpoint. Body (white): a right-isosceles triangle right of the fold line, with the whole fold line as its long side and its right-angle corner at mid-height directly below the head's tip; its upper corner is covered by the head. Feet (white, two layers): a right-isosceles triangle hanging below the body's right corner, its long side vertical down to the level of the tail's bottom edge and its right angle pointing left at the midpoint of the body's lower-right edge. A background gap separates the tail and the feet, so the model stands on the tail's bottom edge and the feet's tip.",
+    "questions": [
+      "Is the head a coloured right-isosceles triangle with its right angle at the top of the vertical fold line, its top edge horizontal to the right, and its long side running down-left to the fold line's midpoint?",
+      "Is the tail a white right-isosceles triangle the same size as the head, left of the lower half of the fold line, with its right angle at the fold line's bottom and its bottom edge horizontal to the left? Head and tail should be point-symmetric about the fold line's midpoint.",
+      "Is the body a white right-isosceles triangle right of the fold line, with the whole fold line as its long side and its right-angle corner at mid-height, its upper corner hidden under the head?",
+      "Do the feet (two layers, white) hang below the body's right corner, with a vertical side reaching down to the level of the tail's bottom edge and a background gap between the feet and the tail?",
+      "Is the whole model about as wide as it is tall (each about 0.71 x the sheet's side), with the head's tip, the body's right corner and the feet's tip on one vertical line, and is the head the only coloured part?"
+    ]
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "checkPasses": true,
+  "firstFailingStep": "",
+  "stepsInDiagram": 13,
+  "stepsMatching": 13,
+  "stepsHonestlyStopped": 0,
+  "stepsWrongOrMissing": 0,
+  "leftOut": "None. All 13 diagram steps are folded in order, and leftOut is not used. The finished drawing's slightly open stance is not a step; the model lies shut and the show opens the cover, which the header declares.",
+  "answers": [
+    {
+      "step": "1",
+      "question": "Is the sheet white side up at the start, with a single vertical centre crease after step 1?",
+      "answer": "yes",
+      "evidence": "compile({ colourDown: true }). In beside-1, model 2 is a white square with one vertical crease."
+    },
+    {
+      "step": "2",
+      "question": "After step 2, is the model a 2:1 landscape rectangle showing only the coloured side, with the fold at the bottom?",
+      "answer": "yes",
+      "evidence": "beside-1, model 3. The fold is on y=0 with side [0,-1], so the bottom half comes up."
+    },
+    {
+      "step": "3",
+      "question": "After step 3, is the folded edge at the top and are the raw edges at the bottom, with no paper moved in relation to the rest?",
+      "answer": "yes",
+      "evidence": "pose rz 180 with no fold. Check reports 'the view changes'."
+    },
+    {
+      "step": "4",
+      "question": "Is the step 4 crease 1/3 of the folded rectangle's height above the raw edges (1/6 of the square), not 1/3 of the square?",
+      "answer": "yes",
+      "evidence": "THIRD = 2/3 on a rectangle from model y=0 to the raw edges at y=1: 1/3 sheet unit, which is 1/6 of the side."
+    },
+    {
+      "step": "4",
+      "question": "Does it go through both layers, so two creases (y=1/6 and y=5/6) appear after step 5, not one?",
+      "answer": "yes",
+      "evidence": "The step 4 s.fold has no where. In beside-2, model 7 shows creases near the top and the bottom."
+    },
+    {
+      "step": "5",
+      "question": "After step 5, is the full square flat and white side up, with creases at x=1/2 and at y=1/6, 1/2 and 5/6?",
+      "answer": "yes",
+      "evidence": "beside-2, model 7, and the 'Unfold completely' strip: the front layer swings up over the top fold and lies flat."
+    },
+    {
+      "step": "6",
+      "question": "Are all four corner triangles in front, coloured side showing, with legs 1/6 of the side and their right-angle corners on the 1/6 and 5/6 creases?",
+      "answer": "yes",
+      "evidence": "beside-2, model 9. The lines run from (±1, ±2/3) to (±2/3, ±1), so the corners land at (±2/3, ±2/3)."
+    },
+    {
+      "step": "7",
+      "question": "After step 7, are the top and bottom bands solid coloured trapezoids with the long side on the outer edge and the short side (from 1/6 to 5/6) inside, ends slanting at 45° to points at the corners?",
+      "answer": "yes",
+      "evidence": "beside-2, model 10."
+    },
+    {
+      "step": "7",
+      "question": "Are the step 6 corner triangles hidden under the bands (no triangle edges or white showing on top of the bands)?",
+      "answer": "yes",
+      "evidence": "beside-2, model 10: the bands are solid."
+    },
+    {
+      "step": "7",
+      "question": "Is the model a 3:2 landscape rectangle (1 by 2/3), white in the middle?",
+      "answer": "yes",
+      "evidence": "It spans 2 by 4/3 sheet units. beside-2, model 10."
+    },
+    {
+      "step": "8",
+      "question": "After step 8, is the front entirely coloured with no bands or white showing?",
+      "answer": "yes",
+      "evidence": "beside-2, model 11."
+    },
+    {
+      "step": "9",
+      "question": "After step 9, is the model portrait (2/3 wide, 1 tall), plain coloured in front?",
+      "answer": "yes",
+      "evidence": "beside-3, model 12. The strip turns clockwise on screen."
+    },
+    {
+      "step": "10",
+      "question": "Does the step 10 flap show white with coloured side strips that taper to points at its top corners (the step 11 picture), not plain coloured paper?",
+      "answer": "yes",
+      "evidence": "beside-3, model 13, and the step 13 strip."
+    },
+    {
+      "step": "10",
+      "question": "Does the flap's top edge stop a little past the centre crease (a few percent of the side), not exactly on it and not far beyond it?",
+      "answer": "yes",
+      "evidence": "where: sheet (1,0) lies at model x -0.080, which is 0.04 of the side past the hidden centre crease."
+    },
+    {
+      "step": "11",
+      "question": "After step 11, is the white and coloured flap at the top, with its strip tips at its bottom corners?",
+      "answer": "yes",
+      "evidence": "beside-3, model 14."
+    },
+    {
+      "step": "12",
+      "question": "After step 12, does the lower flap's top edge lie a little above the upper flap's bottom edge (an overlap of roughly 0.03-0.05 of the square's side), so the flaps overlap rather than meeting edge to edge or leaving a gap?",
+      "answer": "yes",
+      "evidence": "where: the lower edge is at model x -0.020 and the upper edge at -0.080, an overlap of 0.06 sheet units (0.03 of the side). On screen the lower edge is above the upper one (screen y 0.01 against -0.07)."
+    },
+    {
+      "step": "12",
+      "question": "Is the lower flap in front of the upper flap's white middle, its top edge visible as a horizontal line across the white? And at both sides do its corners go behind the upper flap's coloured strips, whose tips stay in front and reach the outer edges?",
+      "answer": "yes",
+      "evidence": "stack 15 -0.05,0.1, read from the viewer's side: lower flap 3, upper white 14, body 4. In the zoom of big-15 the edge line at y≈358 crosses the white and stops at the upper strip's slant, and the upper strip runs on to the outer edge at y≈376."
+    },
+    {
+      "step": "12",
+      "question": "Does the folded-up lower flap show white with coloured side strips tapering at 45° toward its top corners, mirroring the upper flap, so the front reads as a white barrel (half width at top and bottom, full width at the middle) between coloured strips down both sides?",
+      "answer": "yes",
+      "evidence": "big-15.png."
+    },
+    {
+      "step": "12",
+      "question": "Is the result a landscape rectangle about 2/3 by 0.49 of the square's side (about 4:3), with the step 12 fold about 0.24 above the old bottom edge?",
+      "answer": "yes",
+      "evidence": "The span is x -0.51 to 0.46 (0.485 of the side) by 2/3 of the side, a ratio of 1.37. STEP12 = 0.49 sheet units is 0.245 of the side."
+    },
+    {
+      "step": "12",
+      "question": "In the motion or the code, is the tuck made as a layer change, with the lower flap's corners ending beneath the upper strips (between strip and the upper flap's white face)? Also, does no frame show it passing through the strips?",
+      "answer": "yes",
+      "evidence": "The code uses s.tuck with under = the upper flap's strips and corners. stack 15 -0.05,0.655 from the viewer: upper strip 10, upper corner 12, lower strip 2, lower corner 0, lower white 3, upper white 14, body. In the 12-frame strip and the big frames at 50/60/75/90%, the flap is always drawn under the strips and no frame shows it crossing in front of one."
+    },
+    {
+      "step": "13",
+      "question": "Does the left half fold forward over the right (valley), so the front shows white on the left and coloured on the right, with no flap shapes visible on the outside?",
+      "answer": "yes",
+      "evidence": "side [0,-0.5] (screen left) and toward -1 (the viewer after the turn-over). Strip of render step 16 and beside-4."
+    },
+    {
+      "step": "Finished",
+      "question": "Is the finished model a portrait rectangle about 2:3 (width about 1/3 of the square's side, height a little under 1/2), with the folded spine on the left and the open edges on the right?",
+      "answer": "yes",
+      "evidence": "1/3 by 0.485. where 16: the spine is at screen x -0.66 and the open edges at +0.66."
+    },
+    {
+      "step": "Finished",
+      "question": "Does the front panel show exactly two equal vertical bands, white on the left half next to the spine and coloured on the right half, meeting at the panel's midline?",
+      "answer": "yes",
+      "evidence": "final.png: white 218-359 px, coloured 359-500 px."
+    },
+    {
+      "step": "Finished",
+      "question": "Are the step 12 flaps (white barrel, slanted coloured strips, tucked edges) all inside the wallet, with none of their slanted edges or white funnels visible on the outside?",
+      "answer": "yes",
+      "evidence": "final.png."
+    },
+    {
+      "step": "Finished",
+      "question": "Is there a second, back panel of the same size behind the front, joined at the spine, coloured where its edge shows at the right (or top right)?",
+      "answer": "yes",
+      "evidence": "It is joined at the spine. It is hidden exactly behind the shut front in final.png, and shows coloured down the right side while the show opens the cover (step 18 strip, 33-67%)."
+    },
+    {
+      "step": "Finished",
+      "question": "Does a faint horizontal crease cross the front panel just above mid-height (the step 1 crease), as in the photo?",
+      "answer": "yes",
+      "evidence": "final.png: a crease across both bands at 44% from the top on screen, 47% in model units."
+    }
+  ],
+  "finalMatchesPhoto": "close",
+  "fakedFolds": [],
+  "defects": [
+    {
+      "step": "6",
+      "what": "The diagram's single step, four corners in, is folded as two steps: the top pair, then the bottom pair.",
+      "cause": "author",
+      "why": "Two hands per step. It is declared in the header and changes no result."
+    },
+    {
+      "step": "Finished",
+      "what": "The finished model lies shut, so the back panel is hidden. The drawing and photo show it slightly open with the back panel at the right.",
+      "cause": "author",
+      "why": "The author chose to show the opening in the show instead. It is declared in the header."
+    },
+    {
+      "step": "12",
+      "what": "Mid-fold (about 45-80%), the rising lower flap is nearer the eye yet is painted under the flat upper strips. In the hand the strips lift or the flap buckles.",
+      "cause": "engine",
+      "why": "This is how s.tuck draws any tuck. The end layer order is correct."
+    },
+    {
+      "step": "6, 10, 12",
+      "what": "Each fold's line is already drawn as a crease at frame 0 of its step.",
+      "cause": "engine",
+      "why": "A fold cuts its faces when the step starts, and the cut leaves a crease mark."
+    }
+  ],
+  "authorRuns": "The author's log has 49 runs: 17 checks and 32 renders. 2 checks failed: runs 1 and 2, both of kind DIAGRAM (the diagram: 0 placeholders from the starting file), with no failing step named. Every check from run 3 on passed and no render failed. The last run (49, a check) has hash 46dfcd3b0d1e83e9, the same as the judged file.",
+  "finished": 10,
+  "faithful": 9,
+  "motion": 9,
+  "score": 9,
+  "ownerWouldAccept": true,
+  "verdict": "The model folds all 13 diagram steps in order with real folds. The hard step 12 tuck ends with the lower flap's corners between the upper strips and the upper flap's white layer, and its edge shows across the white as in the photo. The check passes with no problems, and the only departures are cosmetic: step 6 is split into two steps and the finished wallet lies shut instead of ajar, both declared. Full verdict in /home/user/origami-loaders/evals/round3/wallet/JUDGE.md."
+}
