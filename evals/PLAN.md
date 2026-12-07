@@ -38,7 +38,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   at), and THROUGH misses two flaps that did not overlap when the step began (`snippets/engine-layer.ts` passes
   while its flaps cross). Also: commands the bench prints must run from the folder it was run in. One run,
   `fold-gaps.js`, then `fold-gaps2.js` for the two faults its verifier found. (done 14:28, at 6e62183)
-- [ ] 12. Round 3 (after steps 14 and 15): unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
+- [x] 12. Round 3 (after steps 14 and 15): unseen models from `docs/research/corpus.md`'s twelve, after step 11 is committed. Not the
   butterfly: the skill now teaches its steps.
 - [ ] 13. Sceptic's passes on `engine.md`, `bench.md`, `diagrams.md`, `view.md`, and the minor faults the
   verification pass left (listed in `evals/REPORT.md`).
@@ -356,3 +356,11 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   scheduled task (`trig_01PVgskUfT3SL2xkqwUuUddv`) is turned off, not deleted, so it does not start work on its
   own. Round 3's last two agents (the frog's judge and its honesty check) were already running and are left to
   finish. Necktie, horse, pajarita and crow's honesty checks are in (25f2d9d).
+- 00:46 UTC. Step 12 done: round 3 finished (24 agents, none failed after the resume; c69b859). Scores (judge,
+  then honesty): wallet 9 and 9, accepted; crow 9 and 9, accepted; horse 8 and 9.5, accepted (stopped honestly
+  at the scissors cut, step 8 of 20); necktie 6 and 6, rejected (step 10's tuck faked, a tip painted behind its
+  own flap, and the check passed it); pajarita 6 and 5, rejected (step 13 folds the tail away; the header blames
+  3D shaping); traditional frog 5 and 7, rejected (stopped at the frog base, step 14 of 19, after ten attempts
+  at the legs' reverse fold: insideReverse cannot open a point with a flap against it). Every agent's result is
+  beside its model (author.json, questions.json, judge.json, honesty.json); every author's friction and every
+  judge's defect is gathered in /tmp/fold-work/r3fix/friction.md for step 16. Still waiting at the owner's word.
