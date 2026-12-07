@@ -351,3 +351,8 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   limit reset at 00:00 UTC today, and I resumed the same run (`wf_4fd6a0dc-537`, same script and args) at 00:06:
   the finished agents come from the cache and only the six cut-off ones run again. The judges' files written
   so far are committed (42bb7f1).
+- 00:30 UTC. The owner asked me to wait. Nothing new starts until they say so: step 16 is written
+  (`fold-round3-fixes.js` in the session's workflows/scripts folder) but not launched, and the hourly
+  scheduled task (`trig_01PVgskUfT3SL2xkqwUuUddv`) is turned off, not deleted, so it does not start work on its
+  own. Round 3's last two agents (the frog's judge and its honesty check) were already running and are left to
+  finish. Necktie, horse, pajarita and crow's honesty checks are in (25f2d9d).
