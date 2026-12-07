@@ -1,0 +1,218 @@
+{
+  "stepsInDiagram": 19,
+  "steps": [
+    {
+      "step": "1",
+      "fold": "Crease and unfold: valley fold in half, white side up, and unfold.",
+      "result": "A flat square, white side up, with one vertical crease through the centre.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "2",
+      "fold": "Crease and unfold the other midline (valley), then turn over.",
+      "result": "A flat square, coloured side up, with both midline creases (mountains from this side).",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "3",
+      "fold": "Crease and unfold both diagonals (valleys), coloured side up.",
+      "result": "A flat coloured square with both diagonals (valleys) and both midlines (mountains) creased.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "4",
+      "fold": "Rotate 45 degrees to a diamond and turn over.",
+      "result": "A diamond, white side up. Seen from the white side, the midlines (now at 45 degrees) are valleys and the diagonals (now vertical and horizontal) are mountains.",
+      "hard": false,
+      "questions": []
+    },
+    {
+      "step": "5",
+      "fold": "Collapse along the existing creases into a square base. The top, left and right corners all come down to the bottom corner together. Midlines fold as valleys and diagonals as mountains (seen from the white side), so the white goes inside.",
+      "result": "A square (preliminary) base: a diamond of side s/2, h = 0.707 s tall. The closed point (the sheet's centre) is at the top and all four sheet corners are at the bottom point. Coloured side outside on both faces, no white. The two upper edges are folds (the midlines), the two lower edges are raw paper edges. Each side of the centre line has two flaps, each hinged on the centre line.",
+      "hard": true,
+      "questions": [
+        "After step 5, is the model a diamond with sides half the sheet's side, its closed point (the sheet's centre) at the top and all four sheet corners at the bottom point?",
+        "Is only the coloured side showing, on the front and on the back?",
+        "Are the two upper edges of the diamond folds and the two lower edges raw paper edges?",
+        "Is the base made by one collapse along the existing creases (corners travelling together), rather than by folding the square in half twice, which gives a quarter square whose diagonals are not folded and has no flaps hinged on the centre line?",
+        "Can the front right flap swing about the centre line on its own, without dragging the layers behind it? In other words, is each side made of two separate flaps hinged at the centre line?"
+      ]
+    },
+    {
+      "step": "6",
+      "fold": "Squash fold (shown in two panels, 'Step 6' and 'Step 6 (2)'). The front right flap is lifted to stand straight up on the centre line. The push arrow at the right corner opens its pocket, and the flap is pressed flat, opening symmetrically about its own folded edge. Valley on the centre line. New mountain creases run from the top point at about 22.5 degrees to the centre line and end on the lower edges. 'Step 6 (2)' shows the flap half open with its white inside visible.",
+      "result": "A kite centred on the centre line, its top at the base's top point. The flap's old folded edge and its right corner now lie on the centre line. Upper part: a coloured triangle ending in a horizontal raw edge 0.5 s below the top (about 70% of the way down the base). That edge is about 0.41 s wide, roughly 0.6 times the kite's height, and its ends sit on the base's lower edges. Below it: a white triangle reaching down to the bottom point, split down the centre line. The base's left and right side triangles are still visible outside the kite, so the outline is still the full diamond.",
+      "hard": true,
+      "questions": [
+        "After step 6, is the squashed flap symmetric about the centre line, with the flap's former folded edge (and its right corner) lying on the centre line?",
+        "Does the squashed flap show coloured paper above a horizontal edge about 70% of the way down and white paper below it, split down the centre line?",
+        "Do the base's side triangles still stick out to the left and right of the kite, so the outline stays the full diamond?",
+        "In the motion, is the flap raised upright and then opened symmetrically about its own centre crease as it is pressed flat (the white inside showing briefly, as in 'Step 6 (2)')? Or is it wrongly swung over flat in one rotation, or folded as a single valley?",
+        "Do the kite's side edges run from the top point at about 22.5 degrees to the centre line, ending on the base's lower edges?"
+      ]
+    },
+    {
+      "step": "7",
+      "fold": "Turn over, then the same squash fold on the flap that is now front right.",
+      "result": "The side now facing shows the same picture as the front after step 6: a centred kite, coloured above and white below with the white split down the centre, and the side triangles still visible beyond it. Both faces now carry one squashed kite, and their outlines coincide.",
+      "hard": true,
+      "questions": [
+        "After step 7, does the face now toward the viewer show the same centred kite (coloured top, white split triangle below, side triangles outside) that the front showed after step 6?",
+        "Is the squashed flap a different flap from step 6's, the one that was behind, rather than the step 6 flap folded again?",
+        "Is this squash again a symmetric opening about the flap's folded edge, not a swing or a plain valley?",
+        "Do the front and back kites line up exactly, mirror images through the model?"
+      ]
+    },
+    {
+      "step": "8",
+      "fold": "A valley on the centre line turns the top right flap over to the left like a book page. The flap revealed on the right is squashed as in step 6. Then turn over and do the same on the other side. Four flaps are squashed in all.",
+      "result": "The outline narrows to the kite alone: h tall, widest along the horizontal raw edge 70% of the way down, width about 0.6 times its height, no side triangles sticking out. The front shows a coloured triangle above and a white triangle below, split down the centre. Left and right sides are equally thick.",
+      "hard": true,
+      "questions": [
+        "After step 8, has the outline narrowed to the kite? Are the base's side triangles gone from both sides?",
+        "Is the kite widest about 70% of the way down, with width about 0.6 times its height?",
+        "Are all four flaps squashed, so that turning any flap like a page shows a kite and never an unsquashed triangle?",
+        "Is a flap turned over to the left like a page (valley on the centre line) before each new squash? After the repeat on the other side, are both sides the same thickness?",
+        "Do the third and fourth squashes open symmetrically about the flap's folded edge, like step 6?"
+      ]
+    },
+    {
+      "step": "9",
+      "fold": "Crease and unfold. Each lower edge of the front kite folds to the centre line. The creases run from the bottom point at 22.5 degrees to the centre line up to the kite's upper edges at half the kite's height.",
+      "result": "The same kite as after step 8, with two new creases from the bottom point to the kite's edges at half height. A side corner, when folded, lands on the centre line about 59% of the way down.",
+      "hard": false,
+      "questions": [
+        "After step 9, is the outline back to the step 8 kite (folds unfolded)?",
+        "Do the two creases run from the bottom point to the kite's upper edges at about half its height?"
+      ]
+    },
+    {
+      "step": "10",
+      "fold": "Petal fold using the step 9 creases. A horizontal valley crosses the kite at half its height, between the tops of the step 9 creases. Mountains run from those two points down to the centre of the horizontal raw edge. The push arrows at the side corners push the sides in. The centre of the raw edge (where the coloured triangle met the white) lifts upward on the horizontal valley while the two side corners swing in to the centre line along the step 9 creases, all at once.",
+      "result": "The front shows a smaller coloured diamond. Bottom point: the kite's bottom point. Side points: on the kite's outer edges at half its height. Top point: on the centre line about 30% of the way down from the top, as far above the hinge line as the raw-edge centre was below it. The diamond is split down the centre line from its top point to its bottom (raw edges meeting). The white triangle has disappeared and the whole front is coloured; the lifted triangle's white underside is hidden under the two side flaps. The outline is still the step 8 kite, because the layers behind still reach the corners 70% of the way down.",
+      "hard": true,
+      "questions": [
+        "After step 10, is the white triangle at the bottom of the front gone, leaving the front all coloured?",
+        "Does the front show a diamond with its side points on the kite's edges at half height, its bottom point at the kite's bottom, and its top point on the centre line about 30% of the way down?",
+        "In the motion, do the lift of the raw-edge centre (hinged on the horizontal line at half height) and the inward swing of both side corners along the step 9 creases happen together as one petal fold, rather than as separate valley folds one after the other?",
+        "Is the new diamond split along the centre line from its top point to its bottom, rather than being one solid face?",
+        "Does the model's outline stay the step 8 kite, with the corners 70% of the way down still there from the layers behind?"
+      ]
+    },
+    {
+      "step": "11",
+      "fold": "Turn over, then repeat steps 9 (crease and unfold) and 10 (petal fold) on the back kite.",
+      "result": "The face now toward the viewer shows the same coloured, split diamond as the front after step 10, with no white. The outline is still the step 8 kite.",
+      "hard": true,
+      "questions": [
+        "After step 11, does the face toward the viewer show the same split coloured diamond as step 10, with no white?",
+        "Is the back flap petal folded (lift plus sides swinging in together), not valley folded up?",
+        "Do the front and back petals line up as mirror images through the model?"
+      ]
+    },
+    {
+      "step": "12",
+      "fold": "A valley on the centre line turns the top two right flaps over to the left together. The kite revealed is creased (step 9) and petal folded (step 10). Then turn over and do the same. Four petal folds in all.",
+      "result": "A frog base before narrowing. The outline is a diamond h tall, widest at half its height, with width about 0.41 times its height; the corners 70% of the way down are gone. Turning any pair of flaps shows a petal-folded diamond. No white on either face, and the two sides are equally thick.",
+      "hard": true,
+      "questions": [
+        "After step 12, is the outline a diamond widest at half its height (width about 0.4 times the height), with no corners left 70% of the way down?",
+        "Are all four kites petal folded, so that turning any pair of flaps shows a split coloured diamond and never a kite with a white bottom?",
+        "Are two flaps (not one) turned over to the left together before each new petal fold, and are left and right equally thick at the end?",
+        "Is any white paper visible anywhere on the front or back?"
+      ]
+    },
+    {
+      "step": "13",
+      "fold": "Two valley folds on the front petal's lower part (the top layer's bottom edges to the centre line), then turn over and repeat. Each crease runs from the bottom point at about 11 degrees to the centre line, up to the outer edge about a third of the way down.",
+      "result": "The front's lower half is narrowed to two slim flaps meeting on the centre line. The inner layers still reach the side points at half height.",
+      "hard": false,
+      "questions": [
+        "After step 13, do the front's two lower edges meet on the centre line, with each crease running from the bottom point up to the outer edge about a third of the way down?"
+      ]
+    },
+    {
+      "step": "14",
+      "fold": "A valley turns two right flaps over to the left together, then valley folds as in step 13, a turn over, and the same again.",
+      "result": "The finished frog base: a long kite, widest about a third of the way down, width about 0.27 times its height. Above the widest point is the head triangle, whose edges are the old kite edges. Below it the lower two thirds taper straight to the bottom point; that taper is four narrow leg flaps, two in front and two behind, each a sheet corner.",
+      "hard": false,
+      "questions": [
+        "After step 14, is the model a long kite widest about a third of the way down, its lower two thirds a straight narrow taper to the bottom point?",
+        "Are there four narrow leg flaps in that taper, two in front and two behind, each one a corner of the sheet?"
+      ]
+    },
+    {
+      "step": "15",
+      "fold": "Two inside reverse folds. The two front leg flaps are opened, and each is reversed upward between the layers. The crease crosses each flap near the waist, a little below the widest point.",
+      "result": "Two thin front legs point up and slightly outward (about 15 degrees off vertical) on either side of the head. Each emerges from behind the head triangle's lower edge, with its tip well above the widest point but below the head's tip (about a tenth of the height from the top). The two back leg flaps still point straight down at the bottom. Coloured side out.",
+      "hard": true,
+      "questions": [
+        "After step 15, do two thin legs point up and a little outward on either side of the head, their tips above the body's widest point but below the head's tip?",
+        "Are the front legs inside reverse folds? Each leg flap should be opened and its spine reversed so the leg rises between the body's layers, its lower part hidden behind the front layer of the head. Is that what happens, rather than a valley fold up in front of the body, or a single layer swung up?",
+        "Does each leg's crease cross its flap near the waist, just below the widest point, so the leg comes out at the side of the body?",
+        "Are the two front legs mirror images of each other?",
+        "Do the two back leg flaps still hang straight down at the bottom after this step?"
+      ]
+    },
+    {
+      "step": "16",
+      "fold": "Two inside reverse folds, crease near the waist, swinging the back leg flaps out to the sides.",
+      "result": "The two back legs reach outward from the bottom of the body, nearly horizontal and tilted a little upward (about 25 degrees). They are long: their tips span about three times the body's width. The front legs still point up. The bottom of the body now ends in a shallow V between the back legs, with no long point hanging down.",
+      "hard": true,
+      "questions": [
+        "After step 16, do the two back legs reach outward from low on the body, nearly horizontal (tilted a little up), tip to tip about three times as wide as the body?",
+        "Are they inside reverse folds (each leg rising between the body's layers, its root hidden behind the body), rather than single layers swung out on valley folds?",
+        "Do the front legs keep pointing up, as they did after step 15?",
+        "Is the long point gone from the bottom of the body, which now ends in a shallow V between the back legs?"
+      ]
+    },
+    {
+      "step": "17",
+      "fold": "Four inside reverse folds. The front legs bend at about mid-length, with the outer part turning outward. The back legs bend about 40% of their length out from the body, with the outer part turning down.",
+      "result": "Each front leg rises from the body to an elbow, then its forearm runs horizontally outward. Each back leg runs out from the body to a knee, then its shin points straight down. Still symmetric.",
+      "hard": true,
+      "questions": [
+        "After step 17, does each front leg have an elbow, its outer part running horizontally outward?",
+        "Does each back leg have a knee about 40% of its length from the body, its outer part pointing straight down?",
+        "Are all four bends inside reverse folds (the outer part goes between the leg's own two layers, and the leg stays one narrow strip)? Or are they valley folds that lay the outer part on top of the leg?",
+        "Are the left and right legs mirror images?"
+      ]
+    },
+    {
+      "step": "18",
+      "fold": "Four small inside reverse folds near the leg tips, to make feet.",
+      "result": "Front feet: the end of each forearm turns straight up (toward the head's end). Back feet: the bottom of each shin turns outward, away from the body, roughly horizontal. Each foot is short, about a third to a half of the segment it is bent from.",
+      "hard": true,
+      "questions": [
+        "After step 18, does each front foot point straight up at the outer end of its forearm?",
+        "Does each back foot point outward, away from the body, at the bottom of its shin?",
+        "Are the feet inside reverse folds (the tip tucked between the leg's layers), not valley folds?",
+        "Is each foot short, a third to a half the length of the segment it turns from?"
+      ]
+    },
+    {
+      "step": "19",
+      "fold": "Mountain fold across the head about 40% of the way from its tip to its widest point, tucking the tip behind. Optional alternative: blow into the hole between the legs to puff the frog up into 3D (photo 19b).",
+      "result": "A blunt head with a straight top edge, about half as wide as the body. The rest is unchanged.",
+      "hard": false,
+      "questions": [
+        "After step 19, does the head end in a straight, blunt top edge, with the tip folded behind (not in front)?",
+        "If the model does not do the inflated 3D frog, is it simply left out (or left out with a note), rather than faked by stretching or bulging the flat model?"
+      ]
+    }
+  ],
+  "finished": {
+    "looks": "A frog seen from above, head at the top, every visible surface the coloured side (green in the photo, no white anywhere). The head is blunt with a flat top edge. The body widens to the shoulders about a third of the way down, then tapers slightly to the rear. On the back, a centre line runs from head to rear, and on it, just below the shoulders, a small upward-pointing diamond (the 'V' of the front petal's top point). Two short front legs come out at the shoulders: each runs up and out, then has a horizontal forearm and a short foot pointing up. Two long back legs come out at the rear corners: each runs out and slightly up to a knee, then a shin goes down, then a foot points outward. The back feet span about three times the body's width, the front feet about two and a half times. The diagram's frog is left-right symmetric; the photo shows real paper at an angle, slightly turned, with the same features.",
+    "questions": [
+      "Is the whole visible frog the coloured side, with no white paper showing anywhere?",
+      "Does the head end in a flat, blunt top edge rather than a point, and is the head the closed point of the base (the sheet's centre)?",
+      "Are there four legs, all made from the four sheet corners: two short front legs at the shoulders (elbow, horizontal forearm, foot pointing up) and two longer back legs at the rear (knee, shin pointing down, foot pointing out)?",
+      "Does the back show the centre line and the small upward-pointing diamond (the petal's top point) just below the shoulders?",
+      "Is the frog left-right symmetric, with the back feet spanning about three times the body's width?"
+    ]
+  }
+}
