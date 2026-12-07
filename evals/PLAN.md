@@ -335,7 +335,7 @@ Rules for whoever continues this (a later turn of the same session, or after a r
   a usage limit mid-round and push round 3's agents onto another model, which would spoil the comparison. Step
   13 follows round 3. src/ and scripts/ stay frozen until round 3 ends.
 
-- 00:06 UTC, Monday 7 December. Round 3 stopped on Saturday at 17:10 UTC: the weekly usage limit ran out for
+- 00:06 UTC, Monday 7 December. Round 3 stopped on Saturday at about 17:50 UTC: the weekly usage limit ran out for
   every model (Opus and Sonnet both), so the fallback could not help. Done by then: all six authors, all six
   question-writers, the judges for wallet, necktie, horse, pajarita and crow, and the honesty check for wallet.
   Cut off: the judge for traditional-frog and the honesty checks for necktie, horse, pajarita, crow and frog. The
